@@ -1,0 +1,72 @@
+# The sample story in English. Directions, choices and labels follow script.txt.
+
+@scene night
+@bus hold
+@title Sample story|The Last Bus
+Ten past one in the morning, Hoi Pong Terminus.
+It has rained all night. The windows are nothing but water.
+Driver: Last bus. If you're coming, come now.
+@bus go
+@wait drive
+@look 36 -4 1.8
+Passenger: Excuse me. Does this bus still stop at the Kwong Ming Theatre?
+You look at the display at the front. There is no such stop.
+* They closed that stop last year -> honest
+* I think it still does -> vague
+
+== honest ==
+@add honest 1
+Passenger: ...Closed, is it.
+Passenger: Makes sense. They pulled the theatre down. Why keep the stop?
+@goto ride
+
+== vague ==
+Passenger: That's good. I haven't taken this line in twenty years.
+@goto ride
+
+== ride ==
+@look -52 4 2
+@wait stop 望月街口
+@bus hold
+The doors open. Nobody gets on, and nobody gets off.
+Passenger: When it rained, this whole street used to fill up with people waiting for the show to end.
+* Are you meeting someone?
+* (Say nothing)
+Passenger: I'm meeting someone. Outside the theatre.
+@bus go
+@weather storm
+@wait at 300
+@look 30 -4 1.6
+Passenger: All the signs have changed. The road still bends the same way.
+@look 0 2 2
+@wait stop 井欄尾
+Driver: Tseng Lan Mei, last stop. Everybody off, please.
+@if honest >= 1 -> knew
+
+Passenger: ...This isn't the theatre.
+Passenger: Never mind. I must have remembered the wrong road.
+@goto door
+
+== knew ==
+Passenger: Thank you for telling me the truth.
+Passenger: I would have sat here all night, waiting for them to call the stop.
+
+== door ==
+@fade out 1.2
+@camera street 491.6 -1.0 1.6
+@look -158 -2 0
+@wait 0.4
+@fade in 1.6
+@wait 1.5
+Someone is standing by the bus stop, under an umbrella.
+Stranger: You're twenty years late.
+@wait 1
+@fade out 2
+@weather clear
+@scene after
+@title Two hours later
+The rain has stopped.
+You never asked how she knew to wait at this stop.
+@wait 3
+@fade out 2
+@end

@@ -40,6 +40,7 @@ public sealed class RainRenderer : IDisposable
     private readonly XV4[] _lane = new XV4[Lanes];
     private double _time;
     public Effect Effect { get; }
+    public float Drops { get; set; } = 1;
 
     public RainRenderer(GraphicsDevice gd, Assets a)
     {
@@ -127,7 +128,7 @@ public sealed class RainRenderer : IDisposable
                 Set("BoxSize", box); Set("BoxCentre", view.Eye + level * ahead);
                 Set("Fallen", new Vector3(Wrap(Velocity.X * time, box.X), Wrap(Velocity.Y * time, box.Y), Wrap(Velocity.Z * time, box.Z)));
                 Apply("Fall");
-                _gd.DrawPrimitives(PrimitiveType.TriangleList, first * 6, count * 2);
+                _gd.DrawPrimitives(PrimitiveType.TriangleList, first * 6, (int)(count * Drops) * 2);
             }
         // Eaves go on dripping while the street is still wet.
         Set("RainAmount", Math.Max(rain, (w.Wet - .3f) * .5f));

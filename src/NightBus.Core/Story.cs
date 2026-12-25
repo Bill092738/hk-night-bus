@@ -42,12 +42,17 @@ public sealed record Scene
     }
 }
 
+/// <summary>What the menu shows in English. The words of the story are in script.en.txt.</summary>
+public sealed record Translation(string Title, string About = "");
+
 /// <summary>A folder with story.json (title and scenes) and script.txt (what is said and what happens). See docs/stories.md.</summary>
 public sealed record Story
 {
     public string Title { get; init; } = "";
     public string About { get; init; } = "";
     public string Author { get; init; } = "";
+    /// <summary>Set if the story can also be played in English.</summary>
+    public Translation? English { get; init; }
     public Dictionary<string, Scene> Scenes { get; init; } = [];
     [JsonIgnore] public string Id { get; private set; } = "";
     [JsonIgnore] public Script Script { get; private set; } = null!;
@@ -59,7 +64,8 @@ public sealed record Story
     };
 
     /// <param name="assets">The assets folder, for the names of seats and looks.</param>
-    public static Story Load(string folder, string assets)
+    /// <param name="english">Take the English words, if the story has them.</param>
+    public static Story Load(string folder, string assets, bool english = false)
     {
         string file = Path.Combine(folder, "story.json"), id = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)));
         Story s;
@@ -85,9 +91,15 @@ public sealed record Story
             }
         }
         if (wrong.Count > 0) throw new StoryException($"{id}/story.json: {string.Join("\n  ", wrong)}");
-        string script = Path.Combine(folder, "script.txt");
-        if (!File.Exists(script)) throw new StoryException($"{id}: no script.txt");
-        s.Script = Script.Parse(File.ReadAllLines(script), $"{id}/script.txt", s.Scenes, seats, looks);
-        return s;
+        Script Read(string name)
+        {
+            string path = Path.Combine(folder, name);
+            return File.Exists(path) ? Script.Parse(File.ReadAllLines(path), $"{id}/{name}", s.Scenes, seats, looks) : throw new StoryException($"{id}: no {name}");
+        }
+        s.Script = Read("script.txt");
+        if (s.English is not { } e2) return File.Exists(Path.Combine(folder, "script.en.txt")) ? throw new StoryException($"{id}: script.en.txt needs \"english\": {{ \"title\": ... }} in story.json") : s;
+        var translated = Read("script.en.txt");
+        if (Script.Difference(s.Script, translated) is { } d) throw new StoryException($"{id}/script.en.txt: {d}");
+        return english ? s with { Title = e2.Title, About = e2.About, Script = translated } : s;
     }
 }

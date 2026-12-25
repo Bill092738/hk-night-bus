@@ -28,6 +28,7 @@ static int CheckStory(string folder)
         foreach (string p in r.Problems) Console.WriteLine("problem: " + p);
         foreach (string n in r.Notes) Console.WriteLine("note: " + n);
         if (r.Problems.Count > 0) return 1;
+        if (story.English is { } e) Console.WriteLine($"{e.Title}: script.en.txt follows script.txt");
         Console.WriteLine($"{story.Title}: {story.Script.Steps.OfType<Say>().Count()} lines, {story.Script.Steps.OfType<Choose>().Count()} choices, {r.Seconds.Min / 60:F1} to {r.Seconds.Max / 60:F1} minutes. OK");
         return 0;
     }

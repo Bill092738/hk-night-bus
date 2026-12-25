@@ -10,10 +10,17 @@ public sealed class Options
     /// <summary>Standing camera: metres along the street, sideways, up; heading comes from yaw and pitch.</summary>
     public float[]? Eye;
     public string Seat = "U01A";
-    public string? Preset, Screenshot, Record, Story;
-    public float Seconds = 30, Yaw, Pitch, Scale = 1.5f;
+    public string? Preset, Screenshot, Record, Story, Page;
+    public float Seconds = 30, Yaw, Pitch;
+    /// <summary>These win over the saved settings for this run.</summary>
+    public float? Scale;
+    public int? Level;
+    public bool? English;
+    public HintPlace? Hints;
     public int Width = 1920, Height = 1080, Fps = 60, Bench;
-    public bool Outside, Exit, Panel, Hud = true, Fullscreen, Brightness, Menu;
+    public bool Outside, Exit, Panel, Hud = true, Fullscreen, Brightness;
+    /// <summary>Asked for a place to be, so the main menu is skipped.</summary>
+    public bool Direct;
     /// <summary>For the player's screen; null takes the saved value, or 1 without a window.</summary>
     public float? Gamma;
 
@@ -33,10 +40,14 @@ public sealed class Options
           --preset NAME       hold one preset (seafront, oldtown, walled) instead of blending by district
           --screenshot F.png  save one frame; with --exit it runs without a window
           --record F.mp4      record a clip without a window (needs ffmpeg); --seconds N, --fps N
+          --level N           picture quality for this run, 0 low to 3 highest (default as saved, or 2)
           --bench N           render N frames without a window and report frame time
           --size WxH          output size (default 1920x1080)
-          --scale X           internal render scale (default 1.5; use 0.75 on weak GPUs)
-          --story ID          play a story from the stories folder; --menu opens the list
+          --scale X           pixels drawn per pixel shown, each way (default as saved, or 1.5)
+          --story ID          play a story from the stories folder
+          --page NAME         open title, stories, settings or pause
+          --lang zh|en        language of the menus, hints and stories
+          --hints PLACE       key hints at the bottom, top or off (off without a window)
           --brightness        start on the brightness page; --gamma X sets it for this run (default 1, or as saved)
           --panel --no-hud --fullscreen --exit
         """;
@@ -53,17 +64,18 @@ public sealed class Options
                 switch (a[i])
                 {
                     case "--seed": o.Seed = ulong.Parse(Next()); break;
-                    case "--km": o.S = F() * 1000; break;
-                    case "--seat": o.Seat = Next(); break;
-                    case "--outside": o.Outside = true; break;
+                    case "--km": o.S = F() * 1000; o.Direct = true; break;
+                    case "--seat": o.Seat = Next(); o.Direct = true; break;
+                    case "--outside": o.Outside = o.Direct = true; break;
                     case "--weather":
                         o.Weather = Enum.TryParse<Core.WeatherMode>(Next(), true, out var w) && Enum.IsDefined(w) ? w : throw new FormatException($"no weather {a[i]}");
                         break;
                     case "--rain": o.Rain = Math.Clamp(F(), 0, 1); break;
-                    case "--signal": o.Signal = F(); break;
+                    case "--signal": o.Signal = F(); o.Direct = true; break;
                     case "--eye":
                         o.Eye = [.. Next().Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture))];
                         if (o.Eye.Length != 3) throw new FormatException("--eye needs S,X,Y");
+                        o.Direct = true;
                         break;
                     case "--yaw": o.Yaw = F(); break;
                     case "--pitch": o.Pitch = F(); break;
@@ -75,8 +87,14 @@ public sealed class Options
                     case "--bench": o.Bench = int.Parse(Next()); break;
                     case "--scale": o.Scale = Math.Clamp(F(), .25f, 2); break;
                     case "--size": var p = Next().Split('x'); (o.Width, o.Height) = (int.Parse(p[0]), int.Parse(p[1])); break;
-                    case "--story": o.Story = Next(); break;
-                    case "--menu": o.Menu = true; break;
+                    case "--story": o.Story = Next(); o.Direct = true; break;
+                    case "--page":
+                        o.Page = Next();
+                        if (o.Page is not ("title" or "stories" or "settings" or "pause")) throw new FormatException($"no page {o.Page}");
+                        break;
+                    case "--lang": o.English = Next() switch { "en" => true, "zh" => false, var x => throw new FormatException($"no language {x}") }; break;
+                    case "--level": o.Level = Math.Clamp(int.Parse(Next()), 0, 3); break;
+                    case "--hints": o.Hints = Enum.TryParse<HintPlace>(Next(), true, out var hp) && Enum.IsDefined(hp) ? hp : throw new FormatException($"no place {a[i]}"); break;
                     case "--brightness": o.Brightness = true; break;
                     case "--gamma": o.Gamma = Math.Clamp(F(), Settings.Min, Settings.Max); break;
                     case "--panel": o.Panel = true; break;

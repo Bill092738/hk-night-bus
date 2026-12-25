@@ -33,16 +33,16 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private ulong _seed;
     private Seat _seat = null!;
     private Seat? _from, _looking;
-    private float _move = 1, _yaw, _pitch, _time, _scale;
+    private float _move = 1, _yaw, _pitch, _time, _now;
     private bool _outside, _panel, _hud, _focused;
     private string? _hold;
-    private Settings _settings = new();
+    private readonly Settings _settings, _saved;      // in use, and on disk: options given for one run are not kept
     private bool _brightness;        // the brightness page is open
     private Texture2D _white = null!;
     private MouseState _mouse;
     private string _message = "";
     private float _messageUntil;
-    private KeyboardState _keys;
+    private readonly HashSet<Keys> _held = [], _pressed = [];     // pressed since the last update, so that a tap between two slow frames is not lost
     private Process? _ffmpeg;
     private byte[] _frame = [];
     private int _frames;
@@ -53,15 +53,27 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     public NightBusGame(Options o)
     {
         _o = o;
+        var saved = o.Unattended ? new() : Settings.Load();
+        _saved = saved ?? new();
+        _settings = _saved.Copy();
+        _brightness = saved == null || o.Brightness;
+        if (o.Gamma is { } gamma) _settings.Gamma = gamma;
+        if (o.Level is { } level) _settings.Level = level;
+        if (o.Scale is { } scale) _settings.Scale = scale;
+        if (o.English is { } english) _settings.English = english;
+        _settings.Hints = o.Hints ?? (o.Unattended ? HintPlace.Off : _settings.Hints);
+        if (o.Fullscreen) _settings.Fullscreen = true;
         _gdm = new(this)
         {
             GraphicsProfile = GraphicsProfile.HiDef, PreferredBackBufferWidth = o.Width, PreferredBackBufferHeight = o.Height,
-            SynchronizeWithVerticalRetrace = !o.Unattended, HardwareModeSwitch = false, IsFullScreen = o.Fullscreen && !o.Unattended,
+            SynchronizeWithVerticalRetrace = !o.Unattended, HardwareModeSwitch = false, IsFullScreen = _settings.Fullscreen && !o.Unattended,
         };
-        IsFixedTimeStep = false;
+        Pace();
         Window.Title = "香港夜間巴士 HK Night Bus";
         Window.AllowUserResizing = true;
-        (_outside, _panel, _hud, _hold, _scale) = (o.Outside, o.Panel, o.Hud, o.Preset, o.Scale);
+        Window.KeyDown += (_, e) => { if (_held.Add(e.Key)) _pressed.Add(e.Key); };
+        Window.KeyUp += (_, e) => _held.Remove(e.Key);
+        (_outside, _panel, _hud, _hold) = (o.Outside, o.Panel, o.Hud, o.Preset);
         (_yaw, _pitch) = (o.Yaw * MathF.PI / 180, o.Pitch * MathF.PI / 180);
     }
 
@@ -76,26 +88,25 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _dots.AddFont(File.ReadAllBytes(Path.Combine(root, "fonts/LXGWWenKaiTC-Bold.ttf")));      // for the rare character the pixel font lacks
         _pixels = new(GraphicsDevice, _dots);
         _picture = new(GraphicsDevice);
-        var saved = _o.Unattended ? new() : Settings.Load();
-        (_settings, _brightness) = (saved ?? new(), saved == null || _o.Brightness);
-        if (_o.Gamma is { } gamma) _settings.Gamma = gamma;
         _seats = Seat.Load(Path.Combine(root, "seats.json"));
         _seat = _seats.Find(s => s.Id == _o.Seat) ?? throw new ArgumentException($"no seat {_o.Seat}");
         foreach (string n in (string[])["seafront", "oldtown", "walled"]) _presets[n] = Preset.Load(Path.Combine(root, $"presets/{n}.json"));
         if (_hold != null && !_presets.ContainsKey(_hold)) throw new ArgumentException($"no preset {_hold}");
         FindStories();
         _eye = _o.Eye;
+        // Without a window there is no menu, unless its picture is wanted.
+        _atTitle = _o.Page is "title" or "stories" or "settings" || _o.Page == null && !_o.Direct && !_o.Unattended;
+        _page = _o.Page switch { "stories" => Page.Stories, "settings" => Page.Settings, "pause" => Page.Pause, _ => _atTitle ? Page.Title : Page.None };
+        _back = _atTitle ? Page.Title : Page.None;
         if (_o.Story != null) Tell(_o.Story);
-        else Open(new Scene { Seed = _o.Seed, At = _o.S ?? (_o.Unattended ? 150 : null), Seat = _o.Seat, Weather = _o.Weather, Rain = _o.Rain, Preset = _hold, Roam = true });
-        if (_o.Menu) _menu = true;
+        else Open(new Scene { Seed = _o.Seed, At = _o.S ?? (_o.Unattended && !_atTitle ? 150 : null), Seat = _o.Seat, Weather = _o.Weather, Rain = _o.Rain, Preset = _hold, Roam = true });
     }
 
     private void ResizeTargets()
     {
         var pp = GraphicsDevice.PresentationParameters;
         int w = _o.Unattended ? _o.Width : pp.BackBufferWidth, h = _o.Unattended ? _o.Height : pp.BackBufferHeight;
-        if (_renderer.Output is { } o && o.Width == w && o.Height == h) return;
-        _renderer.Resize(w, h, _scale);
+        if (_renderer.Size != (w, h, _settings.Scale, _settings.Mirrors)) _renderer.Resize(w, h, _settings.Scale, _settings.Mirrors);
     }
 
     private Loader? _loader;
@@ -144,7 +155,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         (_seat, _from, _move) = (_seats.Find(s => s.Id == _scene.Seat)!, null, 1);
         if (_story != null) (_hold, _outside, _eye, _yaw, _pitch, _turn, _shown, _shownTo, _shownRate) = (_scene.Preset, false, null, 0, 0, null, _o.Unattended ? 1 : 0, 1, 1 / StoryPlayer.DefaultFade);
         else (_shown, _shownTo) = (1, 1);
-        _focused = false;
+        (_focused, _titleAge) = (false, 0);
         Console.WriteLine($"seed {_seed}: {_street.Triangles:N0} triangles, {_street.Emitters.Count} lights, built in {_loading.ElapsedMilliseconds} ms" + (_o.Unattended ? "" : $", longest gap between frames {_longestGap:F0} ms"));
     }
 
@@ -168,7 +179,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         float alpha = Math.Clamp(Math.Min(_loadAge / .4f, 1 - _leaving / .4f), 0, 1);
         // Words first: going back to the window's own buffer wipes it.
         _pixels.Begin(w, h, null);
-        _pixels.Centred("載入中", _pixels.Height * 80 / 100, Quiet * alpha);
+        _pixels.Centred(L("載入中", "Loading"), _pixels.Height * 80 / 100, Quiet * alpha);
         _pixels.End(null);
         _picture.Draw(w, h, _loadAge, alpha);
     }
@@ -256,6 +267,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private View Camera(BusPose b)
     {
         Vector3 World(Vector3 p) => b.Pos + b.Right * p.X + b.Up * p.Y + b.Forward * p.Z;
+        if (_atTitle) return TitleView();
         if (_eye is { } stand)
         {
             var f = _layout.Path.At(stand[0]);
@@ -276,45 +288,52 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         return new(World(EyeInBus()), dir, b.Up, 68 * MathF.PI / 180, true);
     }
 
+    private bool Hit(Keys key) => _pressed.Contains(key);
+
     protected override void Update(GameTime gt)
     {
+        Advance(gt);
+        _pressed.Clear();
+        base.Update(gt);
+    }
+
+    private void Advance(GameTime gt)
+    {
         float dt = _o.Unattended ? 1f / _o.Fps : Math.Min((float)gt.ElapsedGameTime.TotalSeconds, .1f);
+        _now += dt;
         // An unattended run advances exactly one step per drawn frame, so recordings are repeatable.
         if (_brightness && !_o.Unattended) BrightnessInput(dt);
-        if (_loader != null) { LoadUpdate(dt); base.Update(gt); return; }
-        if (_brightness && !_o.Unattended) { base.Update(gt); return; }
-        // An open menu stops everything behind it.
-        if (_menu && !_o.Unattended) { Input(); base.Update(gt); return; }
+        if (_loader != null) { LoadUpdate(dt); return; }
+        if (_brightness && !_o.Unattended) return;
+        // An open menu stops everything behind it; the main menu only keeps the bus at its stop.
+        if (_atTitle) TitleUpdate(dt);
+        if (_page != Page.None && !_o.Unattended || _atTitle) { if (!_o.Unattended) Input(); return; }
         if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Update(dt); _weather.Update(dt, _ride.Speed); }
         if (_move < 1) _move = Math.Min(1, _move + dt / (_from?.Deck == _seat.Deck ? MoveSeconds : MoveSeconds * 1.8f));
         if (_story == null && _ride.Ended > Ride.FadeSeconds) FreeRide();
         if (_loader == null) StoryUpdate(dt);
         if (!_o.Unattended && _loader == null) Input();
-        base.Update(gt);
     }
 
     private void Input()
     {
         var pp = GraphicsDevice.PresentationParameters;
         if (_renderer != null) ResizeTargets();
-        var k = Keyboard.GetState();
         var mouse = Mouse.GetState();
-        bool Hit(Keys key) => k.IsKeyDown(key) && _keys.IsKeyUp(key);
         bool click = IsActive && !_panel && mouse.LeftButton == ButtonState.Pressed && _mouse.LeftButton == ButtonState.Released;
         int wheel = IsActive && !_panel ? mouse.ScrollWheelValue - _mouse.ScrollWheelValue : 0;
         bool roam = _story == null || _scene.Roam && _story.Line == null && _story.Choice == null, inStory = _story != null;
-        if (StoryInput(Hit, click, wheel) || _loader != null) { (_keys, _mouse, _focused) = (k, mouse, false); IsMouseVisible = true; return; }
+        if (Hit(Keys.F11)) Change((s, v) => s.Fullscreen = v, !_gdm.IsFullScreen);
+        if (Hit(Keys.F12)) Screenshot(Path.Combine("out", $"shot_{_seed}_{_ride.S:F0}_{_seat.Id}_{DateTime.Now:HHmmss}.png"));
+        if (MenuInput(Hit, click, wheel, mouse) || StoryInput(Hit, click, wheel) || _loader != null) { (_mouse, _focused) = (mouse, false); IsMouseVisible = true; return; }
         _mouse = mouse;
-        if (Hit(Keys.Escape) && !inStory) Exit();
         if (Hit(Keys.Tab)) { _panel = !_panel; _focused = false; }
         if (Hit(Keys.C) && !inStory) { _outside = !_outside; _yaw = _pitch = 0; }
         if (Hit(Keys.Space) && !inStory) _ride.Paused = !_ride.Paused;
-        if (Hit(Keys.N) && !inStory) { FreeRide(); _keys = k; return; }
-        if (Hit(Keys.R) && roam) { _weather.Mode = (WeatherMode)(((int)_weather.Mode + 1) % 6); Say("天氣　" + WeatherNames[(int)_weather.Mode]); }
+        if (Hit(Keys.N) && !inStory) { FreeRide(); return; }
+        if (Hit(Keys.R) && roam) { _weather.Mode = (WeatherMode)(((int)_weather.Mode + 1) % 6); Say(L("天氣　", "Weather: ") + (_settings.English ? WeatherNamesEnglish : WeatherNames)[(int)_weather.Mode]); }
         if (Hit(Keys.B)) { _brightness = true; _focused = false; }
-        if (Hit(Keys.H)) _hud = !_hud;
-        if (Hit(Keys.F11)) _gdm.ToggleFullScreen();
-        if (Hit(Keys.F12)) Screenshot(Path.Combine("out", $"shot_{_seed}_{_ride.S:F0}_{_seat.Id}_{DateTime.Now:HHmmss}.png"));
+        if (Hit(Keys.H) && !(_hud = !_hud)) Say(L("文字已隱藏，再按 H 顯示", "Text hidden. Press H to bring it back"));
         for (int i = 0; i < Quick.Length && roam; i++) if (Hit(Keys.D1 + i)) Sit(_seats.Find(s => s.Id == Quick[i])!);
 
         _looking = null;
@@ -327,7 +346,6 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
                 .Where(x => x.a > .985f).OrderByDescending(x => x.a).Select(x => x.s).FirstOrDefault();
             if (_looking != null && Hit(Keys.E)) Sit(_looking);
         }
-        _keys = k;
 
         bool capture = IsActive && !_panel;
         IsMouseVisible = !capture;
@@ -353,15 +371,16 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         var pp = GraphicsDevice.PresentationParameters;
         if (_loader == null) ResizeTargets();
         IsMouseVisible = true;
-        bool Hit(Keys key) => k.IsKeyDown(key) && _keys.IsKeyUp(key);
         float turn = (k.IsKeyDown(Keys.Right) ? 1 : 0) - (k.IsKeyDown(Keys.Left) ? 1 : 0);
         float g = _settings.Gamma + turn * dt * .35f + (m.ScrollWheelValue - _mouse.ScrollWheelValue) / 120f * .02f;
         var bar = Bar(pp.BackBufferWidth, pp.BackBufferHeight);
         if (IsActive && m.LeftButton == ButtonState.Pressed && Math.Abs(m.Y - bar.Center.Y) < pp.BackBufferHeight / 24)
             g = Settings.Min + (m.X - bar.X) / (float)bar.Width * (Settings.Max - Settings.Min);
         _settings.Gamma = Math.Clamp(g, Settings.Min, Settings.Max);
-        if (Hit(Keys.Enter) || Hit(Keys.B) || Hit(Keys.Escape) || Hit(Keys.Space)) { _brightness = false; _settings.Save(); }
-        (_keys, _mouse) = (k, m);
+        if (Hit(Keys.L)) Change((s, v) => s.English = v, !_settings.English);
+        if (Hit(Keys.Enter) || Hit(Keys.B) || Hit(Keys.Escape) || Hit(Keys.Space)) { _brightness = false; Change((s, v) => s.Gamma = v, _settings.Gamma); }
+        _mouse = m;
+        _pressed.Clear();       // the key that closed this page must not also work on the next
     }
 
     private static Microsoft.Xna.Framework.Rectangle Bar(int w, int h) => new(w * 3 / 10, h * 70 / 100, w * 4 / 10, Math.Max(2, h / 270));
@@ -379,9 +398,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             _batch.DrawString(f, s, new XV2(w * x - m.X / 2, h * y - m.Y / 2), c);
         }
         var ink = new Color(150, 140, 122);
-        Text("畫面亮度", .040f, .5f, .14f, ink);
-        Text("調到左邊的「夜」剛好看不見，中間的隱約可見", .024f, .5f, .21f, ink);
-        foreach (var (x, v, label) in ((float, float, string)[])[(.28f, .022f, "看不見"), (.5f, .060f, "隱約可見"), (.72f, .20f, "看得清楚")])
+        Text(L("畫面亮度", "Brightness"), .040f, .5f, .14f, ink);
+        Text(L("調到左邊的「夜」剛好看不見，中間的隱約可見", "Until the left 夜 is just gone and the middle one just shows"), .024f, .5f, .21f, ink);
+        foreach (var (x, v, label) in ((float, float, string)[])[(.28f, .022f, L("看不見", "gone")), (.5f, .060f, L("隱約可見", "just shows")), (.72f, .20f, L("看得清楚", "clear"))])
         {
             Text("夜", .20f, x, .43f, Grey(v));
             Text(label, .020f, x, .58f, ink * .7f);
@@ -390,12 +409,13 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _batch.Draw(_white, bar, new Color(70, 65, 56));
         int knob = h / 45, at = bar.X + (int)((_settings.Gamma - Settings.Min) / (Settings.Max - Settings.Min) * bar.Width);
         _batch.Draw(_white, new Microsoft.Xna.Framework.Rectangle(at - knob / 4, bar.Center.Y - knob / 2, knob / 2, knob), new Color(214, 176, 104));
-        Text("暗", .022f, .27f, .70f, ink); Text("亮", .022f, .73f, .70f, ink);
-        Text("拖動滑塊或按 ← →　　Enter 確定　　之後按 B 可以再調", .022f, .5f, .82f, ink);
+        Text(L("暗", "Dark"), .022f, .27f, .70f, ink); Text(L("亮", "Bright"), .022f, .73f, .70f, ink);
+        Text(L("拖動滑塊或按 ← →　　Enter 確定　　之後可以在設定裡再調", "Drag or press ← →      Enter: done      Also in the settings later"), .022f, .5f, .82f, ink);
+        Text(L("L　English", "L　中文"), .022f, .5f, .88f, ink * .8f);
         _batch.End();
     }
 
-    private static readonly string[] WeatherNames = ["自動", "雨停", "小雨", "中雨", "大雨", "暴雨"];
+    private static readonly string[] WeatherNames = ["自動", "雨停", "小雨", "中雨", "大雨", "暴雨"], WeatherNamesEnglish = ["automatic", "clear", "light rain", "rain", "heavy rain", "rainstorm"];
 
     private void Sit(Seat s)
     {
@@ -407,27 +427,33 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     protected override void Draw(GameTime gt)
     {
         if (_loader != null) { DrawLoading(); base.Draw(gt); return; }
+        TimeFrame();
         if (_o.Bench > 0) { GraphicsDevice.SetRenderTarget(null); _bench.Restart(); }
         var pose = Pose();
         float phase = _ride.SignalPhase;
         for (int i = 0; i < _signals.Length; i++) _signals[i] = Signals.On((Lens)i, phase) ? 1 : 0;
         MoveTraffic(phase);
-        _renderer.Gamma = _settings.Gamma;
-        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals), _traffic, _weather, _time, (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
+        (_renderer.Gamma, _renderer.Shadows, _renderer.Drops) = (_settings.Gamma, _settings.Shadows, _settings.Rain switch { 0 => .25f, 1 => .5f, _ => 1 });
+        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);
         if (_brightness) BrightnessPage(output.Width, output.Height);
         else
         {
-            bool boxed = _story != null && (_story.Line != null || _story.Choice != null);
-            if (_hud || _story != null || _menu)
+            bool boxed = _story != null && (_story.Line != null || _story.Choice != null || _story.Title != null);
+            bool menu = _page != Page.None;
+            _pixels.Begin(output.Width, output.Height, boxed || menu ? output : null);
+            if (_log && !menu) DrawLog(_story!);
+            else if (menu) DrawMenu();
+            _floor = _pixels.Height - 8;
+            if (menu || _log || _hud && _settings.Hints != HintPlace.Off && _story?.Title == null) DrawHints(!menu && !_log && _settings.Hints == HintPlace.Top);
+            if (!menu && !_log)
             {
-                _pixels.Begin(output.Width, output.Height, boxed || _menu ? output : null);
-                if (_hud && !boxed && !_menu && !_log) Hud(_pixels.Width, _pixels.Height);
-                if (_story != null && !_menu) { if (_log) DrawLog(_story); else DrawStory(_story); }
-                if (_menu) DrawMenu();
-                _pixels.End(output);
+                if (_hud && !boxed) Hud(_pixels.Width, _pixels.Height);
+                if (_story != null) DrawStory(_story);
             }
+            if (_now < _messageUntil && !boxed) _pixels.Centred(_message, _floor - 18, Quiet);
+            _pixels.End(output);
         }
         if (_panel && !_brightness) Panel(output.Width, output.Height, (float)gt.ElapsedGameTime.TotalSeconds);
         GraphicsDevice.SetRenderTarget(null);
@@ -440,25 +466,22 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _frames++;
         if (_o.Record != null) RecordFrame();
         else if (_o.Bench > 0) BenchFrame();
-        else if (_o.Screenshot != null && _frames == (_o.Unattended ? 30 : 3)) { Screenshot(_o.Screenshot); if (_o.Exit) Exit(); }
+        else if (_o.Screenshot != null && _frames == (_o.Unattended ? 30 : 90)) { Screenshot(_o.Screenshot); if (_o.Exit) Exit(); }
         base.Draw(gt);
     }
 
     private void Hud(int w, int h)
     {
         var stops = _scene.Route.Stops;
-        if (_ride.Clock is > 1 and < 8 && !_o.Unattended && _story == null)
-        {
-            float a = Math.Clamp(Math.Min(_ride.Clock - 1, 8 - _ride.Clock), 0, 1);
-            _pixels.Centred("香港夜間巴士　樣片", h * 78 / 100, Words * a);
-            _pixels.Centred("滑鼠 轉頭　1–5 座位　E 坐下　C 車外　空白鍵 停車　N 新街道", h * 84 / 100, Quiet * a);
-            _pixels.Centred("M 選單與故事　R 天氣　B 亮度　Tab 調參　F12 截圖　H 隱藏文字", h * 89 / 100, Quiet * a);
-        }
-        else if (_eye != null) { }
-        else if (_ride.Phase == RidePhase.DoorsOpen) _pixels.Centred(stops[_ride.NextStop].Name, h * 84 / 100, Words);
-        else if (_ride.NextStop > 0 && _ride.S - stops[_ride.NextStop - 1].S is > 4 and < 38) _pixels.Centred("下一站　" + stops[_ride.NextStop].Name, h * 84 / 100, Words);
-        if (_looking != null) _pixels.Centred($"E　坐到 {_looking.Id}", h * 56 / 100, Words);
-        if (_time < _messageUntil) _pixels.Centred(_message, h * 92 / 100, Quiet);
+        int y = Math.Min(h * 84 / 100, _floor - 38);
+        string Named(BusStop b) => L(b.Name, b.English);
+        if (_eye == null && _ride.Phase == RidePhase.DoorsOpen) _pixels.Centred(Named(stops[_ride.NextStop]), y, Words);
+        else if (_eye == null && _ride.NextStop > 0 && _ride.S - stops[_ride.NextStop - 1].S is > 4 and < 38) _pixels.Centred(L("下一站　", "Next stop: ") + Named(stops[_ride.NextStop]), y, Words);
+        if (_looking == null) return;
+        string sit = L("坐到 ", "Sit in ") + _looking.Id;
+        int x = (w - KeyWidth("E") - 5 - _pixels.Measure(sit)) / 2;
+        DrawKey("E", x, h * 56 / 100, 1);
+        _pixels.Text(sit, x + KeyWidth("E") + 5, h * 56 / 100 + 2, Words);
     }
 
     private void Panel(int w, int h, float dt)
@@ -530,7 +553,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _imgui.End();
     }
 
-    private void Say(string s) { _message = s; _messageUntil = _time + 3; }
+    private void Say(string s) { _message = s; _messageUntil = _now + 3; }
 
     private void Screenshot(string file)
     {
@@ -570,7 +593,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_frames > 20) _frameMs.Add(_bench.Elapsed.TotalMilliseconds);
         if (_frames < _o.Bench + 20) return;
         _frameMs.Sort();
-        Console.WriteLine($"{_frameMs.Count} frames at {_o.Width}x{_o.Height} x{_scale}: median {_frameMs[_frameMs.Count / 2]:F2} ms, 99% {_frameMs[(int)(_frameMs.Count * .99)]:F2} ms");
+        Console.WriteLine($"{_frameMs.Count} frames at {_o.Width}x{_o.Height} x{_settings.Scale}: median {_frameMs[_frameMs.Count / 2]:F2} ms, 99% {_frameMs[(int)(_frameMs.Count * .99)]:F2} ms");
         Exit();
     }
 }

@@ -40,6 +40,12 @@ public sealed class Renderer : IDisposable
     private readonly CabinLight _light = new(), _otherLight = new();
     private readonly float _tubeScale, _windowScale;
     public RenderTarget2D Output { get; private set; } = null!;
+    /// <summary>What the targets were made for: picture size, pixels drawn per pixel shown, and how fine the window reflections are (0 none).</summary>
+    public (int W, int H, float Scale, int Mirrors) Size { get; private set; }
+    public bool Shadows { get; set; } = true;
+    /// <summary>Share of the raindrops in the air that are drawn.</summary>
+    public float Drops { get; set; } = 1;
+    private bool _shadowsClear;
 
     private static readonly BlendState Premultiplied = new()
     { ColorSourceBlend = Blend.One, AlphaSourceBlend = Blend.One, ColorDestinationBlend = Blend.InverseSourceAlpha, AlphaDestinationBlend = Blend.InverseSourceAlpha };
@@ -129,8 +135,11 @@ public sealed class Renderer : IDisposable
         return parts;
     }
 
-    public void Resize(int w, int h, float scale)
+    /// <summary>Can be called at any time between frames.</summary>
+    public void Resize(int w, int h, float scale, int mirrors)
     {
+        Size = (w, h, scale, mirrors);
+        scale = Math.Min(scale, 8192f / Math.Max(w, h));
         foreach (var t in Targets()) t?.Dispose();
         int rw = (int)(w * scale), rh = (int)(h * scale);
         RenderTarget2D Hdr(int x, int y, DepthFormat d = DepthFormat.None) => new(_gd, Math.Max(x, 1), Math.Max(y, 1), false, SurfaceFormat.HalfVector4, d);
@@ -138,7 +147,9 @@ public sealed class Renderer : IDisposable
         _depth = new(_gd, rw, rh, false, SurfaceFormat.Single, DepthFormat.None);
         _fogged = Hdr(rw, rh);
         _cabin = Hdr(rw, rh, DepthFormat.Depth24);
-        _mirrors = [.. Enumerable.Range(0, 3).Select(_ => Hdr(rw / 2, rh / 2, DepthFormat.Depth24))];
+        _mirrors = [.. Enumerable.Range(0, 3).Select(_ => mirrors == 0 ? Hdr(1, 1) : Hdr(rw * mirrors / 4, rh * mirrors / 4, DepthFormat.Depth24))];
+        if (mirrors == 0) foreach (var m in _mirrors) { _gd.SetRenderTarget(m); _gd.Clear(Color.Transparent); }
+        _gd.SetRenderTarget(null);
         _down = [.. Enumerable.Range(1, BloomLevels).Select(i => Hdr(w >> i, h >> i))];
         _up = [.. Enumerable.Range(1, BloomLevels - 1).Select(i => Hdr(w >> i, h >> i))];
         Output = new(_gd, w, h, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);     // the words are laid over it later
@@ -179,7 +190,7 @@ public sealed class Renderer : IDisposable
         void OwnBus() => SetupBus(street, p, bus, sodium, ambient, state.Signals, p.CabinLight, new(Vector3.Dot(seat, bus.Right), view.Inside ? Vector3.Dot(seat, bus.Up) : 3.5f, view.Inside ? Vector3.Dot(seat, bus.Forward) : 0));
         OwnBus();
         CastShadows(bus, state);
-        if (view.Inside) DrawMirrors(bus, state, eye, vp);
+        if (view.Inside && Size.Mirrors > 0) DrawMirrors(bus, state, eye, vp);
 
         // Nothing past the night's edge or behind the eye needs drawing.
         float side = MathF.Atan(tan * MathF.Sqrt(1 + aspect * aspect)), sinSide = MathF.Sin(side), cosSide = MathF.Cos(side);
@@ -232,6 +243,7 @@ public sealed class Renderer : IDisposable
         Pass("Fog", _scene, _fogged);
         DrawHalos(street, p, eye, view.Forward, right, up, sodium, state.Signals);
 
+        _rain.Drops = Drops;
         _rain.Draw(street, p, weather, view, bus, traffic, _depth, _lp, _lc, haze, fogDensity, 2 * tan / _fogged.Height, time, Add);
 
         // 4. cabin and glass, drawn over the finished street
@@ -243,7 +255,7 @@ public sealed class Renderer : IDisposable
             _gd.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, new XV4(0, 0, 0, 1), 1, 0);
             Fullscreen("Copy", _fogged);
             Set(_bus, "SceneTex", _fogged); Set(_bus, "BlurTex", _up[1]);
-            Set(_bus, "MirrorL", _mirrors[0]); Set(_bus, "MirrorR", _mirrors[1]); Set(_bus, "MirrorF", _mirrors[2]); Set(_bus, "WindowReflection", p.WindowReflection);
+            Set(_bus, "MirrorL", _mirrors[0]); Set(_bus, "MirrorR", _mirrors[1]); Set(_bus, "MirrorF", _mirrors[2]); Set(_bus, "WindowReflection", Size.Mirrors > 0 ? p.WindowReflection : 0);
             DrawVehicle("bus", bus, "Glass", BlendState.Opaque);
             DrawDoors(bus, state.Doors, "Glass", BlendState.Opaque);
             final = _cabin;
@@ -327,9 +339,13 @@ public sealed class Renderer : IDisposable
     /// <summary>One depth map per followed light: the bus as that light sees it through one of its faces.</summary>
     private void CastShadows(BusPose bus, BusState state)
     {
+        Set(_bus, "ShadowTex", _shadows);
+        if (!Shadows && _shadowsClear) return;
         _gd.SetRenderTarget(_shadows);
         _gd.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, new XV4(1000, 0, 0, 0), 1, 0);
-        for (int i = 0; i < CabinLight.Suns; i++)
+        // An empty map shades nothing; it is enough to empty it once.
+        _shadowsClear = !Shadows;
+        for (int i = 0; i < CabinLight.Suns && Shadows; i++)
         {
             var c = _light.SunCol[i];
             if (c.X + c.Y + c.Z <= 0) continue;
@@ -338,7 +354,6 @@ public sealed class Renderer : IDisposable
             DrawVehicle("bus", bus, "", BlendState.Opaque, "Cast");
             DrawDoors(bus, state.Doors, "", BlendState.Opaque, "Cast");
         }
-        Set(_bus, "ShadowTex", _shadows);
     }
 
     /// <summary>The cabin seen in the left, right and front panes: drawn from the eye's mirror image, clipped at the glass.</summary>

@@ -77,6 +77,10 @@ Nothing here is ray traced while the game runs. What does not move is worked out
 
 `Loader` does the slow work on other threads and hands the graphics jobs back in slices of 5 ms, so the loading picture (`LoadingScreen`, drawn as triangles) keeps moving. `Route` is the data a street is built from; `Route.Problems()` names what the generator cannot build. Stories are described in [stories.md](stories.md).
 
+## Menus and settings
+
+`NightBusGame.Menu.cs` holds the pages, the settings and the key hints. A page is a list of `Row`s; `Hints()` returns the keys that work at the moment. `Settings` is what belongs to the player's computer and is saved; `Preset` is the look and belongs to the author. `Renderer.Resize` rebuilds its targets between frames, so the render scale can change at any time.
+
 ## Ride states
 
 ```mermaid

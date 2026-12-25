@@ -138,6 +138,26 @@ public class StoryTests
         Assert.Contains(StoryCheck.Run(Write("""{ "title": "t", "scenes": { "a": { "people": [{ "who": "fa05", "at": 300, "x": 0 }] } } }""", "@scene a")).Problems, p => p.Contains("bus envelope"));
     }
 
+    [Fact]
+    public void ATranslationMustDoTheSameAsTheOriginal()
+    {
+        Script a = Parse("@scene a\n@title 一\n阿婆：早晨。\n* 好 -> x\n* 不好\n@look 1 2\n== x ==\n完");
+        Assert.Null(Script.Difference(a, Parse("@scene a\n@title One\nOld Woman: Good morning.\nShe smiles.\n* Yes -> x\n* No\n@look 1 2\n== x ==\nThe end")));
+        Assert.Contains("@look 1 3", Script.Difference(a, Parse("@scene a\n@title One\n* Yes -> x\n* No\n@look 1 3\n== x ==\nEnd")));
+        Assert.Contains("2 choices", Script.Difference(a, Parse("@scene a\n@title One\n* Yes -> x\n@look 1 2\n== x ==\nEnd")));
+        Assert.Contains("missing at the end", Script.Difference(a, Parse("@scene a\n@title One")));
+        Assert.Contains("== x ==", Script.Difference(a, Parse("@scene a\n@title One\n* Yes -> x\n* No\n== x ==\n@look 1 2\nEnd")));
+    }
+
+    [Fact]
+    public void LatinTextGetsTheRoomItNeeds()
+    {
+        var s = Parse("@scene a\nOld Man: Is this the bus?\nIt was late: nobody spoke.\n" + new string('a', 170)).Steps.OfType<Say>().ToList();
+        Assert.Equal(["Old Man", null, null], s.Select(x => x.Speaker));
+        Assert.Contains("do not fit", Assert.Throws<StoryException>(() => Parse("@scene a\n" + new string('a', 180))).Message);
+        Assert.Contains("do not fit", Assert.Throws<StoryException>(() => Parse("@scene a\n" + new string('字', 97))).Message);
+    }
+
     private sealed class Stage : IStage
     {
         public bool Loading { get; set; }

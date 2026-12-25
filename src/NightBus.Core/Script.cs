@@ -23,6 +23,7 @@ public sealed record Direct(int Line, string Name, string[] Args) : Step(Line)
 /// </summary>
 public sealed class Script
 {
+    /// <summary>Lengths in Chinese characters, see TextWrap.Size.</summary>
     public const int LongestLine = 96, LongestChoice = 18, LongestName = 8, MostChoices = 4;
     public IReadOnlyList<Step> Steps { get; }
     public IReadOnlyDictionary<string, int> Labels { get; }
@@ -44,7 +45,7 @@ public sealed class Script
             if (s[0] == '*')
             {
                 string[] p = s[1..].Split("->", 2, StringSplitOptions.TrimEntries);
-                if (p[0].Length is 0 or > LongestChoice) Bad($"a choice has 1 to {LongestChoice} characters");
+                if (p[0].Length == 0 || TextWrap.Size(p[0]) > LongestChoice) Bad($"a choice has 1 to {LongestChoice} Chinese characters, or {Latin(LongestChoice)} letters");
                 if (options.Count == 0) steps.Add(new Choose(n, options = []));
                 options.Add((p[0], p.Length > 1 ? p[1] : null));
                 if (options.Count == MostChoices + 1) Bad($"at most {MostChoices} choices");
@@ -64,10 +65,10 @@ public sealed class Script
                 bool plain = s[0] == '\\';
                 if (plain) s = s[1..];
                 int colon = plain ? -1 : s.IndexOfAny(['：', ':']);
-                string? who = colon > 0 && colon <= LongestName && !s[..colon].Any(c => char.IsPunctuation(c) || char.IsWhiteSpace(c)) ? s[..colon] : null;
+                string? who = colon > 0 && IsName(s[..colon]) ? s[..colon] : null;
                 string text = who == null ? s : s[(colon + 1)..].Trim();
                 if (text.Length == 0) Bad($"{who} says nothing");
-                if (text.Length > LongestLine) Bad($"{text.Length} characters do not fit in the box; split it at {LongestLine}");
+                if (TextWrap.Size(text) > LongestLine) Bad($"{text.Length} characters do not fit in the box; split it at {LongestLine} Chinese characters, or {Latin(LongestLine)} letters");
                 steps.Add(new Say(n, who, text));
             }
         }
@@ -119,6 +120,43 @@ public sealed class Script
         if (steps.FirstOrDefault() is not Direct { Name: "scene" }) wrong.Add("the first thing in a script must be @scene");
         if (wrong.Count > 0) throw new StoryException($"{file}:\n  {string.Join("\n  ", wrong)}");
         return new(steps, labels);
+    }
+
+    private static int Latin(int size) => (int)(size / TextWrap.Size('a'));
+
+    /// <summary>Short and without punctuation. A name of several words has a capital on each: Old Man.</summary>
+    private static bool IsName(string s) => TextWrap.Size(s) <= LongestName && !s.Any(char.IsPunctuation) && (!s.Any(char.IsWhiteSpace) || s.Split(' ').All(w => w.Length > 0 && char.IsUpper(w[0])));
+
+    /// <summary>A translation may put its words differently, but everything else has to happen in the same order. Null if it does.</summary>
+    public static string? Difference(Script a, Script b)
+    {
+        static List<(int Line, string What)> Shape(Script s)
+        {
+            var r = new List<(int, string)>();
+            for (int i = 0; i <= s.Steps.Count; i++)
+            {
+                int line = s.Steps[Math.Min(i, s.Steps.Count - 1)].Line;
+                foreach (string l in s.Labels.Where(l => l.Value == i).Select(l => l.Key)) r.Add((line, $"== {l} =="));
+                if (i == s.Steps.Count) break;
+                switch (s.Steps[i])
+                {
+                    case Choose c: r.Add((line, $"{c.Options.Count} choices" + string.Concat(c.Options.Select(o => $" -> {o.Label ?? "(on)"}")))); break;
+                    case Goto g: r.Add((line, $"@goto {g.Label}")); break;
+                    case If f: r.Add((line, $"@if {f.Name} {f.Op} {f.Value} -> {f.Label}")); break;
+                    case Assign x: r.Add((line, $"@{(x.Add ? "add" : "set")} {x.Name} {x.Value}")); break;
+                    case Direct d: r.Add((line, d.Name == "title" ? "@title" : string.Join(' ', ["@" + d.Name, .. d.Args]))); break;
+                }
+            }
+            return r;
+        }
+        var (x, y) = (Shape(a), Shape(b));
+        for (int i = 0; i < Math.Max(x.Count, y.Count); i++)
+        {
+            if (i >= x.Count) return $"line {y[i].Line}: {y[i].What} is not in script.txt";
+            if (i >= y.Count) return $"{x[i].What} from line {x[i].Line} of script.txt is missing at the end";
+            if (x[i].What != y[i].What) return $"line {y[i].Line}: {y[i].What}, where script.txt has {x[i].What} (line {x[i].Line})";
+        }
+        return null;
     }
 
     /// <summary>A stop by name, or by number counting from 0. -1 if there is none.</summary>

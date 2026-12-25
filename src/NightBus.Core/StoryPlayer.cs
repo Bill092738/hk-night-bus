@@ -61,12 +61,12 @@ public sealed class StoryPlayer(Story story, IStage stage)
             {
                 _typed += dt * LettersPerSecond;
                 // Breathe at the commas and full stops.
-                while (Typing && _typed >= 1) _typed -= Line.Text[Shown++] switch { '。' or '！' or '？' or '…' or '—' => 5, '，' or '、' or '；' or '：' => 3, _ => 1 };
+                while (Typing && _typed >= 1) _typed -= Line.Text[Shown++] switch { '。' or '！' or '？' or '…' or '—' or '.' or '!' or '?' => 5, '，' or '、' or '；' or '：' or ',' => 3, var c => TextWrap.Size(c) };
                 if (!Typing) Typed();
                 return;
             }
             _idle += dt;
-            if (Auto && Choice == null && _idle > 1.4f + Line.Text.Length * .07f) Next();
+            if (Auto && Choice == null && _idle > 1.4f + TextWrap.Size(Line.Text) * .07f) Next();
             return;
         }
         if (Choice != null) return;

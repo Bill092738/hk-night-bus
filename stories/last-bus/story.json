@@ -2,6 +2,7 @@
   "title": "尾班車",
   "about": "示範故事，約三分鐘。一個人在找一個已經取消的車站。",
   "author": "HK Night Bus",
+  "english": { "title": "The Last Bus", "about": "A sample story of about three minutes. A man is looking for a stop that is no longer there." },
   "scenes": {
     "night": {
       "seed": 61,

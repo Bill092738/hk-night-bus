@@ -51,6 +51,8 @@ Checked ones work today.
 - [x] **Light.** Path traced light inside the bus, shadows that sweep through it as lamps and neon pass, and the cabin mirrored in its own windows.
 - [x] **A dark night.** The picture is dim and warm on purpose. A brightness page on the first start fits it to your screen.
 - [x] **Stories.** A story is a folder with two text files: its own route, scenes, weather, dialogue, choices and camera. No code needed. See [docs/stories.md](docs/stories.md).
+- [x] **Menu and settings.** Picture quality, frame rate, language and more, changed while you look at the street.
+- [x] **Chinese and English.** Menus, key hints and stories. The signs in the street stay Chinese.
 - [x] **Tuning panel.** Every look parameter is a slider, saved per district.
 - [ ] **Sound.** Rain, engine, stop bell, crossing signals.
 - [ ] **Getting off.** Leave the bus at a stop and walk into the shops.
@@ -66,9 +68,12 @@ cd hk-night-bus
 dotnet run --project src/NightBus.Game -c Release
 ```
 
-On a weak graphics card, add `-- --scale 0.75`.
+On a weak graphics card, set **Quality** to Low in the settings, or add `-- --level 0`.
+The first page has **L** for English.
 
 ## Controls
+
+The keys that work are listed along the bottom of the picture; the settings can move the list to the top or turn it off.
 
 | Key | |
 | --- | --- |
@@ -79,11 +84,11 @@ On a weak graphics card, add `-- --scale 0.75`.
 | Space | Stop or start the bus |
 | R | Weather: automatic, clear, light, moderate, heavy, storm |
 | N | New street |
-| M | Menu: free ride and stories |
+| M / Esc | Menu: stories, settings, quit |
 | B | Brightness |
 | Tab | Tuning panel |
 | F11 / F12 | Fullscreen / save a picture to `out/` |
-| H / Esc | Hide text / quit |
+| H | Hide text |
 
 In a story:
 
@@ -96,7 +101,7 @@ In a story:
 
 ## Command line
 
-The game can also render without a window:
+`--km`, `--seat`, `--outside`, `--eye` and `--story` skip the main menu. The game can also render without a window:
 
 ```sh
 G="dotnet run --project src/NightBus.Game -c Release --"
@@ -159,7 +164,7 @@ dotnet test -c Release
 .
 ├── src/
 │   ├── NightBus.Core/     # Street generator, layout checks, ride, signals, weather, stories
-│   ├── NightBus.Game/     # Renderer, input, dialogue, tuning panel
+│   ├── NightBus.Game/     # Renderer, input, menus, dialogue, tuning panel
 │   └── NightBus.Tools/    # Shader compiler front end, seed checks
 ├── tests/                 # xunit tests
 ├── blender/               # Python scripts that build the models
@@ -184,6 +189,7 @@ dotnet test -c Release
 
 | Document | Contents |
 | --- | --- |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed, and what is planned |
 | [docs/architecture.md](docs/architecture.md) | Diagrams of the modules, a rendered frame and the ride |
 | [docs/stories.md](docs/stories.md) | How to write a story and lay out a route |
 | [docs/design.xml](docs/design.xml) | The design document (Chinese) |

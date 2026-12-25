@@ -1,11 +1,12 @@
 # Writing stories
 
-A story is a folder in `stories/` with two text files. No code and no rebuild: the game reads them again every time the story is started.
+A story is a folder in `stories/` with its text files. No code and no rebuild: the game reads them again every time the story is started.
 
 ```
 stories/last-bus/
   story.json    title, and the scenes: route, weather, seat, people in the street
   script.txt    what is said and what happens
+  script.en.txt the same in English, if you like
 ```
 
 Check one without opening a window. This builds every scene, plays the story 40 times with different choices, and names the line of any mistake:
@@ -28,7 +29,7 @@ One thing per line. The first must be `@scene`.
 | `== nod ==` | A place to jump to. |
 | `# note` | Ignored, like empty lines. |
 
-A line holds up to 96 characters, a choice up to 18.
+A line holds up to 96 Chinese characters or about 170 Latin letters, a choice 18 or about 30. A name of several words needs a capital on each: `Old Man: ...`.
 
 | Direction | What it does | Waits? |
 | --- | --- | --- |
@@ -92,6 +93,16 @@ Distances are metres along the street. The names appear on stop flags, street pl
 - Side streets lie in the old town, 72 m apart, at multiples of 3 m. Traffic lights need a street on both sides.
 
 The checker explains any rule a route breaks.
+
+## In English too
+
+Add the title to `story.json` and put the words in `script.en.txt`:
+
+```json
+"english": { "title": "The Last Bus", "about": "One or two lines for the menu." }
+```
+
+Lines may be split or joined, but directions, labels, choices and counters must follow `script.txt` in the same order, with the same names, so `@wait stop` keeps the Chinese name of the stop. The checker names the first line that differs. Without a translation the story plays in Chinese and the menu says so. Changing the language takes effect when a story is started.
 
 ## In code
 

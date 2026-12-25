@@ -5,6 +5,10 @@ public static class TextWrap
 {
     private const string NeverFirst = "，。、；：？！…—·」』）》〉】％,.;:?!)%", NeverLast = "「『（《〈【(";
 
+    /// <summary>Room a text takes, in Chinese characters; a Latin letter needs about half of one.</summary>
+    public static float Size(string s) => s.Sum(Size);
+    public static float Size(char c) => c < 0x250 ? .55f : 1;
+
     public static List<string> Lines(string text, float width, Func<char, float> advance)
     {
         var lines = new List<string>();

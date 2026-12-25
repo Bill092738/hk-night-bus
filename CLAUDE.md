@@ -11,8 +11,10 @@
 - The README has no screenshots and follows the layout of the author's other projects (MinePractice).
 - Cabin light: `blender/cabin.py` bakes `cabin_*.png` (needs Blender from blender.org: `BLENDER=... scripts/build_assets.sh bus`, about 8 minutes on an RTX card). Any change to the bus, its seats or riders needs a new bake; `build_bus.py -- assets 0` rebuilds the model only, for a quick look. Riders are part of `bus.glb`.
 - The look is dim and slightly warm, with a short view distance. Check pictures at gamma 1; `--brightness` shows the brightness page.
-- Stories: `stories/ID/` holds `story.json` and `script.txt`, described in `docs/stories.md`; keep that file in step with `Script.cs`. Check with `dotnet run --project src/NightBus.Tools -c Release -- story stories/ID`, look with `--story ID --record F.mp4`. Text is Traditional Chinese.
+- Stories: `stories/ID/` holds `story.json` and `script.txt`, described in `docs/stories.md`; keep that file in step with `Script.cs`. Check with `dotnet run --project src/NightBus.Tools -c Release -- story stories/ID`, look with `--story ID --record F.mp4`. Text is Traditional Chinese; `script.en.txt` holds the English.
 - Routes are data (`Route`). Never hard-code a stop, a junction or a district boundary; ask `layout.Route`.
+- Every push that changes something a player or author can notice gets an entry in `docs/CHANGELOG.md`, which also holds what is planned.
+- Words the player reads are written as `L("中文", "English")`, both at once. A new key goes in `Hints()`. Settings change through `Change`, never by toggling inside it. Look at the pages in both languages: `--page title|stories|settings|pause`, `--lang en`, and `--hints bottom` for the ride.
 - Words on screen go through `PixelLayer` (pixel font, 360 rows). Graphics calls only on the main thread: in loading code use `Loader.Gpu`.
 - Rain has one source, `Weather`; look at `--weather clear`, `heavy` and `storm`. Look parameters scale it in `Preset`.
 - Units are metres, Y up, module origin at bottom centre, front facing +Z. Module budgets: A 2,000 triangles, B 500, bus 60,000 without its riders.

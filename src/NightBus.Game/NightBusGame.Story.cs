@@ -11,9 +11,9 @@ public sealed partial class NightBusGame : IStage
 {
     private StoryPlayer? _story;
     private Scene _scene = new();
-    private readonly List<(string Id, string Title, string About)> _stories = [];
-    private bool _menu, _log;
-    private int _menuAt, _logBack;
+    private readonly List<(string Id, Story? Story)> _stories = [];      // null if it cannot be read
+    private bool _log;
+    private int _logBack;
     private float[]? _eye;                  // standing camera
     private float _shown = 1, _shownTo = 1, _shownRate = 1;     // the script's own fade
     private (float Yaw, float Pitch, float ToYaw, float ToPitch, float T, float Seconds)? _turn;
@@ -42,8 +42,8 @@ public sealed partial class NightBusGame : IStage
     {
         if (!Directory.Exists(Assets.Stories)) return;
         foreach (string folder in Directory.GetDirectories(Assets.Stories).Order(StringComparer.Ordinal).Where(f => File.Exists(Path.Combine(f, "story.json"))))
-            try { var s = Story.Load(folder, Assets.FindRoot()); _stories.Add((s.Id, s.Title, s.About)); }
-            catch (StoryException e) { Console.Error.WriteLine(e.Message); _stories.Add((Path.GetFileName(folder), Path.GetFileName(folder), "這個故事有錯誤，詳情見終端機")); }
+            try { var s = Story.Load(folder, Assets.FindRoot()); _stories.Add((s.Id, s)); }
+            catch (StoryException e) { Console.Error.WriteLine(e.Message); _stories.Add((Path.GetFileName(folder), null)); }
     }
 
     /// <summary>Read afresh every time, so a story can be edited while the game is open.</summary>
@@ -53,17 +53,26 @@ public sealed partial class NightBusGame : IStage
         {
             string folder = Path.Combine(Assets.Stories, id);
             if (!Directory.Exists(folder)) throw new StoryException($"no story {id} in {Path.GetFullPath(Assets.Stories)}");
-            _story = new(Story.Load(folder, Assets.FindRoot()), this) { Auto = _o.Unattended };
-            (_menu, _log, _panel, _hold) = (false, false, false, null);
+            _story = new(Story.Load(folder, Assets.FindRoot(), _settings.English), this) { Auto = _o.Unattended };
+            (_page, _atTitle, _log, _panel, _hold) = (Page.None, false, false, false, null);
             _story.Update(0);
         }
-        catch (StoryException e) when (!_o.Unattended) { Console.Error.WriteLine(e.Message); (_story, _menu) = (null, true); Say("故事有錯誤，詳情見終端機"); }
+        catch (StoryException e) when (!_o.Unattended) { Broken(e); }
     }
+
+    private void Broken(StoryException e)
+    {
+        Console.Error.WriteLine(e.Message);
+        if (_page == Page.None) ToTitle();
+        Say(L("故事有錯誤，詳情見終端機", "This story has a mistake; the terminal says where"));
+    }
+
+    private Scene Free(ulong seed, WeatherMode weather, float? rain, string seat) => new() { Seed = seed, Weather = weather, Rain = rain, Seat = seat, Preset = _o.Preset, Roam = true };
 
     private void FreeRide()
     {
-        (_story, _menu, _hold) = (null, false, _o.Preset);
-        Open(new Scene { Seed = _seed + 1, Weather = _weather.Mode, Rain = _weather.Fixed, Seat = _seat.Id, Roam = true });
+        (_story, _page, _atTitle, _hold) = (null, Page.None, false, _o.Preset);
+        Open(Free(_seed + 1, _weather.Mode, _weather.Fixed, _seat.Id));
     }
 
     private void StoryUpdate(float dt)
@@ -75,34 +84,20 @@ public sealed partial class NightBusGame : IStage
             (_yaw, _pitch) = (t.Yaw + (t.ToYaw - t.Yaw) * e, t.Pitch + (t.ToPitch - t.Pitch) * e);
             _turn = k < 1 ? t with { T = k } : null;
         }
-        if (_story == null || _menu || _log) return;
+        if (_story == null || _log) return;
         try { _story.Update(dt); }
-        catch (StoryException e) when (!_o.Unattended) { Console.Error.WriteLine(e.Message); Say("故事有錯誤，詳情見終端機"); (_story, _menu) = (null, true); return; }
+        catch (StoryException e) when (!_o.Unattended) { Broken(e); return; }
         if (_o.Unattended && _story.Choice != null && (_choiceAge += dt) > 2.4f) { _choiceAge = 0; _story.Pick(0); }
         if (!_story.Finished || _o.Unattended) return;
-        (_story, _menu, _menuAt) = (null, true, 0);
+        ToTitle();
     }
     private float _choiceAge;
 
-    /// <summary>True when a page or the story has used the keys and the ride should not.</summary>
+    /// <summary>True when the story has used the keys and the ride should not.</summary>
     private bool StoryInput(Func<Keys, bool> hit, bool click, int wheel)
     {
         int step = (hit(Keys.Down) || hit(Keys.S) ? 1 : 0) - (hit(Keys.Up) || hit(Keys.W) ? 1 : 0) - Math.Sign(wheel);
         bool go = hit(Keys.Space) || hit(Keys.Enter) || click;
-        if (_menu)
-        {
-            int n = _stories.Count + 1 + (_story != null ? 1 : 0);
-            _menuAt = ((_menuAt + step) % n + n) % n;
-            for (int i = 0; i < Math.Min(n, 9); i++) if (hit(Keys.D1 + i)) (_menuAt, go) = (i, true);
-            if (hit(Keys.Escape) || hit(Keys.M)) { _menu = false; return true; }
-            if (!go) return true;
-            int at = _story != null ? _menuAt - 1 : _menuAt;
-            if (at < 0) _menu = false;                      // back to the story
-            else if (at == 0) FreeRide();
-            else Tell(_stories[at - 1].Id);
-            return true;
-        }
-        if (hit(Keys.M) || hit(Keys.Escape) && _story != null) { (_menu, _log, _menuAt) = (true, false, 0); return true; }
         if (_story == null) return false;
         if (hit(Keys.L)) { _log = !_log; _logBack = 0; return true; }
         if (_log) { _logBack = Math.Clamp(_logBack - step, 0, Math.Max(0, _story.Log.Count - 1)); if (go) _log = false; return true; }
@@ -118,12 +113,12 @@ public sealed partial class NightBusGame : IStage
 
     // ---- drawing, on the coarse grid ----
 
-    private const int BoxHeight = 78, Bottom = 14;
+    private const int BoxHeight = 78;
     private List<string> Wrap(string s, int width) => TextWrap.Lines(s, width, _pixels.Advance);
 
     private void DrawStory(StoryPlayer s)
     {
-        int w = _pixels.Width, h = _pixels.Height, bw = Math.Min(w - 24, 500), x = (w - bw) / 2, y = h - Bottom - BoxHeight;
+        int w = _pixels.Width, h = _pixels.Height, bw = Math.Min(w - 24, 500), x = (w - bw) / 2, y = _floor - 4 - BoxHeight;
         if (s.Title is { } title)
         {
             float a = Math.Clamp(Math.Min(s.TitleAge / .8f, (StoryPlayer.TitleSeconds - s.TitleAge) / .8f), 0, 1);
@@ -164,8 +159,7 @@ public sealed partial class NightBusGame : IStage
                 int bob = (int)(_time * 2.5f) % 2;
                 for (int j = 0; j < 4; j++) _pixels.Fill(w / 2 - 3 + j, y + BoxHeight - 9 + bob + j, 7 - 2 * j, 1, Name);
             }
-            if (s.Auto && !_o.Unattended) _pixels.Text("自動", x + bw - 56, y + 8, Faint);
-            if (s.Log.Count <= 2 && !_o.Unattended) { const string help = "空白鍵 繼續　A 自動　L 對話記錄　Esc 選單"; _pixels.Text(help, w - _pixels.Measure(help) - 10, 8, Quiet); }
+            if (s.Auto && !_o.Unattended) _pixels.Text(L("自動", "Auto"), x + bw - 56, y + 8, Faint);
         }
         if (s.Choice is { } c)
         {
@@ -187,8 +181,7 @@ public sealed partial class NightBusGame : IStage
     {
         int w = _pixels.Width, h = _pixels.Height, x = w / 2 - 210;
         _pixels.Fill(0, 0, w, h, new Color(0, 0, 0, 205));
-        _pixels.Centred("對話記錄", 12, Name);
-        _pixels.Centred("↑↓ 翻看　L 返回", h - 20, Faint);
+        _pixels.Centred(L("對話記錄", "What was said"), 12, Name);
         int y = h - 34;
         foreach (var (who, text) in s.Log.AsEnumerable().Reverse().Skip(_logBack))
         {
@@ -198,27 +191,5 @@ public sealed partial class NightBusGame : IStage
             if (who != null) _pixels.Text(who, x + 62 - _pixels.Measure(who), y, Name);
             for (int i = 0; i < rows.Count; i++) _pixels.Text(rows[i], x + 76, y + i * PixelLayer.Row, who == null ? Quiet : Words);
         }
-    }
-
-    private void DrawMenu()
-    {
-        int w = _pixels.Width, h = _pixels.Height;
-        _pixels.Fill(0, 0, w, h, new Color(0, 0, 0, 150));
-        List<(string Title, string About)> rows = [("自由乘車", "沒有劇情，隨機街道，坐到哪裡看到哪裡"), .. _stories.Select(s => (s.Title, s.About))];
-        if (_story != null) rows.Insert(0, ("繼續", _story.Story.Title));
-        const int Tall = 26, Wide = 260;
-        int x = (w - Wide) / 2, y = Math.Max(60, h / 2 - rows.Count * (Tall + 4) / 2);
-        _pixels.Centred("香港夜間巴士", y - 44, Words, 2);
-        for (int i = 0; i < rows.Count; i++)
-        {
-            bool on = i == _menuAt;
-            int oy = y + i * (Tall + 4);
-            _pixels.Panel(x, oy, Wide, Tall, on ? new Color(92, 78, 54) : Grey, on ? .80f : .66f, 0);
-            if (on) { _pixels.Fill(x + 1, oy, Wide - 2, 1, Name); _pixels.Fill(x + 1, oy + Tall - 1, Wide - 2, 1, Name); _pixels.Lozenge(x + 14, oy + 12, 3, Name); }
-            _pixels.Text(rows[i].Title, x + 30, oy + 7, on ? Words : Quiet);
-        }
-        var about = Wrap(rows[Math.Min(_menuAt, rows.Count - 1)].About, 340);
-        for (int i = 0; i < about.Count; i++) _pixels.Centred(about[i], y + rows.Count * (Tall + 4) + 12 + i * PixelLayer.Row, Quiet);
-        _pixels.Centred("↑↓ 選擇　Enter 確定　Esc 返回", h - 20, Faint);
     }
 }
