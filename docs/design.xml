@@ -1,0 +1,1152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<design title="香港夜間巴士" version="0.2" lang="zh-Hans">
+  <section title="一页看懂">
+    <p>这是一个小型 3D 氛围游戏。玩家在深夜搭一条虚构的香港巴士线，可以坐在上下两层的任意空位看窗外。故事主要通过文字和生成的语音讲述。街景由种子生成，所以每次坐车看到的城市都不同。</p>
+    <p>时间设在千禧年代中期：新机场已经启用，城市已经很现代，但霓虹招牌还没有被大量拆除。城市以港岛的狭窄街道和高低落差为骨架，再加入城寨式的密集楼块。</p>
+    <p>第一版只能从巴士上看城市。下车探索留到后期更新。</p>
+    <table>
+      <head>
+        <cell>项目</cell>
+        <cell>内容</cell>
+      </head>
+      <row>
+        <cell>平台</cell>
+        <cell>Linux 和 Windows，同一份代码</cell>
+      </row>
+      <row>
+        <cell>技术</cell>
+        <cell>C#、.NET、MonoGame（DesktopGL 后端）</cell>
+      </row>
+      <row>
+        <cell>一次完整流程</cell>
+        <cell>约 5 公里、8 站，车程 10 至 12 分钟，可换座位重复坐</cell>
+      </row>
+      <row>
+        <cell>第一版规模</cell>
+        <cell>约 9,000 至 17,000 行 C#，45 至 70 个模块，5 至 7 个 shader</cell>
+      </row>
+      <row>
+        <cell>第一个目标</cell>
+        <cell>30 秒样片：一条窄街、一辆车、雾、霓虹、湿地面、调参面板</cell>
+      </row>
+    </table>
+  </section>
+  <section title="1. 世界设定">
+    <section title="年代">
+      <p>可用的时间窗口大约是 1998 年到 2010 年。新机场在 1998 年 7 月启用；屋宇署从 2003 年开始对违规招牌发出拆除令，2010 年成立专责小组，之后霓虹招牌明显减少。本项目取中间，以 2005 年前后的感觉为准。</p>
+      <table>
+        <head>
+          <cell>可以出现</cell>
+          <cell>不应出现</cell>
+        </head>
+        <row>
+          <cell>霓虹招牌、灯箱招牌、少量早期 LED 字幕</cell>
+          <cell>整面墙的高清 LED 屏幕</cell>
+        </row>
+        <row>
+          <cell>橙色钠灯街灯，部分路段为白光</cell>
+          <cell>全部统一的白色 LED 街灯</cell>
+        </row>
+        <row>
+          <cell>翻盖手机、短信、耳机随身听</cell>
+          <cell>智能手机、二维码</cell>
+        </row>
+        <row>
+          <cell>影碟铺、网吧、茶餐厅、便利店</cell>
+          <cell>扫码支付、外卖平台标志</cell>
+        </row>
+        <row>
+          <cell>空调双层巴士、电子报站屏</cell>
+          <cell>无空调旧巴士作为主角车</cell>
+        </row>
+        <row>
+          <cell>玻璃幕墙新楼与旧唐楼并存</cell>
+          <cell>飞机低空掠过楼顶（旧机场时期的画面）</cell>
+        </row>
+      </table>
+      <p>橙色街灯和彩色霓虹的对比，是这个年代夜景的主要颜色特征，也是调色的起点。</p>
+    </section>
+    <section title="城寨元素">
+      <p>真实的九龙城寨在 1993 至 1994 年拆除，1995 年底改为公园，所以在这个年代已经不存在。本项目的城市是虚构的：假设有一片类似的密集楼块一直保留了下来。街区使用自己的名字，不使用“九龙城寨”。</p>
+      <p>城寨内部的巷道通常只有 1 至 2 米宽，巴士进不去。因此采用贴边经过的方式：</p>
+      <list ordered="false">
+        <item>巴士沿楼块外围的窄街慢行，一侧是连成一片的 10 至 14 层楼墙，几乎看不到天空。</item>
+        <item>立面由加建的铁笼、阳台、水管、电线、天线和高低不一的楼层组成。</item>
+        <item>每隔一段露出一条很窄的巷口，能看到里面的灯光、滴水和挂着的电线，向内十几米后转弯消失。</item>
+        <item>上层乘客与二三楼的窗户几乎平视，这是整条路线最有压迫感的一段。</item>
+      </list>
+    </section>
+    <section title="港岛式地形">
+      <p>城市夹在海和山之间。海边是平地，往里很快变陡，道路沿山势弯曲。狭窄、高差和立体交通叠在一起，形成主要的城市特征。</p>
+      <list ordered="false">
+        <item>高差： 斜路、挡土墙、楼梯街，同一栋楼两侧的地面不在同一高度。</item>
+        <item>立体交通： 高架路、行人天桥、隧道，巴士时而在桥上，时而在桥下。</item>
+        <item>车站综合体（TOD）： 地铁出口、商场裙楼、裙楼上方的高层住宅，用行人天桥与周围的楼连接。</item>
+      </list>
+    </section>
+    <section title="路线">
+      <p>全长约 5 公里，8 个车站。以下是建议的顺序，每一段的气氛都与前一段不同。</p>
+      <figure kind="route-profile" note="建议值">
+        <axis x="km" y="m"/>
+        <stop n="1" km="0" height="6"/>
+        <stop n="2" km="0.6" height="6"/>
+        <stop n="3" km="1.2" height="8"/>
+        <stop n="4" km="1.7" height="12"/>
+        <stop n="5" km="2.1" height="16"/>
+        <stop n="6" km="3.3" height="93.2"/>
+        <stop n="7" km="4.5" height="20"/>
+        <stop n="8" km="5" height="6"/>
+      </figure>
+      <table>
+        <head>
+          <cell>站</cell>
+          <cell>区域</cell>
+          <cell>看到什么</cell>
+          <cell>气氛</cell>
+        </head>
+        <row>
+          <cell>1</cell>
+          <cell>海旁总站</cell>
+          <cell>空旷的车坪、海面和对岸灯光</cell>
+          <cell>安静，出发</cell>
+        </row>
+        <row>
+          <cell>2</cell>
+          <cell>霓虹大街</cell>
+          <cell>双向主路、层层叠叠的招牌、电车轨</cell>
+          <cell>热闹</cell>
+        </row>
+        <row>
+          <cell>3</cell>
+          <cell>车站综合体</cell>
+          <cell>商场裙楼、地铁出口、头顶的行人天桥</cell>
+          <cell>明亮、现代</cell>
+        </row>
+        <row>
+          <cell>4</cell>
+          <cell>旧区窄街</cell>
+          <cell>单向窄路、唐楼、收档的街市</cell>
+          <cell>拥挤</cell>
+        </row>
+        <row>
+          <cell>5</cell>
+          <cell>城寨式楼块</cell>
+          <cell>贴着楼墙慢行，看进窄巷</cell>
+          <cell>压抑</cell>
+        </row>
+        <row>
+          <cell>6</cell>
+          <cell>半山</cell>
+          <cell>弯路、挡土墙、楼梯街，一处俯瞰全城</cell>
+          <cell>豁然开朗</cell>
+        </row>
+        <row>
+          <cell>7</cell>
+          <cell>高架和隧道</cell>
+          <cell>隧道出来接高架，与楼的中层平行</cell>
+          <cell>速度感</cell>
+        </row>
+        <row>
+          <cell>8</cell>
+          <cell>渡轮码头</cell>
+          <cell>末站，海风和防波堤</cell>
+          <cell>安静，结束</cell>
+        </row>
+      </table>
+      <p>第 5 站到第 6 站之间从最压抑变成最开阔，是整条路线的高潮。</p>
+    </section>
+  </section>
+  <section title="2. 玩法">
+    <section title="第一版的流程">
+      <p>开场用一段固定镜头带玩家上车。之后选座位，看风景，听故事，中途可以随时换座位，到末站结束。每一趟使用新的种子，坐在不同位置会听到不同的补充内容，因此值得多坐几次。</p>
+    </section>
+    <section title="座位">
+      <list ordered="false">
+        <item>每个座位是一个数据点，包含位置、朝向、所在楼层、是否靠窗和可转头的角度。增加或移动座位只改数据，不改代码。</item>
+        <item>上层坐下后的视线高度约 3.6 米，正好对着招牌和二楼窗户。下层更贴近店铺和行人。</item>
+        <item>部分座位有乘客剪影，不能坐。</item>
+        <item>尺寸参考真实双层巴士：长约 12 米、宽约 2.5 米、高约 4.4 米，下层约 30 座，上层约 55 座。</item>
+      </list>
+    </section>
+    <section title="换座位">
+      <p>玩家看向空位并按键，镜头用一两秒移过去。上下楼梯走一段固定的镜头路线。第一版不做自由走动，因此完全不需要碰撞系统。自由走动与下车探索一起放到后期。</p>
+    </section>
+    <section title="行车规则">
+      <list ordered="false">
+        <item>香港靠左行驶，车门在车身左侧，所以车站总在行车方向的左边。</item>
+        <item>巴士每站停约 20 秒，开门、报站、关门，作为故事的停顿。</item>
+        <item>主路时速约 40 公里，窄街和城寨段降到约 20 公里，让玩家看得更久。</item>
+      </list>
+    </section>
+  </section>
+  <section title="3. 规模和分期">
+    <p>先不做下车探索，省下来的工作量正好用来做高差和立体道路。以下都是粗估。</p>
+    <table>
+      <head>
+        <cell>部分</cell>
+        <cell>第一版（坐车）</cell>
+        <cell>后期更新（下车）</cell>
+      </head>
+      <row>
+        <cell>基础框架、渲染、音频、剧情</cell>
+        <cell>5,000–10,000 行</cell>
+        <cell>无</cell>
+      </row>
+      <row>
+        <cell>沿路线生成街道</cell>
+        <cell>1,500–3,000 行</cell>
+        <cell>无</cell>
+      </row>
+      <row>
+        <cell>地形高差和多层道路</cell>
+        <cell>1,000–2,000 行</cell>
+        <cell>无</cell>
+      </row>
+      <row>
+        <cell>座位和换座镜头</cell>
+        <cell>200–400 行</cell>
+        <cell>无</cell>
+      </row>
+      <row>
+        <cell>素材流水线和自动验证</cell>
+        <cell>1,000–2,000 行</cell>
+        <cell>无</cell>
+      </row>
+      <row>
+        <cell>走动、碰撞、上下车</cell>
+        <cell>无</cell>
+        <cell>1,200–2,400 行</cell>
+      </row>
+      <row>
+        <cell>可探索结构的生成</cell>
+        <cell>无</cell>
+        <cell>1,000–2,000 行</cell>
+      </row>
+      <row>
+        <cell>代码合计</cell>
+        <cell>约 9,000–17,000 行</cell>
+        <cell>约 2,000–4,500 行</cell>
+      </row>
+      <row>
+        <cell>模块数量</cell>
+        <cell>45–70 个</cell>
+        <cell>加 35–40 个</cell>
+      </row>
+      <row>
+        <cell>文本</cell>
+        <cell>1,500–2,500 字</cell>
+        <cell>加 1,500–2,500 字</cell>
+      </row>
+      <row>
+        <cell>音频</cell>
+        <cell>40–70 段</cell>
+        <cell>加 40–80 段</cell>
+      </row>
+    </table>
+    <section title="只从车上看，可以省掉什么">
+      <list ordered="false">
+        <item>楼的背面、屋内和天台设备，凡是座位上看不到的面都不做。</item>
+        <item>店铺内部用一张有深度感的贴图代替真实房间。</item>
+        <item>支路和巷子只做 30 至 40 米，然后转弯或被雾遮住。</item>
+        <item>行人和乘客用剪影，动作只有站立和慢走。</item>
+        <item>街上所有东西都没有碰撞。</item>
+      </list>
+    </section>
+    <section title="三级细节">
+      <p>双层巴士在窄街里离招牌可能只有两三米，所以分级按“离车窗多近”来定。</p>
+      <figure kind="detail-tiers" note="俯视，比例仅供参考">
+        <tier id="A">车窗外约 10 米内</tier>
+        <tier id="B">第一二排楼的其余部分</tier>
+        <tier id="C">远处剪影和灯点</tier>
+      </figure>
+      <table>
+        <head>
+          <cell>级别</cell>
+          <cell>范围</cell>
+          <cell>做法</cell>
+        </head>
+        <row>
+          <cell>A 级</cell>
+          <cell>车厢内部，车窗外约 10 米内的招牌、店面和二三楼</cell>
+          <cell>近看不糊，招牌文字可读</cell>
+        </row>
+        <row>
+          <cell>B 级</cell>
+          <cell>沿路第一二排楼的其余部分</cell>
+          <cell>模块拼装，窗户用贴图</cell>
+        </row>
+        <row>
+          <cell>C 级</cell>
+          <cell>更远处和半山俯瞰的夜景</cell>
+          <cell>方块、灯点和一张远景图</cell>
+        </row>
+      </table>
+    </section>
+  </section>
+  <section title="4. 画面和 shader">
+    <section title="氛围目标">
+      <p>潮湿、安静的夜。底色是钠灯的橙色，上面叠着霓虹的红、绿、蓝。暗部保持深色但不死黑。远处被雾吃掉，近处路面拉出长长的彩色倒影。</p>
+    </section>
+    <section title="渲染顺序">
+      <list ordered="true">
+        <item>不透明物体：道路、楼、车厢，使用很弱的环境光。</item>
+        <item>自发光：窗户、招牌、路灯，写入 HDR 画面。</item>
+        <item>雾：按距离和高度叠加，并受附近灯光颜色影响。</item>
+        <item>光晕贴片：每个灯一张半透明贴图，代替真实体积光。</item>
+        <item>湿地面：每个主要光源沿路面画一条拉长的光带，再用水洼贴图打散。</item>
+        <item>Bloom：提取亮部，多级缩小再模糊叠加。</item>
+        <item>车窗雨滴：对画面做折射和局部模糊。</item>
+        <item>调色：曝光、色温、对比度、颗粒，最后画字幕和界面。</item>
+      </list>
+      <p>招牌和窗户都不作为真实光源计算。真实光源只留给车厢灯、车头灯和少数几盏路灯。</p>
+      <p>第 5 步原来的做法是把场景镜像后画进路面。镜像只对水平面正确，这条路线有大量斜坡，所以改为光带。光带贴着路面走，坡度变化时不会错位，而且更省性能。</p>
+    </section>
+    <section title="调参面板">
+      <p>每个 shader 参数都能在游戏里用滑块调整，并保存为 JSON 预设。第一批参数如下。</p>
+      <table>
+        <head>
+          <cell>参数</cell>
+          <cell>作用</cell>
+        </head>
+        <row>
+          <cell>fogDensity、fogColor</cell>
+          <cell>雾的浓度和颜色，决定能看多远</cell>
+        </row>
+        <row>
+          <cell>sodiumWarmth</cell>
+          <cell>街灯的橙色程度</cell>
+        </row>
+        <row>
+          <cell>neonIntensity</cell>
+          <cell>招牌亮度</cell>
+        </row>
+        <row>
+          <cell>bloomThreshold、bloomAmount</cell>
+          <cell>多亮才开始发光，以及发光多强</cell>
+        </row>
+        <row>
+          <cell>wetness、streakLength</cell>
+          <cell>路面湿度和倒影长度</cell>
+        </row>
+        <row>
+          <cell>rainAmount、dropSize</cell>
+          <cell>车窗雨滴的数量和大小</cell>
+        </row>
+        <row>
+          <cell>exposure、temperature</cell>
+          <cell>整体曝光和冷暖</cell>
+        </row>
+        <row>
+          <cell>grain、vignette</cell>
+          <cell>颗粒和暗角</cell>
+        </row>
+      </table>
+      <p>每个区域有自己的预设，经过交界处时平滑过渡。城寨段雾浓、光少、偏绿；半山段雾变薄，让远景露出来；隧道段只有整齐的灯带。</p>
+    </section>
+    <section title="技术限制">
+      <p>DesktopGL 的 shader 大致停留在 Shader Model 3.0，没有 compute shader 和几何着色器。上面的效果都可以在这个限制内完成。</p>
+    </section>
+  </section>
+  <section title="5. 城市生成">
+    <section title="整体结构">
+      <figure kind="pipeline">
+        <flow name="离线：素材流水线">
+          <step>参考照片和比例</step>
+          <step>Blender 脚本</step>
+          <step>自动检查</step>
+          <step id="modules">模块库 GLB+JSON</step>
+        </flow>
+        <flow name="运行时：分层生成器">
+          <step>种子、路线规划</step>
+          <step>地形高度</step>
+          <step>道路和层级</step>
+          <step uses="modules">地块和楼宇拼装</step>
+          <step>街道物件、故事点</step>
+        </flow>
+      </figure>
+    </section>
+    <section title="只生成一条走廊">
+      <p>玩家只会沿路线移动，所以不需要整座城市。路线按 64 米切成区块，前方保持约 400 米，后方保留约 100 米，其余回收。巴士以时速 40 公里行驶时，大约每 6 秒需要一个新区块，后台线程有充足时间计算。</p>
+    </section>
+    <section title="各层说明">
+      <table>
+        <head>
+          <cell>层</cell>
+          <cell>算法</cell>
+          <cell>输出</cell>
+        </head>
+        <row>
+          <cell>路线规划</cell>
+          <cell>固定的区域顺序加随机变化</cell>
+          <cell>每站的位置、区域类型、长度</cell>
+        </row>
+        <row>
+          <cell>地形高度</cell>
+          <cell>海岸到山坡的剖面加低频噪声</cell>
+          <cell>每一点的地面高度</cell>
+        </row>
+        <row>
+          <cell>区域参数</cell>
+          <cell>多参数噪声</cell>
+          <cell>密度、楼龄、商业程度</cell>
+        </row>
+        <row>
+          <cell>道路</cell>
+          <cell>沿等高线走，带高度和层级的路网图</cell>
+          <cell>中心线、宽度、坡度、第几层</cell>
+        </row>
+        <row>
+          <cell>路口</cell>
+          <cell>规则选类型，参数化模板</cell>
+          <cell>路口形状和连接点</cell>
+        </row>
+        <row>
+          <cell>地块</cell>
+          <cell>沿街切分，每块整平到街面高度</cell>
+          <cell>楼位的宽、深、高差</cell>
+        </row>
+        <row>
+          <cell>楼宇</cell>
+          <cell>模块语法拼装</cell>
+          <cell>底商、标准层、天台、立面附件</cell>
+        </row>
+        <row>
+          <cell>高差填充</cell>
+          <cell>按高差选构件</cell>
+          <cell>挡土墙、裙楼、楼梯街</cell>
+        </row>
+        <row>
+          <cell>街道物件</cell>
+          <cell>加权随机，加不重复规则</cell>
+          <cell>招牌、路灯、冷气机、电线</cell>
+        </row>
+        <row>
+          <cell>故事点</cell>
+          <cell>约束放置</cell>
+          <cell>故事片段对应的路段和视角</cell>
+        </row>
+      </table>
+      <p>每一层只读取前面各层的结果，因此可以单独升级和测试。这与 Minecraft 逐步改进世界生成的思路相同。</p>
+    </section>
+    <section title="道路宽度和坡度">
+      <table>
+        <head>
+          <cell>类型</cell>
+          <cell>路面宽</cell>
+          <cell>楼到楼距离</cell>
+          <cell>说明</cell>
+        </head>
+        <row>
+          <cell>霓虹大街</cell>
+          <cell>约 14 米</cell>
+          <cell>约 22 米</cell>
+          <cell>双向，中间有电车轨</cell>
+        </row>
+        <row>
+          <cell>旧区窄街</cell>
+          <cell>约 4.5 米</cell>
+          <cell>9–10 米</cell>
+          <cell>单向</cell>
+        </row>
+        <row>
+          <cell>城寨旁</cell>
+          <cell>约 4 米</cell>
+          <cell>约 7 米</cell>
+          <cell>单向，巴士两侧几乎贴墙</cell>
+        </row>
+        <row>
+          <cell>山路</cell>
+          <cell>约 7 米</cell>
+          <cell>一侧为挡土墙</cell>
+          <cell>双向，连续弯路</cell>
+        </row>
+        <row>
+          <cell>高架和隧道</cell>
+          <cell>约 7 米</cell>
+          <cell>不适用</cell>
+          <cell>单向两车道</cell>
+        </row>
+      </table>
+      <list ordered="false">
+        <item>巴士路线坡度不超过 10%，两侧支路不超过 15%，更陡的地方改用楼梯街。</item>
+        <item>上下两层道路之间净空不少于 5.5 米，横跨车道的招牌也要高于 5.5 米。人行道上方的招牌可以更低，与上层车窗平齐。</item>
+        <item>巴士转弯半径不小于 12 米。窄街内不安排直角弯，转弯只发生在较宽的路口。</item>
+      </list>
+      <p>这些是游戏设计值，不是工程规范。</p>
+    </section>
+    <section title="路口和立体交通">
+      <table>
+        <head>
+          <cell>情况</cell>
+          <cell>模板</cell>
+          <cell>所在阶段</cell>
+        </head>
+        <row>
+          <cell>支路接主路</cell>
+          <cell>丁字路口</cell>
+          <cell>第 3 阶段</cell>
+        </row>
+        <row>
+          <cell>两条普通道路</cell>
+          <cell>十字路口加红绿灯</cell>
+          <cell>第 3 阶段</cell>
+        </row>
+        <row>
+          <cell>支路坡度过大</cell>
+          <cell>楼梯街</cell>
+          <cell>第 5 阶段</cell>
+        </row>
+        <row>
+          <cell>楼与楼、楼与车站相连</cell>
+          <cell>行人天桥</cell>
+          <cell>第 5 阶段</cell>
+        </row>
+        <row>
+          <cell>主干道相交</cell>
+          <cell>高架跨越</cell>
+          <cell>第 5 阶段</cell>
+        </row>
+        <row>
+          <cell>路线穿过山体</cell>
+          <cell>隧道口和隧道段</cell>
+          <cell>第 5 阶段</cell>
+        </row>
+      </table>
+    </section>
+    <section title="城寨式楼块的生成">
+      <p>普通唐楼按“底商、标准层、天台”整齐堆叠。城寨式楼块使用同一套模块，但规则不同：</p>
+      <list ordered="true">
+        <item>相邻楼之间不留空隙，楼层高度随机错开，连成一整面墙。</item>
+        <item>每个窗口有较高概率加上铁笼、遮阳篷、冷气机或晾衣架。</item>
+        <item>水管和电线沿墙面用曲线连接，跨过巷口。</item>
+        <item>每 25 至 40 米切出一条 1 至 2 米宽的巷口，里面放几盏灯。</item>
+        <item>顶部高度限制在 10 至 14 层，天台布满天线。</item>
+      </list>
+    </section>
+    <section title="模块说明数据">
+      <code><![CDATA[{
+  "id": "tonglau_floor_a03",
+  "type": "floor",                // ground | floor | roof | prop
+  "size": [6.0, 3.2, 10.0],       // 米：宽、高、深
+  "tags": ["old", "residential", "walled"],
+  "tier": "B",
+  "faces": ["front"],             // 只做了正面；后期可补其他面
+  "weight": 1.0,                  // 越小越少见
+  "connectors": { "bottom": "tl6", "top": "tl6" },
+  "params": {
+    "palette": ["cream", "green", "pink"],
+    "litWindowRatio": [0.1, 0.5],
+    "dirt": [0.2, 0.8]
+  }
+}]]></code>
+      <p>接口名称相同的模块才能相接。15 种底商、20 种楼层、10 种天台和 12 套配色，理论上可以组成 36,000 种楼。第一版的模块较少，但配色、亮灯和招牌的变化足够使用。</p>
+    </section>
+    <section title="避免重复感">
+      <p>组合数量多，不等于玩家觉得丰富。记忆点来自反差，主要由第 1 节的区域顺序提供，再加上以下规则。</p>
+      <list ordered="false">
+        <item>每 1 至 2 公里至少出现一个手工制作的地标，例如半山的观景弯。</item>
+        <item>同一个楼宇组合在 200 米内不重复，同一块招牌在 500 米内不重复。</item>
+        <item>每个区域的长度、弯道位置和天气随种子变化，区域的先后顺序不变。</item>
+      </list>
+    </section>
+    <section title="实现时的硬性要求">
+      <list ordered="false">
+        <item>随机数用自己写的整数哈希，例如 Hash(seed, layer, x, y)。不使用 HashCode.Combine，它每次启动结果都不同。</item>
+        <item>影响结构的判断用整数计算，避免 Linux 和 Windows 的浮点差异改变城市。</item>
+        <item>存档保存种子和生成器版本号。算法升级后，旧存档仍用旧版本。</item>
+        <item>主线程每帧只上传少量数据，数组重复使用，减少 GC 停顿。</item>
+        <item>相同模块用 GPU instancing 批量绘制。</item>
+        <item>每行驶约 1 公里，把世界原点移回巴士附近，避免画面抖动。</item>
+      </list>
+    </section>
+  </section>
+  <section title="6. 形状和贴图从哪里来">
+    <p>一个 3D 物体分为形状（mesh）和表面（贴图加材质），两者的来源不同。</p>
+    <section title="常见来源">
+      <table>
+        <head>
+          <cell>方法</cell>
+          <cell>适合什么</cell>
+          <cell>本项目用在哪里</cell>
+        </head>
+        <row>
+          <cell>下载素材包</cell>
+          <cell>通用物件</cell>
+          <cell>路灯、垃圾桶、椅子、纸箱</cell>
+        </row>
+        <row>
+          <cell>自己做模块</cell>
+          <cell>有特色、要反复使用的东西</cell>
+          <cell>唐楼楼层、城寨立面、招牌、巴士</cell>
+        </row>
+        <row>
+          <cell>代码生成形状</cell>
+          <cell>规则的几何体</cell>
+          <cell>道路、天桥、挡土墙、电线、远处楼体</cell>
+        </row>
+        <row>
+          <cell>可平铺贴图</cell>
+          <cell>大面积表面</cell>
+          <cell>沥青、混凝土、马赛克瓷砖</cell>
+        </row>
+        <row>
+          <cell>图集</cell>
+          <cell>很多小部件共用一张图</cell>
+          <cell>窗框、铁闸、招牌边框、告示</cell>
+        </row>
+        <row>
+          <cell>代码生成贴图</cell>
+          <cell>随机变化</cell>
+          <cell>亮灯窗户、污渍、招牌文字</cell>
+        </row>
+      </table>
+    </section>
+    <section title="免费素材网站">
+      <table>
+        <head>
+          <cell>网站</cell>
+          <cell>内容</cell>
+          <cell>许可</cell>
+        </head>
+        <row>
+          <cell>Kenney</cell>
+          <cell>低多边形套装、界面、音效</cell>
+          <cell>CC0</cell>
+        </row>
+        <row>
+          <cell>Quaternius</cell>
+          <cell>低多边形套装</cell>
+          <cell>CC0</cell>
+        </row>
+        <row>
+          <cell>Poly Haven</cell>
+          <cell>写实贴图、HDRI、部分模型</cell>
+          <cell>CC0</cell>
+        </row>
+        <row>
+          <cell>ambientCG</cell>
+          <cell>可平铺材质贴图</cell>
+          <cell>CC0</cell>
+        </row>
+        <row>
+          <cell>Poly Pizza</cell>
+          <cell>大量低多边形单件</cell>
+          <cell>多为 CC-BY，逐个检查</cell>
+        </row>
+        <row>
+          <cell>Sketchfab</cell>
+          <cell>种类最多，质量不一</cell>
+          <cell>各不相同，逐个检查</cell>
+        </row>
+      </table>
+      <p>CC0 可以商用且不用署名。CC-BY 必须署名。带 NC 的不能商用。每个下载的素材都记入 assets/LICENSES.csv，写明来源、作者、许可和下载日期。</p>
+    </section>
+    <section title="一个模块的制作步骤">
+      <list ordered="true">
+        <item>收集参考照片，记下层高、招牌大小、窗户比例。照片只作参考，不直接截成贴图。</item>
+        <item>用灰色方块在游戏里摆出比例，先从上下两层座位各看一遍。</item>
+        <item>用 Blender 脚本生成模块，再手工修整重要的几个。</item>
+        <item>展开 UV，套用可平铺贴图和共用图集。</item>
+        <item>导出 GLB，填写说明 JSON，运行自动检查。</item>
+        <item>在夜景灯光下看效果。白天好看的模型，夜里不一定好看。</item>
+      </list>
+    </section>
+    <section title="第一版模块清单">
+      <table>
+        <head>
+          <cell>类别</cell>
+          <cell>内容</cell>
+          <cell>数量</cell>
+        </head>
+        <row>
+          <cell>巴士</cell>
+          <cell>外壳、上下层车厢、座椅、扶手、楼梯</cell>
+          <cell>6–8</cell>
+        </row>
+        <row>
+          <cell>唐楼和旧楼</cell>
+          <cell>底商、标准层、天台、骑楼</cell>
+          <cell>12–18</cell>
+        </row>
+        <row>
+          <cell>城寨式楼块</cell>
+          <cell>铁笼窗、加建阳台、水管、巷口</cell>
+          <cell>6–10</cell>
+        </row>
+        <row>
+          <cell>现代高楼和裙楼</cell>
+          <cell>玻璃幕墙、商场裙楼、地铁出口、住宅塔楼</cell>
+          <cell>6–10</cell>
+        </row>
+        <row>
+          <cell>道路结构</cell>
+          <cell>天桥、高架、桥墩、隧道口</cell>
+          <cell>5–8</cell>
+        </row>
+        <row>
+          <cell>斜坡构件</cell>
+          <cell>挡土墙、楼梯街、栏杆、大树</cell>
+          <cell>4–6</cell>
+        </row>
+        <row>
+          <cell>街道物件和招牌</cell>
+          <cell>招牌骨架、路灯、站牌、铁闸</cell>
+          <cell>6–10</cell>
+        </row>
+        <row>
+          <cell>合计</cell>
+          <cell/>
+          <cell>45–70</cell>
+        </row>
+      </table>
+      <p>招牌的文字和颜色由代码和图集生成，不算单独的模块。</p>
+    </section>
+    <section title="素材规格">
+      <table>
+        <head>
+          <cell>项目</cell>
+          <cell>要求</cell>
+        </head>
+        <row>
+          <cell>单位和方向</cell>
+          <cell>1 单位等于 1 米，Y 轴向上，原点在底面中心</cell>
+        </row>
+        <row>
+          <cell>A 级模块</cell>
+          <cell>不超过 2,000 个三角形</cell>
+        </row>
+        <row>
+          <cell>B 级模块</cell>
+          <cell>不超过 500 个三角形</cell>
+        </row>
+        <row>
+          <cell>车厢内部</cell>
+          <cell>合计不超过 30,000 个三角形</cell>
+        </row>
+        <row>
+          <cell>贴图</cell>
+          <cell>共用图集 2048 像素，可平铺贴图 1024 像素</cell>
+        </row>
+        <row>
+          <cell>招牌和巴士公司</cell>
+          <cell>全部虚构，不使用真实商标</cell>
+        </row>
+      </table>
+    </section>
+  </section>
+  <section title="7. 故事和声音">
+    <p>故事内容还没有确定，这里只规定它如何运作。</p>
+    <section title="故事片段">
+      <p>故事拆成小片段，每段 30 至 120 字，带触发条件。片段可以是字幕、窗外的告示、手机短信、电台或邻座对话。</p>
+      <code><![CDATA[{
+  "id": "walled_block_neighbour",
+  "when": {
+    "place": "bus",               // 后期可用 street、shop
+    "district": "walled",
+    "seatZone": "upper_front",    // 省略表示任何座位都触发
+    "requires": ["heard_radio_1"]
+  },
+  "text": "……",
+  "voice": "walled_block_neighbour.ogg",
+  "sets": ["heard_neighbour"]
+}]]></code>
+      <list ordered="false">
+        <item>主线片段坐在任何位置都会触发，保证每个玩家都能看完故事。</item>
+        <item>补充片段只在特定座位触发，奖励换座位和多坐几趟的玩家。</item>
+        <item>大约一半车程不放任何故事，只留环境声。</item>
+      </list>
+    </section>
+    <section title="声音">
+      <table>
+        <head>
+          <cell>类别</cell>
+          <cell>内容</cell>
+        </head>
+        <row>
+          <cell>语音</cell>
+          <cell>旁白、报站、电台、邻座对话，由语音模型离线生成</cell>
+        </row>
+        <row>
+          <cell>环境声</cell>
+          <cell>引擎、上坡换挡、雨、轮胎压水、空调、电车铃、红绿灯提示声</cell>
+        </row>
+        <row>
+          <cell>音乐</cell>
+          <cell>少量，只在关键路段出现</cell>
+        </row>
+      </table>
+      <p>语音在开发时生成好并随游戏发布，运行时不联网。使用前要确认两件事：粤语效果是否自然，许可是否允许放进公开发布的游戏。环境声分上层、下层和开门三种，换座位和停站时交叉淡入淡出，效果明显而且实现简单。</p>
+    </section>
+  </section>
+  <section title="8. 技术方案">
+    <table>
+      <head>
+        <cell>用途</cell>
+        <cell>选择</cell>
+        <cell>说明</cell>
+      </head>
+      <row>
+        <cell>框架</cell>
+        <cell>MonoGame 3.8.5，DesktopGL</cell>
+        <cell>一个项目发布两个平台；Vulkan 后端较新，先观望</cell>
+      </row>
+      <row>
+        <cell>模型加载</cell>
+        <cell>HxGLTF.MonoGame 或 SharpGLTF</cell>
+        <cell>第 0 阶段各试一次再决定</cell>
+      </row>
+      <row>
+        <cell>碰撞</cell>
+        <cell>第一版不需要</cell>
+        <cell>后期做步行时，自己写胶囊体对方块</cell>
+      </row>
+      <row>
+        <cell>调参界面</cell>
+        <cell>ImGui.NET</cell>
+        <cell>只在开发版显示</cell>
+      </row>
+      <row>
+        <cell>中文字幕</cell>
+        <cell>FontStashSharp</cell>
+        <cell>自带 SpriteFont 不适合大量汉字</cell>
+      </row>
+      <row>
+        <cell>shader 编译</cell>
+        <cell>ShadowDusk，或 Wine 加 mgfxc</cell>
+        <cell>前者声称不需要 Wine，需要实测</cell>
+      </row>
+      <row>
+        <cell>测试</cell>
+        <cell>xUnit 加无人值守截图</cell>
+        <cell>见第 9 节</cell>
+      </row>
+      <row>
+        <cell>打包</cell>
+        <cell>dotnet publish，self-contained</cell>
+        <cell>分别输出 win-x64 和 linux-x64</cell>
+      </row>
+    </table>
+    <section title="性能目标">
+      <p>标准配置 1080p、60 帧；集成显卡、8 GB 内存的低配设备降低画质后 30 帧。</p>
+    </section>
+    <section title="代码结构">
+      <code><![CDATA[NightBus/
+  CLAUDE.md             开发规则
+  docs/                 本文档和各阶段规格
+  src/
+    NightBus.Core/      生成器、剧情、数据；不依赖 MonoGame
+    NightBus.Game/      渲染、输入、音频、界面
+    NightBus.Tools/     批量验证、俯视图、素材检查
+  tests/
+  assets/
+    modules/            GLB 和 JSON
+    textures/  audio/  shaders/  presets/
+    LICENSES.csv
+  blender/              生成模块的脚本]]></code>
+      <p>最重要的一点是 NightBus.Core 不依赖图形部分。这样不开窗口就能测试上千座城市。</p>
+    </section>
+  </section>
+  <section title="9. 自动验证">
+    <section title="无人值守截图">
+      <p>第 0 阶段就要做，用来自动检查画面改动。</p>
+      <code><![CDATA[dotnet run --project src/NightBus.Game -- \
+  --seed 1234 --km 2.1 --seat U01A --preset walled \
+  --screenshot out/1234_2.1_U01A.png --exit]]></code>
+    </section>
+    <section title="数据检查：每次修改跑 1,000 个种子">
+      <p>不需要画面，只检查生成结果，速度快。</p>
+      <table>
+        <head>
+          <cell>检查</cell>
+          <cell>通过条件</cell>
+        </head>
+        <row>
+          <cell>路线可行</cell>
+          <cell>巴士能从起点开到终点，坡度、净空和转弯半径都合格</cell>
+        </row>
+        <row>
+          <cell>没有重叠</cell>
+          <cell>楼、桥、招牌都不进入巴士通过的空间</cell>
+        </row>
+        <row>
+          <cell>没有悬空</cell>
+          <cell>每栋楼的底部都接到地面、裙楼或挡土墙</cell>
+        </row>
+        <row>
+          <cell>结果一致</cell>
+          <cell>同一种子运行两次结果相同，Linux 和 Windows 相同</cell>
+        </row>
+        <row>
+          <cell>重复度</cell>
+          <cell>满足第 5 节的不重复距离</cell>
+        </row>
+        <row>
+          <cell>性能</cell>
+          <cell>每个区块的三角形数和生成时间不超过上限</cell>
+        </row>
+      </table>
+    </section>
+    <section title="画面检查：每晚跑 20 个种子">
+      <p>玩家只能从座位上看，所以只需要从座位上检查。沿路线每 10 米停一次，从上下两层的 6 个代表座位各拍一张低分辨率截图，每个种子约 3,000 张。</p>
+      <list ordered="false">
+        <item>把模型的背面和地平线以下的空洞画成洋红色。截图里出现洋红色，就说明玩家能看到没做的面或地面裂缝。</item>
+        <item>记录出错的种子、里程和座位，便于回到那个位置修复。</item>
+        <item>另外随机抽 30 张正常截图，人工判断好不好看。</item>
+      </list>
+      <p>自动检查只能证明城市没有穿帮，不能证明它好看。好看需要人工判断。</p>
+    </section>
+  </section>
+  <section title="10. 开发阶段">
+    <p>每个阶段结束时都要有能运行的版本。达到验收标准后再进入下一阶段。</p>
+    <table>
+      <head>
+        <cell/>
+        <cell>阶段</cell>
+        <cell>内容</cell>
+        <cell>验收标准</cell>
+      </head>
+      <row>
+        <cell>0</cell>
+        <cell>环境</cell>
+        <cell>项目骨架、shader 编译、加载一个 GLB、截图模式</cell>
+        <cell>在 Linux 上打包，两个系统都能打开</cell>
+      </row>
+      <row>
+        <cell>1</cell>
+        <cell>30 秒样片</cell>
+        <cell>一条手工摆放的窄街，带轻微上坡和一段城寨式楼墙；雾、霓虹、湿地面、调参面板</cell>
+        <cell>氛围成立</cell>
+      </row>
+      <row>
+        <cell>2</cell>
+        <cell>巴士和座位</cell>
+        <cell>双层车厢、选座、换座镜头、车窗雨滴</cell>
+        <cell>上下两层任意空位都能坐，看不到穿帮</cell>
+      </row>
+      <row>
+        <cell>3</cell>
+        <cell>平地生成器</cell>
+        <cell>霓虹大街和旧区窄街，丁字和十字路口，约 20 个模块</cell>
+        <cell>1,000 个种子全部通过数据检查</cell>
+      </row>
+      <row>
+        <cell>4</cell>
+        <cell>故事切片</cell>
+        <cell>3 个车站，完整的文字、语音和环境声</cell>
+        <cell>找人试玩一遍，能说出故事大意</cell>
+      </row>
+      <row>
+        <cell>5</cell>
+        <cell>高差和立体道路</cell>
+        <cell>地形、山路、挡土墙、楼梯街、行人天桥、高架、隧道</cell>
+        <cell>从平地开到半山再下来，两种检查都通过</cell>
+      </row>
+      <row>
+        <cell>6</cell>
+        <cell>全部区域</cell>
+        <cell>城寨式楼块、车站综合体、半山观景弯、海旁，共 8 站</cell>
+        <cell>连续坐两次，感觉是不同的夜晚</cell>
+      </row>
+      <row>
+        <cell>7</cell>
+        <cell>发布第一版</cell>
+        <cell>设置菜单、存档、性能、许可清单</cell>
+        <cell>在干净的 Windows 和 Linux 上直接运行</cell>
+      </row>
+      <row>
+        <cell>8</cell>
+        <cell>后期更新</cell>
+        <cell>下车探索，见第 13 节</cell>
+        <cell>第一版发布后再定</cell>
+      </row>
+    </table>
+    <p>第 1 和第 4 阶段是两个决定点。第 1 阶段决定氛围是否成立，第 4 阶段决定游戏是否成立。故事切片特意放在高差之前，这样在做最难的部分之前，就能知道这个游戏值不值得做完。</p>
+    <section title="时间不够时先砍什么">
+      <p>依次为：隧道、车站综合体的细节、高架段、部分随机天气。雾、霓虹、湿地面、窄街、城寨段和两层选座不能砍，它们是这个游戏的核心。</p>
+    </section>
+  </section>
+  <section title="11. 风险">
+    <table>
+      <head>
+        <cell>风险</cell>
+        <cell>应对</cell>
+      </head>
+      <row>
+        <cell>高差让生成器变得很复杂</cell>
+        <cell>路线剖面固定，只随机细节；先用平地版本完成故事切片</cell>
+      </row>
+      <row>
+        <cell>半山能俯瞰，会露出没做的屋顶</cell>
+        <cell>只在一两个手工设计的弯道打开视野，其余用树、墙和雾挡住</cell>
+      </row>
+      <row>
+        <cell>窄街里招牌离车窗太近，显得粗糙</cell>
+        <cell>A 级招牌单独做，数量少但质量高</cell>
+      </row>
+      <row>
+        <cell>窄街画面太满，性能不足</cell>
+        <cell>楼墙会挡住后面的一切，因此只画第一排</cell>
+      </row>
+      <row>
+        <cell>一直在做生成器，游戏没做完</cell>
+        <cell>按阶段推进；座位上看不到的东西不做</cell>
+      </row>
+      <row>
+        <cell>城市看起来都一样</cell>
+        <cell>区域反差、地标、不重复规则</cell>
+      </row>
+      <row>
+        <cell>Linux 上 shader 编译不顺</cell>
+        <cell>在第 0 阶段解决，两种方案都试</cell>
+      </row>
+      <row>
+        <cell>语音不自然或许可不清楚</cell>
+        <cell>先用文字完成故事，语音作为可替换的一层</cell>
+      </row>
+    </table>
+  </section>
+  <section title="12. 还需要决定的问题">
+    <p>没有回答之前，先按默认值开发。年代问题已经解决。</p>
+    <table>
+      <head>
+        <cell/>
+        <cell>问题</cell>
+        <cell>默认值</cell>
+      </head>
+      <row>
+        <cell>1</cell>
+        <cell>故事讲什么？玩家是谁，为什么坐这班车？</cell>
+        <cell>第 4 阶段之前确定</cell>
+      </row>
+      <row>
+        <cell>2</cell>
+        <cell>城寨式街区叫什么名字，与故事有没有关系？</cell>
+        <cell>先用代号，等故事确定</cell>
+      </row>
+      <row>
+        <cell>3</cell>
+        <cell>语音和字幕用什么语言？</cell>
+        <cell>粤语语音，中文字幕，之后加英文</cell>
+      </row>
+      <row>
+        <cell>4</cell>
+        <cell>街上要不要有行驶的电车？</cell>
+        <cell>先只做轨道，第 6 阶段再加车</cell>
+      </row>
+      <row>
+        <cell>5</cell>
+        <cell>可以和乘客对话吗？</cell>
+        <cell>只能旁听，乘客为剪影</cell>
+      </row>
+      <row>
+        <cell>6</cell>
+        <cell>免费开源，还是上架出售？</cell>
+        <cell>只用可商用素材，保留两种可能</cell>
+      </row>
+    </table>
+  </section>
+  <section title="13. 后期更新：下车探索">
+    <p>这一部分不属于第一版。先记录设计，等第一版发布后再开工。</p>
+    <section title="玩法">
+      <figure kind="states">
+        <state id="walk">站外步行</state>
+        <state id="cabin">车厢内走动</state>
+        <state id="seated">坐着</state>
+        <transition from="walk" to="cabin">上车</transition>
+        <transition from="cabin" to="walk">下车</transition>
+        <transition from="cabin" to="seated">选座位</transition>
+        <transition from="seated" to="cabin">起身</transition>
+      </figure>
+      <list ordered="false">
+        <item>玩家可以在车站下车，沿街前后各走约 80 米，加一至两条 20 至 30 米的支巷。</item>
+        <item>边界用施工围板、铁闸、海堤或栏杆挡住，避免看不见的墙。</item>
+        <item>原来的车开走，玩家回到站牌旁，下一班车在 60 至 90 秒内到达，不会错过末班车。</item>
+        <item>可探索的结构先做后巷、小店和行人天桥，之后再考虑街市、楼梯街和城寨巷道。</item>
+        <item>城寨巷道最适合步行探索，可以作为这次更新的重点。</item>
+      </list>
+    </section>
+    <section title="现在就要留好的接口">
+      <p>以下几点现在做几乎不花时间，以后再补会很麻烦。除此之外，第一版不写任何探索代码。</p>
+      <list ordered="false">
+        <item>每个车站在数据里记录位置、朝向和一块预留的步行范围。</item>
+        <item>模块用 faces 字段标明做了哪些面，以后能查出哪些需要补。</item>
+        <item>玩家位置用巴士自己的坐标系记录，将来在行驶的车里走动不会滑出车外。</item>
+        <item>故事片段的触发条件保留 place 字段，第一版只使用 bus。</item>
+      </list>
+    </section>
+  </section>
+  <section title="附录：名词解释">
+    <table>
+      <head>
+        <cell>名词</cell>
+        <cell>意思</cell>
+      </head>
+      <row>
+        <cell>Mesh（网格）</cell>
+        <cell>由三角形组成的形状</cell>
+      </row>
+      <row>
+        <cell>UV</cell>
+        <cell>贴图如何包到模型表面的对应关系</cell>
+      </row>
+      <row>
+        <cell>材质</cell>
+        <cell>表面的颜色、粗糙度、是否发光等设定</cell>
+      </row>
+      <row>
+        <cell>自发光（emissive）</cell>
+        <cell>不需要被照亮，自己就是亮的</cell>
+      </row>
+      <row>
+        <cell>图集（atlas）</cell>
+        <cell>把很多小图放进一张大图，减少切换</cell>
+      </row>
+      <row>
+        <cell>Shader</cell>
+        <cell>在显卡上运行的小程序，决定每个像素的颜色</cell>
+      </row>
+      <row>
+        <cell>Bloom</cell>
+        <cell>亮处向外溢出的光晕</cell>
+      </row>
+      <row>
+        <cell>HDR</cell>
+        <cell>亮度可以超过屏幕上限，bloom 和曝光需要它</cell>
+      </row>
+      <row>
+        <cell>Instancing</cell>
+        <cell>一次命令画出很多份相同的模型</cell>
+      </row>
+      <row>
+        <cell>区块（chunk）</cell>
+        <cell>世界切成的小块，按需生成和回收</cell>
+      </row>
+      <row>
+        <cell>TOD</cell>
+        <cell>以公共交通车站为中心的高密度综合开发</cell>
+      </row>
+      <row>
+        <cell>种子（seed）</cell>
+        <cell>一个数字，同一个数字总是生成同一座城市</cell>
+      </row>
+      <row>
+        <cell>GLB / glTF</cell>
+        <cell>通用的 3D 模型文件格式</cell>
+      </row>
+    </table>
+  </section>
+  <section title="参考资料">
+    <list ordered="false">
+      <item>MonoGame 平台说明：https://docs.monogame.net/articles/platforms.html</item>
+      <item>MonoGame 打包说明：https://docs.monogame.net/articles/packaging_games.html</item>
+      <item>Linux 环境和 Wine 设置： https://docs.monogame.net/articles/getting_started/1_setting_up_your_os_for_development_arch.html</item>
+      <item>ShadowDusk：https://kaltinril.github.io/ShadowDusk/</item>
+      <item>HxGLTF.MonoGame：https://www.nuget.org/packages/H073.HxGLTF.MonoGame</item>
+      <item>招牌管制的时间线： https://m.scmp.com/news/hong-kong/society/article/3192075/lights-out-hong-kongs-neon-signs-tradition-losing-shine</item>
+      <item>霓虹招牌现状： https://hongkongfp.com/2023/04/16/its-disappearing-very-fast-hong-kongs-fading-neon-heritage-shines-a-spotlight-on-the-craft/</item>
+      <item>九龙城寨历史：https://en.wikipedia.org/wiki/Kowloon_Walled_City</item>
+      <item>城寨照片和巷道尺寸：https://rarehistoricalphotos.com/kowloon-walled-city-photos/</item>
+      <item>素材：https://kenney.nl、https://quaternius.com、https://polyhaven.com、https://ambientcg.com</item>
+    </list>
+  </section>
+</design>

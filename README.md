@@ -49,6 +49,7 @@ dotnet test -c Release
 | `src/NightBus.Tools` | shader compiler front end, batch seed checks |
 | `blender/` | Python scripts that build every module and the bus |
 | `scripts/` | `build_assets.sh` rebuilds generated assets, `publish.sh` packages Linux and Windows |
+| `docs/design.xml` | design document (Chinese) |
 | `assets/` | generated modules, textures, compiled shaders, presets; sources and licences in `LICENSES.csv` |
 
 Generated assets are committed, so Blender is only needed to change them. Shaders compile on Linux without Wine, using [ShadowDusk](https://kaltinril.github.io/ShadowDusk/).
