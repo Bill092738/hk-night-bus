@@ -1,0 +1,93 @@
+using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace NightBus.Core;
+
+/// <summary>Something wrong in a story folder, in words its author can act on.</summary>
+public sealed class StoryException(string message) : Exception(message);
+
+/// <summary>Someone standing in the street. At: metres along, X: right of the middle of the road, Turn: degrees clockwise from the way the bus travels.</summary>
+public sealed record Bystander(string Who, float At, float X, float Turn = 0, bool Umbrella = false);
+
+/// <summary>One street with its weather and where the player starts. Everything has a default.</summary>
+public sealed record Scene
+{
+    public ulong Seed { get; init; } = 1234;
+    public Route Route { get; init; } = Route.Default;
+    /// <summary>Metres along the street. Null starts at the terminus with the doors open; elsewhere the bus is already moving.</summary>
+    public float? At { get; init; }
+    public string Seat { get; init; } = "U01A";
+    public WeatherMode Weather { get; init; }
+    /// <summary>Holds the rain at a strength, 0 to 1.</summary>
+    public float? Rain { get; init; }
+    /// <summary>Holds one look instead of blending by district.</summary>
+    public string? Preset { get; init; }
+    /// <summary>Lets the player change seats and weather, as in a free ride.</summary>
+    public bool Roam { get; init; }
+    public IReadOnlyList<Bystander> People { get; init; } = [];
+
+    public StreetLayout Build()
+    {
+        var l = new StreetLayout(Seed, Route);
+        foreach (var p in People)
+        {
+            var f = l.Path.At(p.At);
+            var at = f.At(p.X, Math.Abs(p.X) > Route.RoadHalf(p.At) ? StreetLayout.KerbHeight : 0);
+            l.Modules.RemoveAll(m => m.Module is "ped" or "ped_umbrella" && Vector3.Distance(m.Pos, at) < .8f);
+            var (sin, cos) = MathF.SinCos(p.Turn * MathF.PI / 180);
+            l.Modules.Add(new(p.Umbrella ? "ped_umbrella" : "ped", at, Vector3.Normalize(f.Forward * cos + f.Right * sin), Vector3.One, Array.IndexOf(Cast.Street, p.Who), 0, 0));
+        }
+        return l;
+    }
+}
+
+/// <summary>A folder with story.json (title and scenes) and script.txt (what is said and what happens). See docs/stories.md.</summary>
+public sealed record Story
+{
+    public string Title { get; init; } = "";
+    public string About { get; init; } = "";
+    public string Author { get; init; } = "";
+    public Dictionary<string, Scene> Scenes { get; init; } = [];
+    [JsonIgnore] public string Id { get; private set; } = "";
+    [JsonIgnore] public Script Script { get; private set; } = null!;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <param name="assets">The assets folder, for the names of seats and looks.</param>
+    public static Story Load(string folder, string assets)
+    {
+        string file = Path.Combine(folder, "story.json"), id = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)));
+        Story s;
+        try { s = JsonSerializer.Deserialize<Story>(File.ReadAllText(file), Json) ?? throw new StoryException($"{id}/story.json is empty"); }
+        catch (JsonException e) { throw new StoryException($"{id}/story.json: {e.Message}"); }
+        catch (IOException e) { throw new StoryException($"{id}: {e.Message}"); }
+        s.Id = id;
+        var seats = Seat.Load(Path.Combine(assets, "seats.json")).Where(x => !x.Occupied).Select(x => x.Id).ToHashSet();
+        var looks = Directory.GetFiles(Path.Combine(assets, "presets"), "*.json").Select(x => Path.GetFileNameWithoutExtension(x)!).ToHashSet();
+        var wrong = new List<string>();
+        if (string.IsNullOrWhiteSpace(s.Title)) wrong.Add("no title");
+        foreach (var (name, scene) in s.Scenes)
+        {
+            foreach (string p in scene.Route.Problems()) wrong.Add($"scene {name}: {p}");
+            if (!seats.Contains(scene.Seat)) wrong.Add($"scene {name}: no free seat {scene.Seat}");
+            if (scene.Preset != null && !looks.Contains(scene.Preset)) wrong.Add($"scene {name}: no preset {scene.Preset}");
+            if (scene.Rain is < 0 or > 1) wrong.Add($"scene {name}: rain goes from 0 to 1");
+            if (scene.At is { } at && (at < Route.TerminusStop || at > scene.Route.Stops[^1].S)) wrong.Add($"scene {name}: at {at} is not between the first stop and the last");
+            foreach (var p in scene.People)
+            {
+                if (!Cast.Street.Contains(p.Who)) wrong.Add($"scene {name}: nobody called {p.Who}; there are {string.Join(", ", Cast.Street)}");
+                if (p.At < 0 || p.At > scene.Route.Length) wrong.Add($"scene {name}: {p.Who} stands off the street");
+            }
+        }
+        if (wrong.Count > 0) throw new StoryException($"{id}/story.json: {string.Join("\n  ", wrong)}");
+        string script = Path.Combine(folder, "script.txt");
+        if (!File.Exists(script)) throw new StoryException($"{id}: no script.txt");
+        s.Script = Script.Parse(File.ReadAllLines(script), $"{id}/script.txt", s.Scenes, seats, looks);
+        return s;
+    }
+}

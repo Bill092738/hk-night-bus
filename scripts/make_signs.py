@@ -103,13 +103,3 @@ def atlas(name, items, cell, cols, vertical):
 
 out = {"vertical": atlas("signs_v", V, (256, 1024), 8, True), "horizontal": atlas("signs_h", H, (1024, 256), 2, False)}
 (A / "textures/signs.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
-
-# Amber dot-matrix destination blind. Route and place are fictional.
-im = Image.new("L", (95, 22), 0)
-d = ImageDraw.Draw(im)
-d.text((3, 11), "N28", font=ImageFont.truetype(SANS, 17, index=3), fill=255, anchor="lm")
-d.text((66, 11), "渡輪碼頭", font=ImageFont.truetype(SANS, 13, index=3), fill=255, anchor="mm")
-dots = np.asarray(im.resize((95 * 10, 220), Image.NEAREST), np.float32) / 255
-yy, xx = np.mgrid[0:220, 0:950] % 10 - 4.5
-dots = np.where(xx ** 2 + yy ** 2 < 17, 0.05 + 0.95 * (dots > 0.45), 0.0)
-Image.fromarray((dots[..., None] * [255, 150, 30]).astype(np.uint8)).save(A / "textures/dest.png")

@@ -24,6 +24,7 @@
   <!-- Published builds carry their assets; during development the repo's own folder is used. -->
   <ItemGroup>
     <Content Include="../../assets/**" Exclude="../../assets/shaders/*.fx*" LinkBase="assets" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../stories/**" LinkBase="stories" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

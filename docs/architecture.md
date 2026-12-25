@@ -21,6 +21,8 @@ flowchart LR
     SEED --> WEA["Weather<br/>rain, wet, puddles, glass"]
     RIDE -->|speed| WEA
     PRE["Preset<br/>look per district"]
+    STO[("stories/<br/>story.json, script.txt")] --> PLA["StoryPlayer<br/>lines, choices, directions"]
+    STO -->|route, seed| LAY
   end
   subgraph Game["NightBus.Game (MonoGame)"]
     ASM["Assets"] --> PPL["People<br/>poses the cast"] --> STR
@@ -28,7 +30,8 @@ flowchart LR
     ASM --> STR["Street<br/>vertex buffers, baked light and shadow, light list"]
     LAY --> STR
     STR -->|street lights| CAB["CabinLight<br/>light per window, 8 followed lights"] --> REN
-    LOOP["NightBusGame<br/>input, seats, camera, traffic, HUD, panel"] --> REN["Renderer + RainRenderer"]
+    PLA <-->|IStage| LOOP
+    LOOP["NightBusGame<br/>input, seats, camera, traffic, dialogue, panel"] --> REN["Renderer + RainRenderer"]
     STR --> REN
   end
   AS --> ASM
@@ -51,7 +54,7 @@ flowchart TD
   Q -->|yes| B["Blurred copy"] --> C["5 Cabin and wet glass<br/>refracts the finished street, reflects the cabin"]
   Q -->|no| D
   C --> D["6 Bloom pyramid"]
-  D --> E["7 Grade: exposure, colour, grain, the player's brightness, fade"] --> U["HUD and panel"] --> W["Window, PNG or ffmpeg"]
+  D --> E["7 Grade: exposure, colour, grain, the player's brightness, fade"] --> U["Words on a 360-row pixel grid, panel"] --> W["Window, PNG or ffmpeg"]
 ```
 
 The bus seen from outside is drawn in step 1. Depth from step 1 is also read by the halos and the rain.
@@ -69,6 +72,10 @@ Nothing here is ray traced while the game runs. What does not move is worked out
 | Shops | Per vertex, in `blender/build_shops.py`. |
 
 `Preset.ViewDistance` is where the night has swallowed everything; the street is cut into 32 m patches and those beyond it are not drawn.
+
+## Loading and stories
+
+`Loader` does the slow work on other threads and hands the graphics jobs back in slices of 5 ms, so the loading picture (`LoadingScreen`, drawn as triangles) keeps moving. `Route` is the data a street is built from; `Route.Problems()` names what the generator cannot build. Stories are described in [stories.md](stories.md).
 
 ## Ride states
 

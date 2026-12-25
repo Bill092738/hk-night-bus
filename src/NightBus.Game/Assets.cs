@@ -18,6 +18,8 @@ public sealed record SignInfo(string Text, bool Neon, float[] Light);
 public sealed class Assets
 {
     public string Root { get; } = FindRoot();
+    /// <summary>Stories live beside the assets, one folder each.</summary>
+    public static string Stories => System.IO.Path.Combine(FindRoot(), "..", "stories");
     public Dictionary<string, List<Part>> Modules { get; } = [];
     public Dictionary<string, ModuleLight[]> Lights { get; } = [];
     public Dictionary<string, Texture2D> Textures { get; } = [];
@@ -26,7 +28,8 @@ public sealed class Assets
 
     private readonly GraphicsDevice _gd;
 
-    public Assets(GraphicsDevice gd)
+    /// <summary>Runs on any thread; the textures are there once the loader's jobs are done.</summary>
+    public Assets(GraphicsDevice gd, Loader loader)
     {
         _gd = gd;
         foreach (string f in Directory.GetFiles(Path("modules"), "*.glb"))
@@ -41,8 +44,12 @@ public sealed class Assets
         People = new(Path("people"), Modules["umbrella"]);
         People.AddTo(Modules);
         var files = Directory.GetFiles(Path("textures")).Where(f => f.EndsWith(".jpg") || f.EndsWith(".png")).ToArray();
-        var decoded = files.AsParallel().Select(f => (Name: System.IO.Path.GetFileNameWithoutExtension(f), Mips: Decode(f, !System.IO.Path.GetFileName(f).StartsWith("cabin_")))).ToArray();
-        foreach (var (name, mips) in decoded) Textures[name] = Upload(mips);
+        Parallel.ForEach(files, f =>
+        {
+            string name = System.IO.Path.GetFileNameWithoutExtension(f);
+            var mips = Decode(f, !name.StartsWith("cabin_"));
+            loader.Gpu(() => Textures[name] = Upload(mips));
+        });
         Signs = JsonSerializer.Deserialize<Dictionary<string, SignInfo[]>>(File.ReadAllText(Path("textures/signs.json")),
             new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
     }
@@ -51,7 +58,7 @@ public sealed class Assets
 
     public Effect Effect(string name) => new(_gd, File.ReadAllBytes(Path($"shaders/bin/{name}.mgfx")));
 
-    private static string FindRoot()
+    public static string FindRoot()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
             if (Directory.Exists(System.IO.Path.Combine(d.FullName, "assets", "modules"))) return System.IO.Path.Combine(d.FullName, "assets");

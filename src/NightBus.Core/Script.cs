@@ -1,0 +1,130 @@
+using System.Globalization;
+
+namespace NightBus.Core;
+
+public abstract record Step(int Line);
+/// <summary>Speaker is null for narration.</summary>
+public sealed record Say(int Line, string? Speaker, string Text) : Step(Line);
+public sealed record Choose(int Line, IReadOnlyList<(string Text, string? Label)> Options) : Step(Line);
+public sealed record Goto(int Line, string Label) : Step(Line);
+public sealed record If(int Line, string Name, string Op, int Value, string Label) : Step(Line);
+public sealed record Assign(int Line, string Name, int Value, bool Add) : Step(Line);
+/// <summary>A direction to the stage. The arguments have been checked.</summary>
+public sealed record Direct(int Line, string Name, string[] Args) : Step(Line)
+{
+    public float Number(int i, float otherwise = 0) => i < Args.Length ? float.Parse(Args[i], CultureInfo.InvariantCulture) : otherwise;
+}
+
+/// <summary>
+/// The script of a story, one thing per line:
+///   阿婆：文字          someone speaks            # note         ignored
+///   文字                narration                 == name ==     a place to jump to
+///   * 文字 -> name      a choice                  @command ...   a direction, a jump or a counter
+/// </summary>
+public sealed class Script
+{
+    public const int LongestLine = 96, LongestChoice = 18, LongestName = 8, MostChoices = 4;
+    public IReadOnlyList<Step> Steps { get; }
+    public IReadOnlyDictionary<string, int> Labels { get; }
+
+    private Script(List<Step> steps, Dictionary<string, int> labels) => (Steps, Labels) = (steps, labels);
+
+    public static Script Parse(string[] lines, string file, IReadOnlyDictionary<string, Scene> scenes, IReadOnlySet<string> seats, IReadOnlySet<string> looks)
+    {
+        var steps = new List<Step>();
+        var labels = new Dictionary<string, int>();
+        var options = new List<(string, string?)>();
+        var wrong = new List<string>();
+        for (int i = 0; i < lines.Length; i++)
+        {
+            int n = i + 1;
+            string s = lines[i].Trim().Trim('\u3000', '\uFEFF');
+            void Bad(string what) => wrong.Add($"line {n}: {what}");
+            if (s.Length == 0 || s[0] == '#') continue;
+            if (s[0] == '*')
+            {
+                string[] p = s[1..].Split("->", 2, StringSplitOptions.TrimEntries);
+                if (p[0].Length is 0 or > LongestChoice) Bad($"a choice has 1 to {LongestChoice} characters");
+                if (options.Count == 0) steps.Add(new Choose(n, options = []));
+                options.Add((p[0], p.Length > 1 ? p[1] : null));
+                if (options.Count == MostChoices + 1) Bad($"at most {MostChoices} choices");
+                continue;
+            }
+            options = [];
+            if (s.StartsWith("=="))
+            {
+                string name = s.Trim('=', ' ');
+                if (name.Length == 0) Bad("a label needs a name: == name ==");
+                else if (!labels.TryAdd(name, steps.Count)) Bad($"there are two labels called {name}");
+            }
+            else if (s[0] == '@') Command(s[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries), s, n, Bad);
+            else
+            {
+                // A backslash keeps a colon from naming a speaker.
+                bool plain = s[0] == '\\';
+                if (plain) s = s[1..];
+                int colon = plain ? -1 : s.IndexOfAny(['：', ':']);
+                string? who = colon > 0 && colon <= LongestName && !s[..colon].Any(c => char.IsPunctuation(c) || char.IsWhiteSpace(c)) ? s[..colon] : null;
+                string text = who == null ? s : s[(colon + 1)..].Trim();
+                if (text.Length == 0) Bad($"{who} says nothing");
+                if (text.Length > LongestLine) Bad($"{text.Length} characters do not fit in the box; split it at {LongestLine}");
+                steps.Add(new Say(n, who, text));
+            }
+        }
+
+        void Command(string[] w, string whole, int n, Action<string> Bad)
+        {
+            if (w.Length == 0) { Bad("@ needs a command"); return; }
+            string[] a = w[1..];
+            bool Num(int i, float lo = float.MinValue, float hi = float.MaxValue) => i < a.Length && float.TryParse(a[i], CultureInfo.InvariantCulture, out float v) && v >= lo && v <= hi;
+            bool Whole(int i) => i < a.Length && int.TryParse(a[i], CultureInfo.InvariantCulture, out _);
+            bool One(params string[] of) => a.Length == 1 && of.Contains(a[0]);
+            switch (w[0])
+            {
+                case "goto" when a.Length == 1: steps.Add(new Goto(n, a[0])); return;
+                case "if" when a.Length == 5 && a[1] is "==" or "!=" or ">" or "<" or ">=" or "<=" && Whole(2) && a[3] == "->": steps.Add(new If(n, a[0], a[1], int.Parse(a[2], CultureInfo.InvariantCulture), a[4])); return;
+                case "set" or "add" when a.Length == 2 && Whole(1): steps.Add(new Assign(n, a[0], int.Parse(a[1], CultureInfo.InvariantCulture), w[0] == "add")); return;
+                case "goto": Bad("write @goto label"); return;
+                case "if": Bad("write @if name >= 1 -> label, with spaces"); return;
+                case "set" or "add": Bad($"write @{w[0]} name 1"); return;
+            }
+            string? usage = w[0] switch
+            {
+                "scene" => a.Length == 1 && scenes.ContainsKey(a[0]) ? null : $"@scene takes one of the scenes in story.json: {string.Join(", ", scenes.Keys)}",
+                "title" => a.Length > 0 ? null : "@title needs its text",
+                "weather" => a.Length == 1 && Enum.GetNames<WeatherMode>().Any(x => x.Equals(a[0], StringComparison.OrdinalIgnoreCase)) ? null : "@weather auto, clear, light, moderate, heavy or storm",
+                "rain" => a.Length == 1 && Num(0, 0, 1) ? null : "@rain takes 0 to 1",
+                "seat" => a.Length == 1 && seats.Contains(a[0]) ? null : "@seat takes a free seat from assets/seats.json, e.g. U01A",
+                "look" => a.Length is 2 or 3 && Num(0, -180, 180) && Num(1, -60, 60) && (a.Length == 2 || Num(2, 0, 60)) ? null : "@look degrees-right degrees-up [seconds]",
+                "camera" => One("seat", "outside") || a.Length == 4 && a[0] == "street" && Num(1) && Num(2) && Num(3) ? null : "@camera seat, @camera outside, or @camera street metres right up",
+                "preset" => a.Length == 1 && (a[0] == "auto" || looks.Contains(a[0])) ? null : $"@preset auto, {string.Join(", ", looks.Order())}",
+                "bus" => One("hold", "go") ? null : "@bus hold or @bus go",
+                "fade" => a.Length is 1 or 2 && a[0] is "in" or "out" && (a.Length == 1 || Num(1, 0, 60)) ? null : "@fade in or @fade out, then seconds",
+                "wait" => a.Length == 1 && Num(0, 0, 600) || One("drive") || a.Length == 2 && (a[0] == "stop" || a[0] == "at" && Num(1, 0)) ? null : "@wait seconds, @wait stop name, @wait at metres, or @wait drive",
+                "end" => a.Length == 0 ? null : "@end stands alone",
+                _ => $"there is no @{w[0]}",
+            };
+            if (usage != null) Bad(usage);
+            else steps.Add(new Direct(n, w[0], w[0] == "title" ? [whole[6..].Trim()] : a));
+        }
+
+        foreach (var (line, label) in steps.SelectMany(s => s switch
+        {
+            Goto g => [(g.Line, g.Label)], If f => [(f.Line, f.Label)],
+            Choose c => c.Options.Where(o => o.Label != null).Select(o => (c.Line, o.Label!)), _ => (IEnumerable<(int, string)>)[],
+        })) if (!labels.ContainsKey(label)) wrong.Add($"line {line}: no label == {label} ==");
+        // Stops are named per route, so a name has to exist on at least one of them.
+        foreach (var d in steps.OfType<Direct>().Where(d => d.Name == "wait" && d.Args[0] == "stop"))
+            if (!scenes.Values.Any(x => StopIndex(x.Route, d.Args[1]) >= 0)) wrong.Add($"line {d.Line}: no stop {d.Args[1]}");
+        if (steps.FirstOrDefault() is not Direct { Name: "scene" }) wrong.Add("the first thing in a script must be @scene");
+        if (wrong.Count > 0) throw new StoryException($"{file}:\n  {string.Join("\n  ", wrong)}");
+        return new(steps, labels);
+    }
+
+    /// <summary>A stop by name, or by number counting from 0. -1 if there is none.</summary>
+    public static int StopIndex(Route r, string stop)
+    {
+        if (int.TryParse(stop, CultureInfo.InvariantCulture, out int i)) return i >= 0 && i < r.Stops.Count ? i : -1;
+        return r.Stops.ToList().FindIndex(b => b.Name == stop);
+    }
+}

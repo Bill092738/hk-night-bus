@@ -8,13 +8,30 @@ return args switch
     ["shaders", var src, var dst] => Shaders(src, dst),
     ["check", var n] => Check(int.Parse(n)),
     ["shops", var seed] => ListShops(ulong.Parse(seed)),
+    ["story", var folder] => CheckStory(folder),
     _ => Usage(),
 };
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: NightBus.Tools shaders <src-dir> <out-dir> | check <seed-count> | shops <seed>");
+    Console.Error.WriteLine("usage: NightBus.Tools shaders <src-dir> <out-dir> | check <seed-count> | shops <seed> | story <folder>");
     return 2;
+}
+
+static int CheckStory(string folder)
+{
+    try
+    {
+        string root = Path.Combine(folder, "..", "..", "assets");
+        var story = Story.Load(folder, Directory.Exists(root) ? root : "assets");
+        var r = StoryCheck.Run(story);
+        foreach (string p in r.Problems) Console.WriteLine("problem: " + p);
+        foreach (string n in r.Notes) Console.WriteLine("note: " + n);
+        if (r.Problems.Count > 0) return 1;
+        Console.WriteLine($"{story.Title}: {story.Script.Steps.OfType<Say>().Count()} lines, {story.Script.Steps.OfType<Choose>().Count()} choices, {r.Seconds.Min / 60:F1} to {r.Seconds.Max / 60:F1} minutes. OK");
+        return 0;
+    }
+    catch (StoryException e) { Console.WriteLine("problem: " + e.Message); return 1; }
 }
 
 static int ListShops(ulong seed)

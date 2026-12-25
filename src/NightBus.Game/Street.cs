@@ -48,6 +48,7 @@ public sealed class Street : IDisposable
     /// <summary>Roof and awning edges that drip.</summary>
     public List<(Vector3 A, Vector3 B)> Eaves { get; } = [];
     public StreetPath Path => _l.Path;
+    public Route Route => _l.Route;
     public int Triangles => Batches.Sum(b => b.Triangles);
 
     private readonly StreetLayout _l;
@@ -72,12 +73,15 @@ public sealed class Street : IDisposable
         _ when mat.StartsWith("who") => ("Person", mat),
         "pane" => ("Pane", "plaster"),
         _ when mat.StartsWith("in") => ("Interior", "shops"),
-        "flag" or "ad" or "plate" => ("Sign", "street"),
+        "flag" => ("Sign", "flags"),
+        "plate" => ("Sign", "plates"),
+        "ad" => ("Sign", "ads"),
         _ when mat.StartsWith("tex_") => ("Surface", mat[4..]),
         _ => ("Surface", "concrete"),
     };
 
-    public Street(GraphicsDevice gd, StreetLayout layout, Assets assets)
+    /// <summary>Runs on any thread; the buffers are filled by the loader's jobs, so the street can be drawn once those are done.</summary>
+    public Street(GraphicsDevice gd, StreetLayout layout, Assets assets, Loader loader)
     {
         (_l, _a) = (layout, assets);
         CollectEmitters();
@@ -88,8 +92,8 @@ public sealed class Street : IDisposable
         // Twice in parallel: once for the shapes, which then block the light of the second round. Merged in a fixed order.
         var jobs = new List<Action<Dictionary<(string, string), List<Vtx>>>>();
         foreach (var m in _l.Modules) jobs.Add(o => Module(o, m, Near(SectionOf(m.Pos))));
-        for (int s = StreetLayout.SeafrontTo; s < StreetLayout.Length - 1; s += 4) { int s0 = s; jobs.Add(o => Ground(o, s0, Near(s0 + 2.5f))); }
-        foreach (var j in StreetLayout.Junctions)
+        for (int s = Route.SeafrontTo; s < _l.Route.Length - 1; s += 4) { int s0 = s; jobs.Add(o => Ground(o, s0, Near(s0 + 2.5f))); }
+        foreach (var j in _l.Route.Junctions)
             foreach (int side in (int[])[-1, 1])
                 if (j.Opens(side)) jobs.Add(o => SideStreet(o, j, side, Near(j.S)));
         jobs.Add(o => Terminus(o, Near));
@@ -120,10 +124,14 @@ public sealed class Street : IDisposable
 
         foreach (var ((tech, tex, _, _), v) in _out.OrderBy(x => x.Key.Tech, StringComparer.Ordinal).ThenBy(x => x.Key.Tex, StringComparer.Ordinal))
         {
-            var vb = new VertexBuffer(gd, Vtx.Declaration, v.Count, BufferUsage.WriteOnly);
-            vb.SetData(v.ToArray());
+            var data = v.ToArray();
             Vector3 lo = v.Aggregate(new Vector3(float.MaxValue), (a, x) => Vector3.Min(a, x.Pos)), hi = v.Aggregate(new Vector3(float.MinValue), (a, x) => Vector3.Max(a, x.Pos));
-            Batches.Add(new(tech, tex, vb, v.Count / 3, (lo + hi) / 2, (hi - lo).Length() / 2));
+            loader.Gpu(() =>
+            {
+                var vb = new VertexBuffer(gd, Vtx.Declaration, data.Length, BufferUsage.WriteOnly);
+                vb.SetData(data);
+                Batches.Add(new(tech, tex, vb, data.Length / 3, (lo + hi) / 2, (hi - lo).Length() / 2));
+            });
         }
         _out.Clear();
     }
@@ -132,7 +140,7 @@ public sealed class Street : IDisposable
     public float SectionAt(Vector3 p)
     {
         float s = SectionOf(p);
-        for (int i = 0; i < 2; i++) { var f = _l.Path.At(s); s = Math.Clamp(s + Vector3.Dot(p - f.Pos, f.Forward), 0, StreetLayout.Length); }
+        for (int i = 0; i < 2; i++) { var f = _l.Path.At(s); s = Math.Clamp(s + Vector3.Dot(p - f.Pos, f.Forward), 0, _l.Route.Length); }
         return s;
     }
 
@@ -140,7 +148,7 @@ public sealed class Street : IDisposable
     {
         // The street is close to straight, so walking the centre line in 5 m steps is precise enough for culling lights.
         float best = 0, bd = float.MaxValue;
-        for (int s = 0; s <= StreetLayout.Length; s += 5)
+        for (int s = 0; s <= _l.Route.Length; s += 5)
         {
             var c = _l.Path.At(s).Pos;
             float d = (c.X - p.X) * (c.X - p.X) + (c.Z - p.Z) * (c.Z - p.Z);
@@ -211,12 +219,12 @@ public sealed class Street : IDisposable
             var d = fwd(f);
             return new(f.At(x, 0, z), Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, s, 0);
         }
-        float bay = -(StreetLayout.RoadHalf(0) + StreetLayout.PlatformWidth + StreetLayout.BayLane / 2);
+        float bay = -(_l.Route.RoadHalf(0) + StreetLayout.PlatformWidth + StreetLayout.BayLane / 2);
         Parked.Add(new("bus", Pose(0, bay, 44, f => f.Forward), .25f));
         Parked.Add(new("bus", Pose(0, bay, 30, f => f.Forward), .04f));
         Parked.Add(new("taxi", Pose(0, -16.5f, 64, f => f.Forward), 0));
-        foreach (var j in StreetLayout.Junctions.Where(j => !j.Signals))
-            foreach (float x in (float[])[14, 20, 33]) Parked.Add(new("taxi", Pose(j.S, x, -2.55f, f => f.Right), 0));
+        foreach (var j in _l.Route.Junctions.Where(j => !j.Signals))
+            foreach (float x in (float[])[14, 20, 33]) Parked.Add(new("taxi", Pose(j.S, j.Right ? x : -x, j.Right ? -2.55f : 2.55f, f => j.Right ? f.Right : -f.Right), 0));
     }
 
     private Blockers? _blockers;
@@ -294,9 +302,9 @@ public sealed class Street : IDisposable
             };
             Vector2 Uv(Vector2 u) => part.Material switch
             {
-                "flag" => new((u.X + m.Seed % 4) / 4, u.Y / 2),
-                "ad" => new((u.X + m.Seed / 6 % 2) / 4, .5f + u.Y / 2),
-                "plate" => new(.5f + u.X / 2, .5f + (u.Y + m.Seed % 4) / 8),
+                "flag" => new((u.X + m.Seed) / _l.Route.Stops.Count, u.Y),
+                "ad" => new((u.X + m.Seed / 6 % 2) / 2, u.Y),
+                "plate" => new(u.X, (u.Y + m.Seed) / _l.Route.Junctions.Count),
                 _ when part.Material.StartsWith("in_") || part.Material.StartsWith("ine_") => new(2016 / 2048f),   // the atlas's white cell
                 _ when part.Material.StartsWith("tex_") => u * 2,          // the surface shader halves metre UVs
                 _ => u,
@@ -324,25 +332,25 @@ public sealed class Street : IDisposable
     {
         var road = List(o, "Road", "asphalt");
         var pave = List(o, "Road", "paving");
-        for (int s = from; s < Math.Min(from + 4, StreetLayout.Length - 1); s++)
+        for (int s = from; s < Math.Min(from + 4, _l.Route.Length - 1); s++)
         {
             Frame f0 = _l.Path.At(s), f1 = _l.Path.At(s + 1);
-            float h0 = StreetLayout.RoadHalf(s), h1 = StreetLayout.RoadHalf(s + 1);
+            float h0 = _l.Route.RoadHalf(s), h1 = _l.Route.RoadHalf(s + 1);
             var n = Vector3.Normalize(new Vector3(-f0.Forward.X * f0.Grade, 1, -f0.Forward.Z * f0.Grade));
             void Strip(List<Vtx> list, float a0, float a1, float b0, float b1, float y, Vector3 tint, Vector4 fx, float uv) =>
                 Quad(list, f0.At(a0, y), f0.At(b0, y), f1.At(b1, y), f1.At(a1, y), new(a0 * uv, s * uv), new(b0 * uv, s * uv), new(b1 * uv, (s + 1) * uv), new(a1 * uv, (s + 1) * uv), n, tint, fx, near);
             // No yellow lines across a junction or a crossing.
-            bool lines = !StreetLayout.Junctions.Any(j => s + .5f > (j.Signals ? j.StopLine : j.S - Junction.Half) && s + .5f < (j.Signals ? j.FarCrossing + Junction.CrossingWidth : j.S + Junction.Half));
+            bool lines = !_l.Route.Junctions.Any(j => s + .5f > (j.Signals ? j.StopLine : j.S - Junction.Half) && s + .5f < (j.Signals ? j.FarCrossing + Junction.CrossingWidth : j.S + Junction.Half));
             const int N = 6;
             for (int i = 0; i < N; i++)
             {
                 float a = i * 2f / N - 1, b = (i + 1) * 2f / N - 1;
                 Strip(road, a * h0, a * h1, b * h0, b * h1, 0, new(.85f), new(1, h0, 0, lines ? 1 : 0), 1);
             }
-            float outer = StreetLayout.FacadeX(StreetLayout.DistrictAt(s)) + .6f, k = StreetLayout.KerbHeight;
+            float outer = StreetLayout.FacadeX(_l.Route.DistrictAt(s)) + .6f, k = StreetLayout.KerbHeight;
             foreach (int side in (int[])[-1, 1])
             {
-                if (StreetLayout.Opening(s + .5f, side)) continue;
+                if (_l.Route.Opening(s + .5f, side)) continue;
                 Kerb(pave, f0.At(h0 * side, 0), f1.At(h1 * side, 0), f0.Right * -side, near);
                 for (int i = 0; i < 3; i++)
                 {
@@ -369,7 +377,7 @@ public sealed class Street : IDisposable
         var road = List(o, "Road", "asphalt");
         var pave = List(o, "Road", "paving");
         const float R = Junction.RoadHalf, H = Junction.Half;
-        float x0 = StreetLayout.RoadHalf(j.S), fx = StreetLayout.FacadeX(District.OldTown), x1 = StreetLayout.SideStreetTo + .3f;
+        float x0 = _l.Route.RoadHalf(j.S), fx = StreetLayout.FacadeX(District.OldTown), x1 = StreetLayout.SideStreetTo + .3f;
         Vector3 P(float x, float lat, float y = 0) => _l.Path.At(j.S + lat).At(x * side, y);
         var right = _l.Path.At(j.S).Right * side;
         var fwd = _l.Path.At(j.S).Forward;
@@ -419,8 +427,8 @@ public sealed class Street : IDisposable
         var pave = List(o, "Road", "paving");
         var wall = List(o, "Surface", "concrete");
         var f = _l.Path.At(0);
-        const float To = StreetLayout.SeafrontTo, Back = StreetLayout.TerminusBack, Left = StreetLayout.TerminusLeft, Quay = StreetLayout.QuayX, QuayS = StreetLayout.QuayS, End = 76;
-        float half = StreetLayout.RoadHalf(0), k = StreetLayout.KerbHeight;
+        const float To = Route.SeafrontTo, Back = StreetLayout.TerminusBack, Left = StreetLayout.TerminusLeft, Quay = StreetLayout.QuayX, QuayS = StreetLayout.QuayS, End = 76;
+        float half = _l.Route.RoadHalf(0), k = StreetLayout.KerbHeight;
         void Rect(List<Vtx> list, float x0, float x1, float s0, float s1, float y, float cell, Vector3 tint, Vector4 fx, float uv)
         {
             int nx = (int)MathF.Ceiling((x1 - x0) / cell), ns = (int)MathF.Ceiling((s1 - s0) / cell);
@@ -581,7 +589,7 @@ public sealed class Street : IDisposable
             return;
         }
         // Steel brackets back to the wall, and a stay cable for the long ones.
-        float facade = StreetLayout.FacadeX(StreetLayout.DistrictAt(g.S)) * g.Side;
+        float facade = StreetLayout.FacadeX(_l.Route.DistrictAt(g.S)) * g.Side;
         var f = _l.Path.At(g.S);
         float inner = g.X + g.W / 2 * g.Side, reach = Math.Abs(facade - inner);
         foreach (float k in (float[])[-.4f, .4f])

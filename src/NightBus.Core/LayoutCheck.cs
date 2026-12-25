@@ -9,7 +9,7 @@ public static class LayoutCheck
         var e = new List<string>();
         float half = StreetLayout.BusHalfWidth + StreetLayout.BusMargin;
 
-        for (int s = 0; s < StreetLayout.Length - 1; s++)
+        for (int s = 0; s < l.Route.Length - 1; s++)
         {
             var a = l.Path.At(s); var b = l.Path.At(s + 1);
             if (Math.Abs(a.Grade) > 0.10f) e.Add($"s={s}: grade {a.Grade:P1} over 10%");
@@ -24,10 +24,10 @@ public static class LayoutCheck
             var (s, x) = Locate(l.Path, m.Pos);
             if (Math.Abs(x) < half + .1f) e.Add($"s={s:F0}: {m.Module} in the bus envelope (x={x:F2})");
         }
-        foreach (var b in StreetLayout.Stops)
+        foreach (var b in l.Route.Stops)
         {
             if (Math.Abs(l.Path.At(b.S).Grade) > .04f) e.Add($"{b.Name}: stop on a {l.Path.At(b.S).Grade:P1} slope");
-            if (StreetLayout.Junctions.Any(j => b.S + 8 > j.StopLine && b.S - 8 < j.FarCrossing + 6)) e.Add($"{b.Name}: stop too close to a junction");
+            if (l.Route.Junctions.Any(j => b.S + 8 > j.StopLine && b.S - 8 < j.FarCrossing + 6)) e.Add($"{b.Name}: stop too close to a junction");
         }
         foreach (var x in l.Shops)
         {
@@ -54,9 +54,9 @@ public static class LayoutCheck
             if (l.Modules.Any(m => m.Module.StartsWith("ph_") && (m.Pos - x.Floor) is var d && Math.Abs(d.X) + Math.Abs(d.Z) < 1.2f)) e.Add($"{at}: doorway blocked");
         }
         foreach (ShopKind k in Enum.GetValues<ShopKind>()) if (l.Shops.All(x => x.Kind != k)) e.Add($"no {k} on this street");
-        if (l.Shops.Count > 24) e.Add($"{l.Shops.Count} modelled shops is too many");
-        foreach (var b in StreetLayout.Stops.Skip(1)) if (!l.Shops.Any(x => Math.Abs(x.S - b.S) < StreetLayout.ShopNearStop)) e.Add($"{b.Name}: no shop within a short walk");
-        foreach (var j in StreetLayout.Junctions)
+        if (l.Shops.Count > 24 * Math.Max(1, l.Route.Length / 800f)) e.Add($"{l.Shops.Count} modelled shops is too many");
+        foreach (var b in l.Route.Stops.Skip(1)) if (!l.Shops.Any(x => Math.Abs(x.S - b.S) < StreetLayout.ShopNearStop)) e.Add($"{b.Name}: no shop within a short walk");
+        foreach (var j in l.Route.Junctions)
         {
             // Side streets reuse the main street's coordinates, which only works where it is straight.
             var a = l.Path.At(j.S - Junction.Half); var b = l.Path.At(j.S + Junction.Half);
@@ -69,7 +69,7 @@ public static class LayoutCheck
             float bottom = g.Y - g.H / 2;
             // Overhead panels may even cross the centre line; a negative inner edge still means "over the road".
             if (inner < half && bottom < StreetLayout.BusHeight + BusTop) e.Add($"s={g.S:F0}: {g.Kind} sign in bus envelope");
-            if (inner < StreetLayout.RoadHalf(g.S) && bottom < StreetLayout.SignClearance)
+            if (inner < l.Route.RoadHalf(g.S) && bottom < StreetLayout.SignClearance)
                 e.Add($"s={g.S:F0}: {g.Kind} sign over road at {bottom:F2} m");
         }
         foreach (var b in l.Signs.Where(g => g.Side != 0 && g.Kind != SignKind.Fascia))
@@ -86,10 +86,10 @@ public static class LayoutCheck
         }
         foreach (int side in (int[])[-1, 1])
         {
-            float s = StreetLayout.SeafrontTo;
+            float s = Route.SeafrontTo;
             var spans = l.Plots.Where(p => p.Side == side).Select(p => (p.S0, End: p.S0 + p.Width))
                 .Concat(l.Alleys.Where(a => a.Side == side).Select(a => (S0: a.S - a.Width / 2, End: a.S + a.Width / 2)))
-                .Concat(StreetLayout.Junctions.Where(j => j.Opens(side)).Select(j => (S0: j.S - Junction.Half, End: j.S + Junction.Half)))
+                .Concat(l.Route.Junctions.Where(j => j.Opens(side)).Select(j => (S0: j.S - Junction.Half, End: j.S + Junction.Half)))
                 .OrderBy(x => x.S0);
             foreach (var (s0, end) in spans)
             {
@@ -97,7 +97,7 @@ public static class LayoutCheck
                 if (s0 > s + 0.01f) e.Add($"side {side}: hole in street wall at s={s:F1}");
                 s = end;
             }
-            if (s < StreetLayout.Stops[^1].S + 60) e.Add($"side {side}: street wall stops at s={s:F0}");
+            if (s < l.Route.Stops[^1].S + 60) e.Add($"side {side}: street wall stops at s={s:F0}");
         }
         foreach (var grp in l.Signs.Where(g => g.Side != 0).GroupBy(g => (g.Vertical, g.Cell)))
         {

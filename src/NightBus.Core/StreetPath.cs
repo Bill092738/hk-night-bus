@@ -17,8 +17,9 @@ public sealed class StreetPath
     private readonly Frame[] _f;
     public int Length => _f.Length - 1;
 
-    public StreetPath(ulong seed, int length)
+    public StreetPath(ulong seed, Route route)
     {
+        int length = route.Length;
         _f = new Frame[length + 1];
         const int Knot = 40;
         int KnotCurve(int k) => k <= 0 ? 0 : Rand.For(seed, Layer.Path, k, 0).Int(-1000, 1000);
@@ -34,14 +35,14 @@ public sealed class StreetPath
             double curve = (KnotCurve(k) * (1 - t) + KnotCurve(k + 1) * t) / 1000.0 / MinRadius;
             double grade = (KnotGrade(k) * (1 - t) + KnotGrade(k + 1) * t) / 1000.0;
             // Straight and nearly level through junctions, gentle at stops, dead flat on the reclaimed seafront.
-            double calm = Smooth((s - StreetLayout.SeafrontTo - 4) / 30.0);
+            double calm = Smooth((s - Route.SeafrontTo - 4) / 30.0);
             curve *= calm; grade *= calm;
-            foreach (var j in StreetLayout.Junctions)
+            foreach (var j in route.Junctions)
             {
                 double m = Smooth((Math.Abs(s - j.S) - 9) / 14.0);
                 curve *= m; grade *= .2 + .8 * m;
             }
-            foreach (var b in StreetLayout.Stops)
+            foreach (var b in route.Stops)
             {
                 double m = Smooth((Math.Abs(s - b.S) - 10) / 15.0);
                 curve *= .15 + .85 * m; grade *= .5 + .5 * m;

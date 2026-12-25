@@ -6,17 +6,19 @@ public enum RidePhase { Driving, AtSignal, DoorsOpen, Ended }
 /// Drives the bus: calls at every stop with the doors opening and closing, obeys the signals, goes slower in
 /// narrow streets. S is the middle of the bus.
 /// </summary>
-public sealed class Ride(float signalOffset = 0)
+public sealed class Ride(Route route, float signalOffset = 0)
 {
     public const float FadeSeconds = 2.5f, DwellSeconds = 16, FirstDwellSeconds = 9, DoorSeconds = 1.6f;
     /// <summary>The front bumper waits this far short of the stop line.</summary>
     public const float LineGap = 1.0f, HalfLength = 6.05f;
     private const float Accel = 0.9f, Brake = 1.1f, HardestBrake = 2.6f;
 
-    public float S { get; private set; } = StreetLayout.Stops[0].S;
+    public float S { get; private set; } = route.Stops[0].S;
     public float Speed { get; private set; }
     public float Clock { get; private set; }
     public bool Paused { get; set; }
+    /// <summary>Stand at the last stop with the doors open instead of fading out.</summary>
+    public bool WaitAtEnd { get; set; }
     public float Ended { get; private set; }
     public RidePhase Phase { get; private set; } = RidePhase.DoorsOpen;
     /// <summary>0 shut, 1 fully open.</summary>
@@ -26,22 +28,26 @@ public sealed class Ride(float signalOffset = 0)
 
     private float _dwell = DwellSeconds - FirstDwellSeconds;
     private bool _committed;
+    private float _signal;
 
     public float SignalPhase => Signals.Phase(Clock, signalOffset);
     public float Fade => Math.Clamp(Clock / FadeSeconds, 0, 1) * Math.Clamp(1 - Ended / FadeSeconds, 0, 1);
 
-    public static float CruiseAt(float s) => 6.6f - 1.2f * StreetLayout.WalledBlend(s);
+    public float CruiseAt(float s) => 6.6f - 1.2f * route.WalledBlend(s);
 
     /// <summary>Jump to a point already at cruising speed, for screenshots and clips.</summary>
     public void Start(float s)
     {
-        S = Math.Clamp(s, StreetLayout.Stops[0].S, StreetLayout.Stops[^1].S);
-        NextStop = StreetLayout.Stops.TakeWhile(b => b.S < S - .01f).Count();
-        bool here = Math.Abs(StreetLayout.Stops[NextStop].S - S) < .5f;
+        S = Math.Clamp(s, route.Stops[0].S, route.Stops[^1].S);
+        NextStop = route.Stops.TakeWhile(b => b.S < S - .01f).Count();
+        bool here = Math.Abs(route.Stops[NextStop].S - S) < .5f;
         (Phase, Doors, Speed) = here ? (RidePhase.DoorsOpen, 1, 0) : (RidePhase.Driving, 0, CruiseAt(S));
         (_dwell, _committed, Ended) = (DoorSeconds, false, 0);
         Clock = Math.Max(Clock, FadeSeconds);
     }
+
+    /// <summary>Stop waiting for passengers: shut the doors now and pull out.</summary>
+    public void Leave() { if (Phase == RidePhase.DoorsOpen) _dwell = Math.Max(_dwell, DwellSeconds - DoorSeconds - .5f); }
 
     /// <summary>Put the traffic lights at a given point of their cycle.</summary>
     public void SetSignal(float phase) => Clock = Signals.Cycle + Signals.Phase(phase, -signalOffset);
@@ -52,20 +58,23 @@ public sealed class Ride(float signalOffset = 0)
         if (Phase == RidePhase.Ended) { Ended += dt; return; }
         if (Phase == RidePhase.DoorsOpen)
         {
-            if (Paused && _dwell > DoorSeconds) return;
+            bool last = NextStop == route.Stops.Count - 1;
+            if ((Paused || last && WaitAtEnd) && _dwell > DoorSeconds) return;
             _dwell += dt;
             Doors = Math.Clamp(Math.Min(_dwell, DwellSeconds - _dwell) / DoorSeconds, 0, 1);
             if (_dwell < DwellSeconds) return;
-            if (NextStop == StreetLayout.Stops.Count - 1) { Phase = RidePhase.Ended; return; }
+            if (last) { Phase = RidePhase.Ended; return; }
             NextStop++;
             Phase = RidePhase.Driving;
             return;
         }
 
-        float stop = StreetLayout.Stops[NextStop].S;
+        float stop = route.Stops[NextStop].S;
         float target = Math.Min(CruiseAt(S), Approach(stop - S));
         bool held = false;
-        var j = StreetLayout.Junctions.FirstOrDefault(x => x.Signals && x.StopLine - LineGap - HalfLength > S - .3f);
+        var j = route.Junctions.FirstOrDefault(x => x.Signals && x.StopLine - LineGap - HalfLength > S - .3f);
+        // Carrying on through one amber says nothing about the next set of lights.
+        if (j.S != _signal) (_signal, _committed) = (j.S, false);
         if (j.Signals)
         {
             float left = j.StopLine - LineGap - HalfLength - S;
@@ -77,7 +86,6 @@ public sealed class Ride(float signalOffset = 0)
                 if (!go && !_committed) { held = true; target = Math.Min(target, Approach(left)); }
             }
         }
-        else _committed = false;
         if (Paused) target = 0;
         Speed += Math.Clamp(target - Speed, -HardestBrake * dt, Accel * dt);
         S += Speed * dt;

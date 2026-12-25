@@ -24,26 +24,6 @@ public sealed record Sign(SignKind Kind, bool Vertical, int Cell, int Side, floa
 
 public readonly record struct Lamp(int Side, float S, float X, float Y, Vector3 Pos, bool Lit);
 public readonly record struct Alley(int Side, float S, float Width, float Depth);
-/// <summary>A gap in the street wall. Half is the opening, RoadHalf the side carriageway; the rest is pavement.</summary>
-public readonly record struct Junction(float S, bool Left, bool Right, bool Signals, int Plate)
-{
-    public const float Half = 6, RoadHalf = 3.5f;
-    /// <summary>Crossings sit just outside the opening; the stop line is a metre short of the first row of studs.</summary>
-    public const float CrossingWidth = 2.8f;
-    public float NearCrossing => S - Half - 0.4f - CrossingWidth;
-    public float FarCrossing => S + Half + 0.4f;
-    public float StopLine => NearCrossing - 1.1f;
-    public bool Opens(int side) => side < 0 ? Left : Right;
-}
-/// <summary>S is where the middle of the bus halts; the queue starts at its front door.</summary>
-public readonly record struct BusStop(string Name, string English, float S, bool Shelter)
-{
-    public const float FrontDoor = 4.95f;
-    public float Pole => S + FrontDoor + 1.3f;
-    /// <summary>Kept for getting off the bus later: metres each way along the street.</summary>
-    public const float WalkRange = 80;
-}
-/// <summary>Blank flank and roof behind a building front.</summary>
 /// <summary>The hollow body of a building. OpenA and OpenB: no ground-floor party wall at that end, because a modelled shop is behind it.</summary>
 public readonly record struct Mass(Vector3 A, Vector3 B, Vector3 Inward, float Bottom, float Top, float Depth, int Palette, bool OpenA = false, bool OpenB = false);
 public enum Mark { Solid, BusStop, LookRight, LookLeft, Box }
@@ -60,20 +40,11 @@ public readonly record struct Shop(ShopKind Kind, int Plot, int Side, int Bay, f
 public readonly record struct Wire(Vector3 A, Vector3 B, float Sag);
 public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int Seed, int Crown = 0);
 
-/// <summary>Harbour terminus, old shopping street with two junctions, walled block: four stops in 800 m.</summary>
+/// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
 public sealed class StreetLayout
 {
     public const int GeneratorVersion = 4;
-    public const int Length = 800;
-    // Street walls are built from 3 m bays, so these all divide the wall into whole bays.
-    public const int SeafrontTo = 108, WalledFrom = 420;
     public const float FlankDepth = 12;
-    public static readonly IReadOnlyList<Junction> Junctions = [new(216, true, true, true, 0), new(378, false, true, false, 1)];
-    public static readonly IReadOnlyList<BusStop> Stops =
-    [
-        new("海旁總站", "Hoi Pong Terminus", 46, true), new("平瀾街口", "Ping Lan Street", 262, true),
-        new("石井里", "Shek Tseng Lane", 520, false), new("舊墟尾", "Kau Hui Mei", 700, false),
-    ];
     // Terminus cross-section, metres from the centre of the departure lane. Water starts beyond the quay.
     public const float PlatformWidth = 3, BayLane = 3.5f, PlatformFrom = 14, PlatformTo = 68;
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
@@ -83,6 +54,16 @@ public sealed class StreetLayout
     public const int VerticalCells = 16, HorizontalCells = 16;
 
     public ulong Seed { get; }
+    public Route Route { get; }
+    private const int SeafrontTo = Route.SeafrontTo;
+    private int Length => Route.Length;
+    private int WalledFrom => Route.WalledFrom;
+    private IReadOnlyList<Junction> Junctions => Route.Junctions;
+    private IReadOnlyList<BusStop> Stops => Route.Stops;
+    private District DistrictAt(float s) => Route.DistrictAt(s);
+    private bool Opening(float s, int side, float margin = 0) => Route.Opening(s, side, margin);
+    private bool Reserved(float s, int side) => Route.Reserved(s, side);
+    private float RoadHalf(float s) => Route.RoadHalf(s);
     public StreetPath Path { get; }
     public List<Plot> Plots { get; } = [];
     public List<Placement> Modules { get; } = [];
@@ -96,38 +77,14 @@ public sealed class StreetLayout
     public List<Shop> Shops { get; } = [];
     public float SignalOffset { get; }
 
-    public static District DistrictAt(float s) => s < SeafrontTo ? District.Seafront : s < WalledFrom ? District.OldTown : District.Walled;
-
-    /// <summary>0 in the old town, 1 in the walled block, eased across the boundary (used for presets).</summary>
-    public static float WalledBlend(float s)
-    {
-        float t = Math.Clamp((s - (WalledFrom - 25)) / 40f, 0, 1);
-        return t * t * (3 - 2 * t);
-    }
-
-    public static float SeafrontBlend(float s)
-    {
-        float t = Math.Clamp((s - (SeafrontTo - 28)) / 50f, 0, 1);
-        return 1 - t * t * (3 - 2 * t);
-    }
-
     public static float FacadeX(District d) => d == District.Walled ? 3.5f : 4.75f;
 
-    /// <summary>True where the pavement on this side is interrupted (plus a margin), so street furniture keeps off.</summary>
-    public static bool Opening(float s, int side, float margin = 0)
-        => s < SeafrontTo + margin || Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < Junction.Half + margin);
-
-    /// <summary>Pavement taken by a stop, or by a crossing and its signals.</summary>
-    public static bool Reserved(float s, int side)
-        => side < 0 && Stops.Any(b => s > b.S - 4 && s < b.Pole + 1.5f) || Junctions.Any(j => j.Signals && s > j.StopLine - 2 && s < j.FarCrossing + 5);
-
-    public static float RoadHalf(float s)
-        => 2.25f - 0.25f * Math.Clamp((s - (WalledFrom - 15)) / 15f, 0, 1);
-
-    public StreetLayout(ulong seed)
+    public StreetLayout(ulong seed, Route? route = null)
     {
         Seed = seed;
-        Path = new StreetPath(seed, Length);
+        Route = route ?? Route.Default;
+        if (Route.Problems() is { Count: > 0 } wrong) throw new ArgumentException("route: " + string.Join("; ", wrong));
+        Path = new StreetPath(seed, Route);
         SignalOffset = Rand.For(seed, Layer.Junction, 0).Int(0, (int)Signals.Cycle - 1);
         foreach (int side in (int[])[-1, 1])
         {
@@ -142,7 +99,7 @@ public sealed class StreetLayout
         }
         PlanShops();
         foreach (var p in Plots) BuildFacade(p);
-        foreach (var j in Junctions) BuildJunction(j);
+        for (int i = 0; i < Junctions.Count; i++) BuildJunction(Junctions[i], i);
         BuildTerminus();
         BuildStops();
         BuildLamps();
@@ -433,7 +390,7 @@ public sealed class StreetLayout
     /// A side street uses the main street's own coordinates turned sideways: the path is straight and level here,
     /// so x runs along the side street and s across it.
     /// </summary>
-    private void BuildJunction(Junction j)
+    private void BuildJunction(Junction j, int index)
     {
         var f = Path.At(j.S);
         foreach (int side in (int[])[-1, 1])
@@ -451,7 +408,7 @@ public sealed class StreetLayout
             var close = f.At(SideStreetTo * side, 0, -Junction.Half) with { Y = f.Pos.Y - .3f };
             Row(close, f.Forward, -outward, 4, (int)j.S * 10 + side * 2 + 5, 6, 9);
             float cornerX = (FacadeX(District.OldTown) + .5f) * side;
-            Modules.Add(new("street_plate", f.At(cornerX + 1.2f * side, 2.35f, Junction.Half - .02f), -f.Forward, Vector3.One, 0, 0, j.Plate));
+            Modules.Add(new("street_plate", f.At(cornerX + 1.2f * side, 2.35f, Junction.Half - .02f), -f.Forward, Vector3.One, 0, 0, index));
             // Lamps light the side street and give it depth in the fog.
             for (int i = 0; i < 3; i++)
             {
@@ -656,10 +613,11 @@ public sealed class StreetLayout
 
     private void BuildSkyline()
     {
-        for (int i = 0; i < 90; i++)
+        int towers = 90 * Length / 800;
+        for (int i = 0; i < towers; i++)
         {
             var r = Rand.For(Seed, Layer.Skyline, i);
-            float s = SeafrontTo + 30 + i * (Length - SeafrontTo - 30) / 90f;
+            float s = SeafrontTo + 30 + i * (Length - SeafrontTo - 30) / (float)towers;
             int side = i % 2 == 0 ? -1 : 1;
             // Keep clear of the side streets, which reach 60 m out.
             bool near = Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < 34);

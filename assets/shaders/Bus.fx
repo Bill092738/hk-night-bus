@@ -11,7 +11,7 @@ float GlassWater;
 float GlassFlow;         // accumulated run-off, see Weather.GlassFlow
 float DropSize;
 float Speed;
-float LedRow;            // which line of the next-stop display is showing
+float LedRow, LedRows;   // which line of the next-stop display is showing, of how many
 texture LedTex; sampler2D LedS = sampler_state { Texture = <LedTex>; };
 texture WhoTex; sampler2D WhoS = sampler_state { Texture = <WhoTex>; };      // clothes and faces
 
@@ -209,7 +209,7 @@ POut BodyPS(VOut i)
         if (i.fx.z > 2.5) c += light * pow(saturate(1 - dot(m, w)), 4) * 0.10;
         c += TubeLight * i.fx.x;
     }
-    if (i.fx.z > 1.5 && i.fx.z < 2.5) c = toLinear(tex2D(LedS, float2(i.uv.x, (LedRow + i.uv.y) * 0.25)).rgb) * 1.6;
+    if (i.fx.z > 1.5 && i.fx.z < 2.5) c = toLinear(tex2D(LedS, float2(i.uv.x, (LedRow + i.uv.y) / LedRows)).rgb) * 1.6;
     else if (i.fx.z > 0.5 && i.fx.z < 1.5) c = toLinear(tex2D(TexS, i.uv).rgb) * 3;
     POut o;
     o.color = float4(max(c, 0), 1);

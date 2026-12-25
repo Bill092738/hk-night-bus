@@ -1,0 +1,72 @@
+# 示範故事：把每一種寫法都用一次。說明見 docs/stories.md。
+
+@scene night
+@bus hold
+@title 示範故事｜尾班車
+凌晨一點十分，海旁總站。
+雨落了整晚，玻璃上全是水。
+司機：尾班車。要上的快點上。
+@bus go
+@wait drive
+@look 36 -4 1.8
+鄰座男人：不好意思。請問這班車，還停不停光明戲院？
+你望了望車頭的顯示屏。上面沒有這個站名。
+* 那個站去年取消了 -> honest
+* 應該還停吧 -> vague
+
+== honest ==
+@add honest 1
+鄰座男人：……取消了啊。
+鄰座男人：也對。戲院都拆了，還留個站做甚麼。
+@goto ride
+
+== vague ==
+鄰座男人：那就好。我二十年沒坐過這條線了。
+@goto ride
+
+== ride ==
+@look -52 4 2
+@wait stop 望月街口
+@bus hold
+車門開了。沒有人上，也沒有人下。
+鄰座男人：以前這裡一落雨，成條街都是等散場的人。
+* 你是來等人的？
+* （沒有說話）
+鄰座男人：約了人。約在戲院門口。
+@bus go
+@weather storm
+@wait at 300
+@look 30 -4 1.6
+鄰座男人：招牌都換了，路倒是一樣彎。
+@look 0 2 2
+@wait stop 井欄尾
+司機：井欄尾，總站。全部人要落車了。
+@if honest >= 1 -> knew
+
+鄰座男人：……這裡不是戲院。
+鄰座男人：不要緊。原來是我記錯了路。
+@goto door
+
+== knew ==
+鄰座男人：多謝你剛才講真話。
+鄰座男人：不然我會一直坐在這裡，等它報站。
+
+== door ==
+@fade out 1.2
+@camera street 491.6 -1.0 1.6
+@look -158 -2 0
+@wait 0.4
+@fade in 1.6
+@wait 1.5
+站牌旁邊，有個人撐著傘。
+撐傘的人：你遲了二十年。
+@wait 1
+@fade out 2
+@weather clear
+@scene after
+@title 兩小時後
+雨停了。
+你一直沒有問，她怎麼知道要在這一站等。
+@wait 3
+@fade out 2
+@end

@@ -103,10 +103,10 @@ public sealed class RainRenderer : IDisposable
         for (int k = 0; k < Lanes; k++)
         {
             float along = k * LaneStep - LaneBack, s = eyeS + along;
-            for (int it = 0; it < 3; it++) s += along - Vector3.Dot(path.At(Math.Clamp(s, 0, StreetLayout.Length)).Pos - f.Pos, fwd) - Math.Min(0, s) - Math.Max(0, s - StreetLayout.Length);
-            var g = path.At(Math.Clamp(s, 0, StreetLayout.Length));
-            float wall = StreetLayout.FacadeX(StreetLayout.DistrictAt(s)) / Math.Max(.5f, Vector3.Dot(g.Forward, fwd));
-            _lane[k] = new(Vector3.Dot(g.Pos - from, f.Right), StreetLayout.Opening(s, -1) ? 200 : wall, StreetLayout.Opening(s, 1) ? 200 : wall, g.Pos.Y);
+            for (int it = 0; it < 3; it++) s += along - Vector3.Dot(path.At(Math.Clamp(s, 0, street.Route.Length)).Pos - f.Pos, fwd) - Math.Min(0, s) - Math.Max(0, s - street.Route.Length);
+            var g = path.At(Math.Clamp(s, 0, street.Route.Length));
+            float wall = StreetLayout.FacadeX(street.Route.DistrictAt(s)) / Math.Max(.5f, Vector3.Dot(g.Forward, fwd));
+            _lane[k] = new(Vector3.Dot(g.Pos - from, f.Right), street.Route.Opening(s, -1) ? 200 : wall, street.Route.Opening(s, 1) ? 200 : wall, g.Pos.Y);
         }
         Effect.Parameters["Lane"].SetValue(_lane);
         Set("LaneBase", from); Set("LaneFwd", fwd); Set("LaneRight", f.Right); Set("LaneStep", LaneStep);
@@ -160,9 +160,9 @@ public sealed class RainRenderer : IDisposable
             float age = (float)(t - turn);
             var r = Rand.For((ulong)i, Layer.Weather, (int)turn);
             float s = eyeS + r.Range(-24, 26);
-            if (s < 0 || s > StreetLayout.Length) continue;
-            float road = StreetLayout.RoadHalf(s), wall = StreetLayout.Opening(s, 1) || StreetLayout.Opening(s, -1) ? 8 : StreetLayout.FacadeX(StreetLayout.DistrictAt(s)) - .9f;
-            float x = r.Range(-wall, wall), y = Math.Abs(x) > road && !StreetLayout.Opening(s, Math.Sign(x)) ? StreetLayout.KerbHeight : 0;
+            if (s < 0 || s > _dripsFor!.Route.Length) continue;
+            float road = _dripsFor!.Route.RoadHalf(s), wall = _dripsFor!.Route.Opening(s, 1) || _dripsFor!.Route.Opening(s, -1) ? 8 : StreetLayout.FacadeX(_dripsFor!.Route.DistrictAt(s)) - .9f;
+            float x = r.Range(-wall, wall), y = Math.Abs(x) > road && !_dripsFor!.Route.Opening(s, Math.Sign(x)) ? StreetLayout.KerbHeight : 0;
             Puff(ref n, path.At(s).At(x, y + .005f), .014f + .034f * age, .30f * (1 - age));
         }
         return n;

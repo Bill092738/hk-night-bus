@@ -23,8 +23,8 @@ through an old shopping street with a crossroads and ends in a dense walled
 block. The city, the bus company, the route and all shop names are fictional.
 
 > **Status: look demo.** One generated street of about 800 m with four stops,
-> a ride of about three minutes. There is no sound, no story and no getting
-> off the bus yet. See [Limitations](#limitations).
+> a ride of about three minutes, and one short sample story. There is no sound
+> and no getting off the bus yet. See [Limitations](#limitations).
 
 ## Contents
 
@@ -50,10 +50,11 @@ Checked ones work today.
 - [x] **People.** Twelve passers-by and a cook, who wait, sit, work and walk over the crossing.
 - [x] **Light.** Path traced light inside the bus, shadows that sweep through it as lamps and neon pass, and the cabin mirrored in its own windows.
 - [x] **A dark night.** The picture is dim and warm on purpose. A brightness page on the first start fits it to your screen.
+- [x] **Stories.** A story is a folder with two text files: its own route, scenes, weather, dialogue, choices and camera. No code needed. See [docs/stories.md](docs/stories.md).
 - [x] **Tuning panel.** Every look parameter is a slider, saved per district.
 - [ ] **Sound.** Rain, engine, stop bell, crossing signals.
 - [ ] **Getting off.** Leave the bus at a stop and walk into the shops.
-- [ ] **More city.** Turning at junctions, other districts, a story.
+- [ ] **More city.** Turning at junctions, other districts.
 
 ## Quick start
 
@@ -78,10 +79,20 @@ On a weak graphics card, add `-- --scale 0.75`.
 | Space | Stop or start the bus |
 | R | Weather: automatic, clear, light, moderate, heavy, storm |
 | N | New street |
+| M | Menu: free ride and stories |
 | B | Brightness |
 | Tab | Tuning panel |
 | F11 / F12 | Fullscreen / save a picture to `out/` |
 | H / Esc | Hide text / quit |
+
+In a story:
+
+| Key | |
+| --- | --- |
+| Space, Enter, click | Go on |
+| ↑ ↓, wheel, 1–4 | Choose |
+| A / L | Go on by itself / what has been said |
+| Esc | Menu |
 
 ## Command line
 
@@ -93,10 +104,11 @@ $G --seed 1234 --km 0.60 --seat U01A --screenshot out/a.png --exit
 $G --km 0.15 --weather storm --screenshot out/b.png --exit
 $G --eye 207,-3.4,1.6 --yaw 80 --screenshot out/c.png --exit   # stand anywhere in the street
 $G --record out/clip.mp4 --seconds 30                          # needs ffmpeg
+$G --story last-bus --record out/story.mp4 --seconds 150       # plays by itself
 $G --bench 300
 ```
 
-`$G --help` lists everything. `dotnet run --project src/NightBus.Tools -c Release -- shops 1234` tells where the shops of a street are.
+`$G --help` lists everything. `dotnet run --project src/NightBus.Tools -c Release -- shops 1234` tells where the shops of a street are; `-- story stories/last-bus` checks a story.
 
 ## Architecture
 
@@ -146,12 +158,13 @@ dotnet test -c Release
 ```text
 .
 ├── src/
-│   ├── NightBus.Core/     # Street generator, layout checks, ride, signals, weather, seats
-│   ├── NightBus.Game/     # Renderer, input, tuning panel
+│   ├── NightBus.Core/     # Street generator, layout checks, ride, signals, weather, stories
+│   ├── NightBus.Game/     # Renderer, input, dialogue, tuning panel
 │   └── NightBus.Tools/    # Shader compiler front end, seed checks
 ├── tests/                 # xunit tests
 ├── blender/               # Python scripts that build the models
 ├── scripts/               # Textures, asset build, packaging
+├── stories/               # One folder per story
 ├── assets/                # Generated and downloaded assets, look presets
 ├── licenses/              # Licence texts shipped with the packages
 └── docs/                  # Design, architecture, real-world references
@@ -160,7 +173,8 @@ dotnet test -c Release
 ## Limitations
 
 - **Windows is untested.** The package builds, but nobody has run it yet.
-- **A new street takes a few seconds to load**, most of it spent on light and shadow.
+- **A new street takes 4 to 7 seconds to load**, most of it spent on light and shadow.
+- **Stories cannot be saved** half way, and passengers in the bus do not act.
 - **No sound.**
 - **You cannot leave the bus.** The shops can only be looked into from outside, or with `--eye`.
 - **Passengers never get on or off.**
@@ -171,6 +185,7 @@ dotnet test -c Release
 | Document | Contents |
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | Diagrams of the modules, a rendered frame and the ride |
+| [docs/stories.md](docs/stories.md) | How to write a story and lay out a route |
 | [docs/design.xml](docs/design.xml) | The design document (Chinese) |
 | [docs/references.md](docs/references.md) | Real-world dimensions behind the junctions, stops and terminus |
 | [THIRD_PARTY.md](THIRD_PARTY.md) | Every asset and library, its source and its licence |

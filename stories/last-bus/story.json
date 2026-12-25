@@ -1,0 +1,30 @@
+{
+  "title": "尾班車",
+  "about": "示範故事，約三分鐘。一個人在找一個已經取消的車站。",
+  "author": "HK Night Bus",
+  "scenes": {
+    "night": {
+      "seed": 61,
+      "seat": "L09A",
+      "weather": "moderate",
+      "route": {
+        "number": "N61",
+        "destination": "井欄尾",
+        "length": 600,
+        "walledFrom": 333,
+        "junctions": [
+          { "at": 264, "left": true, "right": true, "signals": true, "name": "望月街", "english": "Mong Yuet Street" }
+        ],
+        "stops": [
+          { "at": 46, "name": "海旁總站", "english": "Hoi Pong Terminus", "shelter": true },
+          { "at": 186, "name": "望月街口", "english": "Mong Yuet Street", "shelter": true },
+          { "at": 480, "name": "井欄尾", "english": "Tseng Lan Mei", "shelter": false }
+        ]
+      },
+      "people": [
+        { "who": "fa05", "at": 488.6, "x": -2.75, "turn": 35, "umbrella": true }
+      ]
+    },
+    "after": { "seed": 28, "at": 285, "seat": "U01A", "weather": "clear" }
+  }
+}

@@ -1,0 +1,227 @@
+namespace NightBus.Core;
+
+/// <summary>Everything a script can do to the world. The game implements it with a renderer, the checker without one.</summary>
+public interface IStage
+{
+    /// <summary>True until the scene asked for last can be seen. The script waits.</summary>
+    bool Loading { get; }
+    Ride Ride { get; }
+    Scene Scene { get; }
+    void Load(Scene scene);
+    void SetWeather(WeatherMode mode);
+    void SetRain(float strength);
+    void Sit(string seat);
+    /// <summary>Turns the player's head, in degrees; afterwards they may look where they like.</summary>
+    void Look(float right, float up, float seconds);
+    /// <summary>kind is seat, outside or street; street takes metres along, right of the middle, and up.</summary>
+    void Camera(string kind, float[] at);
+    /// <summary>Null goes back to blending by district.</summary>
+    void Hold(string? preset);
+    void Fade(bool visible, float seconds);
+}
+
+/// <summary>Runs a script against a stage. What to draw is in Line, Shown, Choice and Title; the player's keys come in through Next, Move and Pick.</summary>
+public sealed class StoryPlayer(Story story, IStage stage)
+{
+    public const float TitleSeconds = 4.5f, DefaultFade = 1.5f;
+    private const float LettersPerSecond = 22;
+
+    public Story Story => story;
+    public Say? Line { get; private set; }
+    /// <summary>How many characters of the line have been typed.</summary>
+    public int Shown { get; private set; }
+    public bool Typing => Line != null && Shown < Line.Text.Length;
+    /// <summary>Set once the question in front of it has been typed out.</summary>
+    public Choose? Choice { get; private set; }
+    public int Selected { get; private set; }
+    public string? Title { get; private set; }
+    public float TitleAge { get; private set; }
+    /// <summary>Goes on by itself after a time to read; still stops at choices.</summary>
+    public bool Auto { get; set; }
+    public bool Finished { get; private set; }
+    public List<(string? Speaker, string Text)> Log { get; } = [];
+    public IReadOnlyDictionary<string, int> Counters => _counters;
+    public int At => _next < story.Script.Steps.Count ? story.Script.Steps[_next].Line : story.Script.Steps[^1].Line;
+    public IReadOnlySet<int> Seen => _seen;
+
+    private readonly Dictionary<string, int> _counters = [];
+    private readonly HashSet<int> _seen = [];
+    private int _next;
+    private float _typed, _idle, _wait;
+    private Func<bool>? _until;
+
+    public void Update(float dt)
+    {
+        if (Finished || stage.Loading) return;
+        if (Title != null && (TitleAge += dt) >= TitleSeconds) Title = null;
+        if (Title != null) return;
+        if (Line != null)
+        {
+            if (Typing)
+            {
+                _typed += dt * LettersPerSecond;
+                // Breathe at the commas and full stops.
+                while (Typing && _typed >= 1) _typed -= Line.Text[Shown++] switch { '。' or '！' or '？' or '…' or '—' => 5, '，' or '、' or '；' or '：' => 3, _ => 1 };
+                if (!Typing) Typed();
+                return;
+            }
+            _idle += dt;
+            if (Auto && Choice == null && _idle > 1.4f + Line.Text.Length * .07f) Next();
+            return;
+        }
+        if (Choice != null) return;
+        if (_wait > 0) { _wait -= dt; return; }
+        if (_until != null) { if (!_until()) return; _until = null; }
+        Run();
+    }
+
+    /// <summary>Space, Enter or a click: finish typing, then go on, or take the selected choice.</summary>
+    public void Next()
+    {
+        if (Title != null) { if (TitleAge > .6f) Title = null; return; }
+        if (Typing) { Shown = Line!.Text.Length; Typed(); return; }
+        if (Choice != null) { Pick(Selected); return; }
+        if (Line == null) return;
+        Line = null;
+        if (!Finished) Run();
+    }
+
+    public void Move(int by) { if (Choice != null) Selected = ((Selected + by) % Choice.Options.Count + Choice.Options.Count) % Choice.Options.Count; }
+
+    public void Pick(int option)
+    {
+        if (Choice == null || option < 0 || option >= Choice.Options.Count) return;
+        var (text, label) = Choice.Options[option];
+        Log.Add((null, "▶ " + text));
+        (Choice, Line) = (null, null);
+        if (label != null) _next = story.Script.Labels[label];
+        Run();
+    }
+
+    private void Typed()
+    {
+        (_idle, _typed) = (0, 0);
+        if (_next < story.Script.Steps.Count && story.Script.Steps[_next] is Choose c) Offer(c);
+    }
+
+    private void Offer(Choose c) { _seen.Add(_next++); (Choice, Selected) = (c, 0); }
+
+    /// <summary>Carry on until something takes time.</summary>
+    private void Run()
+    {
+        for (int spent = 0; ; spent++)
+        {
+            if (spent > 10000) throw new StoryException($"{story.Id}/script.txt: line {At}: goes round and round without anything happening");
+            if (_next >= story.Script.Steps.Count) { Finished = true; return; }
+            var step = story.Script.Steps[_next];
+            if (step is Choose c) { Offer(c); return; }
+            _seen.Add(_next++);
+            switch (step)
+            {
+                case Say s: (Line, Shown, _typed) = (s, 0, 0); Log.Add((s.Speaker, s.Text)); return;
+                case Goto g: _next = story.Script.Labels[g.Label]; break;
+                case Assign a: _counters[a.Name] = a.Value + (a.Add ? _counters.GetValueOrDefault(a.Name) : 0); break;
+                case If f:
+                    int v = _counters.GetValueOrDefault(f.Name);
+                    if (f.Op switch { "==" => v == f.Value, "!=" => v != f.Value, ">" => v > f.Value, "<" => v < f.Value, ">=" => v >= f.Value, _ => v <= f.Value }) _next = story.Script.Labels[f.Label];
+                    break;
+                case Direct d: if (Do(d)) return; break;
+            }
+        }
+    }
+
+    /// <summary>True when the script must wait.</summary>
+    private bool Do(Direct d)
+    {
+        string first = d.Args.Length > 0 ? d.Args[0] : "";
+        switch (d.Name)
+        {
+            case "end": Finished = true; return true;
+            case "scene": stage.Load(story.Scenes[first]); return true;
+            case "title": (Title, TitleAge) = (first, 0); return true;
+            case "weather": stage.SetWeather(Enum.Parse<WeatherMode>(first, true)); break;
+            case "rain": stage.SetRain(d.Number(0)); break;
+            case "seat": stage.Sit(first); break;
+            case "look": stage.Look(d.Number(0), d.Number(1), d.Number(2, 1.2f)); break;
+            case "camera": stage.Camera(first, first == "street" ? [d.Number(1), d.Number(2), d.Number(3)] : []); break;
+            case "preset": stage.Hold(first == "auto" ? null : first); break;
+            case "bus":
+                stage.Ride.Paused = first == "hold";
+                if (first == "go") stage.Ride.Leave();
+                break;
+            case "fade":
+                _wait = d.Number(1, DefaultFade);
+                stage.Fade(first == "in", _wait);
+                return true;
+            case "wait" when first == "drive": _until = () => stage.Ride.Phase is RidePhase.Driving or RidePhase.AtSignal; return true;
+            case "wait" when first == "at": { float at = d.Number(1); _until = () => stage.Ride.S >= at; return true; }
+            case "wait" when first == "stop":
+                int stop = Script.StopIndex(stage.Scene.Route, d.Args[1]);
+                if (stop < 0) throw new StoryException($"{story.Id}/script.txt: line {d.Line}: no stop {d.Args[1]} on this scene's route");
+                _until = () => stage.Ride.NextStop > stop || stage.Ride.NextStop == stop && stage.Ride.Phase == RidePhase.DoorsOpen;
+                return true;
+            case "wait": _wait = d.Number(0); return true;
+        }
+        return false;
+    }
+}
+
+/// <summary>Plays a story through many times without a window, taking different choices, to find what cannot be built, never ends or is never reached.</summary>
+public static class StoryCheck
+{
+    private sealed class DryStage : IStage
+    {
+        private readonly Dictionary<Scene, float> _signals = [];
+        public bool Loading => false;
+        public Ride Ride { get; private set; } = new(Route.Default);
+        public Scene Scene { get; private set; } = new();
+        public void Load(Scene s)
+        {
+            if (!_signals.TryGetValue(s, out float offset)) _signals[s] = offset = s.Build().SignalOffset;
+            (Scene, Ride) = (s, new(s.Route, offset) { WaitAtEnd = true });
+            if (s.At is { } at) Ride.Start(at);
+        }
+        public void SetWeather(WeatherMode mode) { }
+        public void SetRain(float strength) { }
+        public void Sit(string seat) { }
+        public void Look(float right, float up, float seconds) { }
+        public void Camera(string kind, float[] at) { }
+        public void Hold(string? preset) { }
+        public void Fade(bool visible, float seconds) { }
+    }
+
+    /// <param name="Seconds">Shortest and longest play, reading at the automatic pace.</param>
+    public sealed record Result(List<string> Problems, List<string> Notes, (float Min, float Max) Seconds);
+
+    public static Result Run(Story story, int plays = 40)
+    {
+        const float Step = .1f, Longest = 3600;
+        var (problems, notes) = (new List<string>(), new List<string>());
+        foreach (var (name, scene) in story.Scenes) problems.AddRange(LayoutCheck.Run(scene.Build()).Select(e => $"scene {name}: {e}"));
+        var stage = new DryStage();
+        var seen = new HashSet<int>();
+        float min = float.MaxValue, max = 0;
+        for (int i = 0; i < plays; i++)
+        {
+            var r = new Rand((ulong)i);
+            var p = new StoryPlayer(story, stage) { Auto = true };
+            float t = 0;
+            try
+            {
+                for (; !p.Finished && t < Longest; t += Step)
+                {
+                    p.Update(Step);
+                    stage.Ride.Update(Step);
+                    if (p.Choice != null) p.Pick(r.Int(0, p.Choice.Options.Count - 1));
+                }
+            }
+            catch (StoryException e) { problems.Add(e.Message); break; }
+            seen.UnionWith(p.Seen);
+            if (!p.Finished) { problems.Add($"script.txt: line {p.At}: still waiting after an hour{(stage.Ride.Paused ? "; the bus is on @bus hold" : "")}"); break; }
+            (min, max) = (Math.Min(min, t), Math.Max(max, t));
+        }
+        var missed = story.Script.Steps.Where((s, i) => !seen.Contains(i)).Select(s => s.Line).ToList();
+        if (missed.Count > 0 && problems.Count == 0) notes.Add($"script.txt: never reached in {plays} plays: line {string.Join(", ", missed)}");
+        return new(problems, notes, (min, max));
+    }
+}

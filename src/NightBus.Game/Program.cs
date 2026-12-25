@@ -15,7 +15,7 @@ try
     game.Run();
     return game.Failed ? 1 : 0;
 }
-catch (ArgumentException e)   // a seat or preset name that does not exist
+catch (Exception e) when (e is ArgumentException or NightBus.Core.StoryException)   // a seat, preset or story that does not exist
 {
     Console.Error.WriteLine(e.Message);
     return 2;

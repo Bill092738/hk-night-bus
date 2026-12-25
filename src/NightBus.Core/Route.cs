@@ -1,0 +1,117 @@
+using System.Text.Json.Serialization;
+
+namespace NightBus.Core;
+
+/// <summary>A gap in the street wall. Half is the opening, RoadHalf the side carriageway; the rest is pavement.</summary>
+public readonly record struct Junction([property: JsonPropertyName("at")] float S, bool Left, bool Right, bool Signals, string Name, string English)
+{
+    public const float Half = 6, RoadHalf = 3.5f;
+    /// <summary>Crossings sit just outside the opening; the stop line is a metre short of the first row of studs.</summary>
+    public const float CrossingWidth = 2.8f;
+    [JsonIgnore] public float NearCrossing => S - Half - 0.4f - CrossingWidth;
+    [JsonIgnore] public float FarCrossing => S + Half + 0.4f;
+    [JsonIgnore] public float StopLine => NearCrossing - 1.1f;
+    public bool Opens(int side) => side < 0 ? Left : Right;
+}
+
+/// <summary>S is where the middle of the bus halts; the queue starts at its front door.</summary>
+public readonly record struct BusStop(string Name, string English, [property: JsonPropertyName("at")] float S, bool Shelter)
+{
+    public const float FrontDoor = 4.95f;
+    [JsonIgnore] public float Pole => S + FrontDoor + 1.3f;
+    /// <summary>Kept for getting off the bus later: metres each way along the street.</summary>
+    public const float WalkRange = 80;
+}
+
+/// <summary>
+/// Where the bus goes: how long each district is, and where the stops and side streets are. The seed fills in the rest.
+/// Every route starts at the harbour terminus. Problems() says what the generator cannot build.
+/// </summary>
+public sealed record Route
+{
+    public const int SeafrontTo = 108;
+    public const float TerminusStop = 46;
+    public const int MaxLength = 1600, MaxStops = 8;
+
+    public string Number { get; init; } = "N28";
+    public string Destination { get; init; } = "渡輪碼頭";
+    /// <summary>Metres of street. It must run on past the last stop, or the city would end in view.</summary>
+    public int Length { get; init; } = 800;
+    /// <summary>Old shopping street before this, walled block after it.</summary>
+    public int WalledFrom { get; init; } = 420;
+    public IReadOnlyList<Junction> Junctions { get; init; } =
+        [new(216, true, true, true, "平瀾街", "PING LAN STREET"), new(378, false, true, false, "燈塔里", "TANG TAP LANE")];
+    public IReadOnlyList<BusStop> Stops { get; init; } =
+    [
+        new("海旁總站", "Hoi Pong Terminus", TerminusStop, true), new("平瀾街口", "Ping Lan Street", 262, true),
+        new("石井里", "Shek Tseng Lane", 520, false), new("舊墟尾", "Kau Hui Mei", 700, false),
+    ];
+
+    public static readonly Route Default = new();
+
+    public District DistrictAt(float s) => s < SeafrontTo ? District.Seafront : s < WalledFrom ? District.OldTown : District.Walled;
+
+    /// <summary>0 in the old town, 1 in the walled block, eased across the boundary (used for presets).</summary>
+    public float WalledBlend(float s)
+    {
+        float t = Math.Clamp((s - (WalledFrom - 25)) / 40f, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    public static float SeafrontBlend(float s)
+    {
+        float t = Math.Clamp((s - (SeafrontTo - 28)) / 50f, 0, 1);
+        return 1 - t * t * (3 - 2 * t);
+    }
+
+    /// <summary>True where the pavement on this side is interrupted (plus a margin), so street furniture keeps off.</summary>
+    public bool Opening(float s, int side, float margin = 0)
+        => s < SeafrontTo + margin || Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < Junction.Half + margin);
+
+    /// <summary>Pavement taken by a stop, or by a crossing and its signals.</summary>
+    public bool Reserved(float s, int side)
+        => side < 0 && Stops.Any(b => s > b.S - 4 && s < b.Pole + 1.5f) || Junctions.Any(j => j.Signals && s > j.StopLine - 2 && s < j.FarCrossing + 5);
+
+    public float RoadHalf(float s)
+        => 2.25f - 0.25f * Math.Clamp((s - (WalledFrom - 15)) / 15f, 0, 1);
+
+    /// <summary>In plain words, for whoever wrote the route. Empty means the generator can build it.</summary>
+    public List<string> Problems()
+    {
+        var e = new List<string>();
+        if (Stops.Count is < 2 or > MaxStops) { e.Add($"a route needs 2 to {MaxStops} stops, not {Stops.Count}"); return e; }
+        if (Length > MaxLength) e.Add($"length {Length} is over {MaxLength} m");
+        // The walls are made of 3 m shopfronts between the openings.
+        void Bays(string what, float at)
+        {
+            if (at != MathF.Round(at / 3) * 3) e.Add($"{what} at {at} must be a multiple of 3, e.g. {MathF.Round(at / 3) * 3}");
+        }
+        Bays("walledFrom", WalledFrom);
+        if (WalledFrom < SeafrontTo + 60) e.Add($"walledFrom {WalledFrom} leaves no old town; use {SeafrontTo + 60} or more");
+        if (Length < WalledFrom + 60) e.Add($"length {Length} leaves no walled block; use {WalledFrom + 60} or more");
+        if (Stops[0].S != TerminusStop || !Stops[0].Shelter) e.Add($"the first stop is the terminus: at {TerminusStop}, with shelter true");
+        if (Length < Stops[^1].S + 100) e.Add($"length {Length} must run 100 m past the last stop, to {Stops[^1].S + 100:F0}");
+        for (int i = 0; i < Stops.Count; i++)
+        {
+            var b = Stops[i];
+            if (string.IsNullOrWhiteSpace(b.Name) || string.IsNullOrWhiteSpace(b.English)) e.Add($"stop {i} needs a name and an english name");
+            if (i == 0) continue;
+            if (b.S < Stops[i - 1].S + 60) e.Add($"{b.Name}: stops must be in order and 60 m apart");
+            if (b.S < SeafrontTo + 30) e.Add($"{b.Name}: too close to the terminus; use {SeafrontTo + 30} or more");
+            if (Math.Abs(b.S - WalledFrom) < 25) e.Add($"{b.Name}: within 25 m of walledFrom, where the road narrows");
+            if (b.Shelter && b.S > WalledFrom) e.Add($"{b.Name}: the pavement of the walled block is too narrow for a shelter");
+            if (Junctions.Any(j => b.S + 8 > j.StopLine && b.S - 8 < j.FarCrossing + 6)) e.Add($"{b.Name}: too close to a side street");
+        }
+        for (int i = 0; i < Junctions.Count; i++)
+        {
+            var j = Junctions[i];
+            Bays(j.Name, j.S);
+            if (string.IsNullOrWhiteSpace(j.Name) || string.IsNullOrWhiteSpace(j.English)) e.Add($"junction {i} needs a name and an english name");
+            if (!j.Left && !j.Right) e.Add($"{j.Name}: a side street opens to the left, the right or both");
+            if (j.Signals && !(j.Left && j.Right)) e.Add($"{j.Name}: traffic lights need a street on both sides");
+            if (j.S < SeafrontTo + 36 || j.S > WalledFrom - 36) e.Add($"{j.Name}: side streets lie in the old town, from {SeafrontTo + 36} to {WalledFrom - 36}");
+            if (i > 0 && j.S < Junctions[i - 1].S + 72) e.Add($"{j.Name}: side streets must be in order and 72 m apart");
+        }
+        return e;
+    }
+}

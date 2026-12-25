@@ -141,7 +141,7 @@ public sealed class Renderer : IDisposable
         _mirrors = [.. Enumerable.Range(0, 3).Select(_ => Hdr(rw / 2, rh / 2, DepthFormat.Depth24))];
         _down = [.. Enumerable.Range(1, BloomLevels).Select(i => Hdr(w >> i, h >> i))];
         _up = [.. Enumerable.Range(1, BloomLevels - 1).Select(i => Hdr(w >> i, h >> i))];
-        Output = new(_gd, w, h, false, SurfaceFormat.Color, DepthFormat.None);
+        Output = new(_gd, w, h, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);     // the words are laid over it later
     }
 
     private IEnumerable<RenderTarget2D?> Targets() => [_scene, _depth, _fogged, _cabin, .. _mirrors, .. _down, .. _up, Output];
@@ -202,7 +202,7 @@ public sealed class Renderer : IDisposable
         Set(_bus, "GlassAmount", weather.Glass * p.RainAmount); Set(_bus, "GlassWater", p.GlassWater); Set(_bus, "GlassFlow", weather.GlassFlow);
         Set(_road, "StreakLength", p.StreakLength); Set(_road, "SkyGlow", V(p.FogColor) + haze * .5f);
         Set(_road, "NormalTex", _a.Textures["asphalt_n"]);
-        Set(_bus, "LedRow", state.LedRow); Set(_bus, "LedTex", _a.Textures["led"]);
+        Set(_bus, "LedRow", state.LedRow); Set(_bus, "LedRows", street.Route.Stops.Count); Set(_bus, "LedTex", _a.Textures["led"]);
         foreach (var b in street.Batches.Where(b => Shows(b.Centre, b.Radius)).OrderBy(b => b.Technique is "Pane" ? 2 : b.Technique is "Paint" ? 1 : 0))
         {
             bool paint = b.Technique == "Paint";
