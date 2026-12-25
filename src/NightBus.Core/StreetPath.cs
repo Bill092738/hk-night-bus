@@ -15,6 +15,7 @@ public sealed class StreetPath
     public const float MaxGrade = 0.06f;     // bus routes must stay under 10 %
 
     private readonly Frame[] _f;
+    private readonly List<(int From, int To, int Way)> _bends = [];
     public int Length => _f.Length - 1;
 
     public StreetPath(ulong seed, Route route)
@@ -26,7 +27,8 @@ public sealed class StreetPath
         int KnotGrade(int k) => k <= 1 ? 5 : Rand.For(seed, Layer.Path, k, 1).Int(20, 55);   // per mille
 
         var pos = Vector3.Zero;
-        double heading = 0;
+        double heading = 0, straight = 0;
+        bool turns = route.Junctions.Any(j => j.Turn != Turn.None);
         for (int s = 0; s <= length; s++)
         {
             int k = s / Knot;
@@ -34,14 +36,18 @@ public sealed class StreetPath
             t = t * t * (3 - 2 * t);
             double curve = (KnotCurve(k) * (1 - t) + KnotCurve(k + 1) * t) / 1000.0 / MinRadius;
             double grade = (KnotGrade(k) * (1 - t) + KnotGrade(k + 1) * t) / 1000.0;
+            // Between turns a street winds about its own direction; drifting off for good would take it into its neighbours.
+            if (turns) curve -= (heading - straight) * .015;
             // Straight and nearly level through junctions, gentle at stops, dead flat on the reclaimed seafront.
             double calm = Smooth((s - Route.SeafrontTo - 4) / 30.0);
             curve *= calm; grade *= calm;
             foreach (var j in route.Junctions)
             {
-                double m = Smooth((Math.Abs(s - j.S) - 9) / 14.0);
-                curve *= m; grade *= .2 + .8 * m;
+                double m = Smooth((Math.Abs(s - j.S) - j.Extent - 3) / 14.0);
+                curve *= m; grade *= j.Turn == Turn.None ? .2 + .8 * m : m;
             }
+            double bend = 0;
+            foreach (var j in route.Junctions.Where(j => j.Turn != Turn.None && s >= j.S - Junction.ArcHalf && s < j.S + Junction.ArcHalf)) bend = j.Way * Math.PI / 2 / (2 * Junction.ArcHalf);
             foreach (var b in route.Stops)
             {
                 double m = Smooth((Math.Abs(s - b.S) - 10) / 15.0);
@@ -49,9 +55,36 @@ public sealed class StreetPath
             }
             var fwd = new Vector3((float)Math.Sin(heading), 0, (float)-Math.Cos(heading));
             _f[s] = new Frame(pos, fwd, new Vector3(-fwd.Z, 0, fwd.X), (float)grade);
-            pos += fwd + Vector3.UnitY * (float)grade;
-            heading += curve;
+            // Round a corner each metre runs along the middle of its own arc, so that both arms come out equally long.
+            var step = bend == 0 ? fwd : new Vector3((float)Math.Sin(heading + bend / 2), 0, (float)-Math.Cos(heading + bend / 2));
+            pos += step + Vector3.UnitY * (float)grade;
+            heading += curve + bend;
+            straight += bend;
         }
+        foreach (var j in route.Junctions.Where(j => j.Turn != Turn.None)) _bends.Add(((int)j.S - Junction.ArcHalf, (int)j.S + Junction.ArcHalf, j.Way));
+    }
+
+    /// <summary>
+    /// The street as the wall on one side sees it. That is At, except on the outside of a turn, where the walls do not
+    /// follow the bus round but run straight on to the corner.
+    /// </summary>
+    public Frame Beside(float s, int side)
+    {
+        foreach (var (from, to, way) in _bends)
+        {
+            if (side != -way || s <= from || s >= to) continue;
+            const float Reach = Junction.WallPast + .5f;
+            if (s <= from + Reach) return _f[from] with { Pos = _f[from].Pos + _f[from].Forward * (s - from) };
+            if (s >= to - Reach) return _f[to] with { Pos = _f[to].Pos - _f[to].Forward * (to - s) };
+        }
+        return At(s);
+    }
+
+    /// <summary>Where the middles of the two streets of a turn meet, facing the way the bus comes in.</summary>
+    public Frame Crossing(Junction j)
+    {
+        var f = _f[(int)j.S - Junction.ArcHalf];
+        return f with { Pos = f.Pos + f.Forward * Junction.ArcRadius };
     }
 
     private static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }

@@ -1,0 +1,18 @@
+{
+  "id": "works_barrier",
+  "size": [
+    1.5,
+    1.21,
+    0.44
+  ],
+  "triangles": 192,
+  "type": "prop",
+  "tags": [
+    "works"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

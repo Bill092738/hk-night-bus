@@ -1,0 +1,18 @@
+{
+  "id": "works_heap",
+  "size": [
+    2.34,
+    0.42,
+    0.86
+  ],
+  "triangles": 194,
+  "type": "prop",
+  "tags": [
+    "works"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

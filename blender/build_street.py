@@ -105,7 +105,24 @@ def taxi():
     return m
 
 
-ALL = {"shelter": (shelter, ["stop"]), "queue_rail": (queue_rail, ["stop"]), "kerb_rail": (kerb_rail, ["junction"]), "quay_rail": (quay_rail, ["seafront"]),
+def works_barrier():
+    """Plastic barrier of a street works, 1.5 m, with a flashing lamp on one end."""
+    m = Mesh()
+    for y0, y1, mat in ((.04, .30, "taxi_red"), (.30, .52, "paint_white"), (.52, .78, "taxi_red"), (.78, .96, "paint_white")): m.box(-.75, .75, y0, y1, -.05, .05, mat, "ud")
+    m.box(-.75, .75, .96, .97, -.05, .05, "paint_white", "d")
+    for x in (-.55, .55): m.box(x - .07, x + .07, 0, .06, -.22, .22, "metal_dark", "d")
+    m.box(.52, .68, .97, 1.05, -.05, .05, "metal_dark", "d"); m.ball((.60, 1.13, 0), .075, .085, .05, "em_warm", 10, 6)
+    return m
+
+
+def works_heap():
+    """What the works leave by the kerb: sand, a few bags, a pipe."""
+    m = Mesh(); m.ball((0, 0, 0), .75, .42, .42, "rust", 12, 6, top=1.0, bottom=.5); m.tube((-1.1, .12, .30), (1.1, .12, .34), .10, "concrete", 10)
+    for x, z in ((.85, -.1), (1.0, .05), (.92, -.02)): m.box(x - .24, x + .24, 0 if z != -.02 else .16, .16 if z != -.02 else .30, z - .14, z + .14, "cloth_b", "d")
+    return m
+
+
+ALL = {"works_barrier": (works_barrier, ["works"]), "works_heap": (works_heap, ["works"]), "shelter": (shelter, ["stop"]), "queue_rail": (queue_rail, ["stop"]), "kerb_rail": (kerb_rail, ["junction"]), "quay_rail": (quay_rail, ["seafront"]),
        "stop_pole": (stop_pole, ["stop"]), "signal_main": (lambda: signal("main"), ["junction"]), "signal_side": (lambda: signal("side"), ["junction"]),
        "signal_ped": (signal_ped, ["junction"]), "street_plate": (plate, ["junction"]), "taxi": (taxi, ["vehicle"])}
 for name, (fn, tags) in ALL.items():

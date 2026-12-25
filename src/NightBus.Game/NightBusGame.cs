@@ -106,7 +106,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_atTitle && _page != Page.Title) _trail.Push((Page.Title, 0));
         _sound = new(Path.Combine(root, "sounds"), Path.Combine(root, "voice"), silent: _o.Unattended);
         if (_o.Story != null) Tell(_o.Story);
-        else Open(new Scene { Seed = _o.Seed, At = _o.S ?? (_o.Unattended && !_atTitle ? 150 : null), Seat = _o.Seat, Weather = _o.Weather, Rain = _o.Rain, Preset = _hold, Roam = true });
+        else Open(new Scene { Seed = _o.Seed, Route = Way(_o.Seed), At = _o.S ?? (_o.Unattended && !_atTitle ? 150 : null), Seat = _o.Seat, Weather = _o.Weather, Rain = _o.Rain, Preset = _hold, Roam = true });
     }
 
     private void ResizeTargets()
@@ -206,7 +206,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         Frame f = _layout.Path.At(_ride.S), a = _layout.Path.At(_ride.S + Axle), b = _layout.Path.At(_ride.S - Axle);
         float k = Math.Clamp(_ride.Speed / 5, 0, 1);
         float bounce = (MathF.Sin(_time * 7.3f) * .4f + MathF.Sin(_time * 11.9f + 1)) * .0035f * k;
-        float roll = (MathF.Sin(_time * 1.7f) + MathF.Sin(_time * 2.9f + 2) * .6f) * .0035f * k;
+        // Lean out of the bend.
+        float lean = -Vector3.Dot(b.Forward, a.Right) / (2 * Axle) * _ride.Speed * _ride.Speed * .012f;
+        float roll = lean + (MathF.Sin(_time * 1.7f) + MathF.Sin(_time * 2.9f + 2) * .6f) * .0035f * k;
         var fwd = Vector3.Normalize(a.Pos - b.Pos);
         var right = Vector3.Normalize(Vector3.Cross(fwd, Vector3.UnitY) + Vector3.UnitY * roll);
         var up = Vector3.Cross(right, fwd);
@@ -238,7 +240,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
                 _traffic.Add(new("walker", new(f.At(x, kerb), Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, j.S, 0), 0,
                     (i * 5 + 2) % Cast.Street.Length, !walking ? -1 : (at > before ? at : 1 - at) * Signals.WalkDistance + i * .3f, i % 3 != 0));
             }
-            foreach (int dir in (int[])[1, -1])
+            // Where the bus turns, the street it turns into is one-way: taxis only come from the other side and go ahead of it.
+            var cross = j.Turn == Turn.None ? default : _layout.Path.Crossing(j);
+            foreach (int dir in j.Turn == Turn.None ? (int[])[1, -1] : [j.Way])
             {
                 float t = phase - (dir > 0 ? 0 : 2.5f), x, v = 0;
                 if (t < Arrive) continue;
@@ -246,13 +250,52 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
                 else if (t < Go) x = -Wait;
                 else { float g = t - Go; x = -Wait + (g < 5 ? .8f * g * g : 20 + 8 * (g - 5)); v = Math.Min(8, 1.6f * g); }
                 if (x > Far) continue;
-                var f = _layout.Path.At(j.S);
-                Vector3 d = f.Right * dir, pos = f.At(x * dir, 0, 1.75f * dir);
+                Vector3 d, pos;
+                if (j.Turn == Turn.None) { var f = _layout.Path.At(j.S); (d, pos) = (f.Right * dir, f.At(x * dir, 0, 1.75f * dir)); }
+                else
+                {
+                    // Out of its lane into the middle of the narrower street.
+                    float over = Math.Clamp((x + 8) / 16, 0, 1), lane = Junction.RoadHalf / 2 * (1 - over * over * (3 - 2 * over)) * dir;
+                    var f = x < Junction.ArcRadius ? cross with { Forward = cross.Right * dir, Right = -cross.Forward * dir, Pos = cross.Pos + cross.Right * (dir * x) } : _layout.Path.At(j.S + Junction.ArcHalf + x - Junction.ArcRadius);
+                    (d, pos) = (f.Forward, f.At(-lane, 0));
+                }
                 _traffic.Add(new("taxi", new(pos, Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, j.S, v), 0));
                 _street.Moving.Add(new(pos + d * 2.5f + Vector3.UnitY * .65f, d, new Vector3(1, .9f, .7f) * 2.4f, 0, .3f, j.S));
                 _street.Moving.Add(new(pos - d * 2.5f + Vector3.UnitY * .72f, -d, new Vector3(1, .05f, .03f) * .9f, 0, .3f, j.S));
             }
         }
+    }
+
+    /// <summary>People running across, or a taxi that will not start.</summary>
+    private void MoveHappening()
+    {
+        if (_ride.Past is var (was, since)) Show(was, since);
+        if (_ride.Now is var (now, seconds)) Show(now, seconds);
+    }
+
+    private void Show(Happening what, float held)
+    {
+        if (what.Kind == HappeningKind.Crossing)
+            for (int i = 0; i < 2; i++)
+            {
+                // Two together under one umbrella and none, the second half a step behind.
+                float t = held - i * .45f, wide = 2 * (_scene.Route.RoadHalf(what.S) + 1.2f), gone = Math.Clamp(t * 1.75f, 0, wide), x = gone - wide / 2;
+                if (gone >= wide && held > Ride.CrossingSeconds + 3) continue;
+                var f = _layout.Path.At(what.S + i * .7f);
+                float kerb = Math.Clamp((Math.Abs(x) - _scene.Route.RoadHalf(what.S) + .1f) / .2f, 0, 1) * StreetLayout.KerbHeight;
+                bool walking = gone > 0 && gone < wide;
+                _traffic.Add(new("walker", new(f.At(x, kerb), -f.Forward, Vector3.UnitY, f.Right, what.S, 0), 0, ((int)(_seed % 12) + i * 5 + (int)what.S) % Cast.Street.Length, walking ? gone * .8f + i * .3f : -1, i == 0));
+            }
+        if (what.Kind != HappeningKind.Taxi) return;
+        float drive = Math.Max(0, held - Ride.StalledSeconds + 1.5f), ahead = drive < 5 ? .9f * drive * drive : 22.5f + 9 * (drive - 5);
+        var g = _layout.Path.At(what.S + ahead);
+        _traffic.Add(new("taxi", new(g.Pos, g.Right, Vector3.UnitY, g.Forward, what.S + ahead, Math.Min(9, 1.8f * drive)), 0));
+        _street.Moving.Add(new(g.Pos - g.Forward * 2.5f + Vector3.UnitY * .72f, -g.Forward, new Vector3(1, .05f, .03f) * .9f, 0, .3f, what.S + ahead));
+        // Hazard lights, until it is under way.
+        if (drive < 2 && _time * 1.5f % 1 < .5f)
+            foreach (int side in (int[])[-1, 1])
+                foreach (int end in (int[])[-1, 1])
+                    _street.Moving.Add(new(g.At(side * .72f, .72f, end * 2.42f), g.Forward * end, new Vector3(1, .45f, .05f) * 1.6f, 0, .16f, what.S));
     }
 
     private float Bobbing => _settings.Bobbing ? 1 : 0;
@@ -458,6 +501,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         float phase = _ride.SignalPhase;
         for (int i = 0; i < _signals.Length; i++) _signals[i] = Signals.On((Lens)i, phase) ? 1 : 0;
         MoveTraffic(phase);
+        MoveHappening();
         (_renderer.Gamma, _renderer.Shadows, _renderer.Drops) = (_settings.Gamma, _settings.Shadows, _settings.Rain switch { 0 => .25f, 1 => .5f, _ => 1 });
         _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
         var output = _renderer.Output;

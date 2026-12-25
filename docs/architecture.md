@@ -73,6 +73,12 @@ Nothing here is ray traced while the game runs. What does not move is worked out
 
 `Preset.ViewDistance` is where the night has swallowed everything; the street is cut into 32 m patches and those beyond it are not drawn.
 
+## Routes that turn
+
+`RouteMaker` draws turns, side streets, stops and happenings from the seed, and throws away what `Route.Problems()` or `Footprint.Clash()` refuse: a street with its houses is 34 m wide, and a route must not run into itself or the harbour. `StreetPath` bends the way of the bus along a quarter circle of 24 m. Everything along the street is placed in metres along that way and sideways from it, which also works round the inside of the bend; on the outside `Beside` runs straight on to the corner. `StreetLayout.BuildTurn` and `Street.Crossroads` build what lies off the way.
+
+`Ride` handles happenings: it brakes, waits and tells what is going on in `Now` and `Past`; the game draws it.
+
 ## Loading and stories
 
 `Loader` does the slow work on other threads and hands the graphics jobs back in slices of 5 ms, so the loading picture (`LoadingScreen`, drawn as triangles) keeps moving. `Route` is the data a street is built from; `Route.Problems()` names what the generator cannot build. Stories are described in [stories.md](stories.md).

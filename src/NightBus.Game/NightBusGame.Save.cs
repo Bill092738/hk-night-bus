@@ -78,7 +78,7 @@ public sealed partial class NightBusGame
     {
         if (s.Story != null) { Tell(s.Story, s); return; }
         (_story, _page, _atTitle) = (null, Page.None, false);
-        if (_street != null && _seed == s.Seed && ReferenceEquals(_scene.Route, Route.Default))
+        if (_street != null && _seed == s.Seed && _scene.Roam)
         {
             _ride = new(_scene.Route, _layout.SignalOffset);        // the street behind the menu is the one
             PutBack(s);
@@ -104,7 +104,7 @@ public sealed partial class NightBusGame
     /// <summary>Which story, where the bus is, and when that was.</summary>
     private string About(Save s)
     {
-        var route = Route.Default;
+        var route = s.Seed is { } seed ? Way(seed) : Route.Default;
         if (s.Story != null && _stories.Find(x => x.Id == s.Story).Story is { } story && story.Scenes.TryGetValue(s.Progress!.Scene, out var scene)) route = scene.Route;
         var stop = route.Stops[Math.Clamp(s.Ride!.NextStop, 0, route.Stops.Count - 1)];
         string name = L(stop.Name, stop.English), place = s.Ride.Phase == RidePhase.DoorsOpen ? name : L("往 ", "On the way to ") + name;

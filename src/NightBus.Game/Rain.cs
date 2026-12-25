@@ -104,9 +104,11 @@ public sealed class RainRenderer : IDisposable
         for (int k = 0; k < Lanes; k++)
         {
             float along = k * LaneStep - LaneBack, s = eyeS + along;
-            for (int it = 0; it < 3; it++) s += along - Vector3.Dot(path.At(Math.Clamp(s, 0, street.Route.Length)).Pos - f.Pos, fwd) - Math.Min(0, s) - Math.Max(0, s - street.Route.Length);
+            for (int it = 0; it < 3 && !street.Route.Bends(s, 2); it++) s += along - Vector3.Dot(path.At(Math.Clamp(s, 0, street.Route.Length)).Pos - f.Pos, fwd) - Math.Min(0, s) - Math.Max(0, s - street.Route.Length);
             var g = path.At(Math.Clamp(s, 0, street.Route.Length));
             float wall = StreetLayout.FacadeX(street.Route.DistrictAt(s)) / Math.Max(.5f, Vector3.Dot(g.Forward, fwd));
+            // Round a corner there is no wall to keep the rain out for as far as this section reaches.
+            if (Vector3.Dot(g.Forward, fwd) < .8f || street.Route.Bends(s, 2)) { _lane[k] = new(k > 0 ? _lane[k - 1].X : 0, 200, 200, f.Pos.Y); continue; }
             _lane[k] = new(Vector3.Dot(g.Pos - from, f.Right), street.Route.Opening(s, -1) ? 200 : wall, street.Route.Opening(s, 1) ? 200 : wall, g.Pos.Y);
         }
         Effect.Parameters["Lane"].SetValue(_lane);

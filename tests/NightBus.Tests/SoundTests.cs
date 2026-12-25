@@ -106,4 +106,15 @@ public class SoundTests
         Assert.Equal(3 * (Route.Default.Stops.Count - 1), stops.Count);
         Assert.Contains(stops, s => s.Language == VoiceLanguage.English && s.Line.Text == "Next stop, Ping Lan Street.");
     }
+
+    [Fact]
+    public void EveryStopNameHasBeenRecorded()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(d!.FullName, "stories"))) d = d.Parent;
+        var names = RouteMaker.StopNames.Concat(RouteMaker.LastNames).ToList();
+        Assert.Equal(names.Count, names.Select(n => n.Name).Distinct().Count());
+        foreach (var (l, line) in Spoken.Announcements(new() { Stops = [default, .. names.Select(n => new BusStop(n.Name, n.English, 0, false))] }))
+            Assert.True(File.Exists(Path.Combine(d.FullName, "assets", "voice", line.File(l))), $"no recording of {line.Text}");
+    }
 }

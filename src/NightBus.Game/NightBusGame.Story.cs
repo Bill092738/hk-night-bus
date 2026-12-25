@@ -84,7 +84,10 @@ public sealed partial class NightBusGame : IStage
         Say(L("故事有錯誤，詳情見終端機", "This story has a mistake; the terminal says where"));
     }
 
-    private Scene Free(ulong seed, WeatherMode weather, float? rain, string seat) => new() { Seed = seed, Weather = weather, Rain = rain, Seat = seat, Preset = _o.Preset, Roam = true };
+    /// <summary>The route of a free ride comes from the seed, like the street.</summary>
+    private Route Way(ulong seed) => _o.Fixed ? Route.Default : RouteMaker.Make(seed);
+
+    private Scene Free(ulong seed, WeatherMode weather, float? rain, string seat) => new() { Seed = seed, Route = Way(seed), Weather = weather, Rain = rain, Seat = seat, Preset = _o.Preset, Roam = true };
 
     private void FreeRide()
     {

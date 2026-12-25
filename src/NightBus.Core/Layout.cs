@@ -6,8 +6,10 @@ public enum District { Seafront, OldTown, Walled }
 
 /// <summary>One building front. Base is levelled to the lowest road height along its width.</summary>
 public sealed record Plot(int Index, District District, int Side, float S0, float Width, int Bays, int Floors,
-    float BaseY, float FloorHeight, int Palette)
+    float BaseY, float FloorHeight, int Palette, bool Round = false)
 {
+    /// <summary>Round: goes round the inside of a turn, one bay to every four metres of the bus's way.</summary>
+    public const int RoundBays = 6;
     public float Mid => S0 + Width / 2;
     public float Top => BaseY + StreetLayout.GroundHeight + Floors * FloorHeight;
 }
@@ -26,9 +28,13 @@ public readonly record struct Lamp(int Side, float S, float X, float Y, Vector3 
 public readonly record struct Alley(int Side, float S, float Width, float Depth);
 /// <summary>The hollow body of a building. OpenA and OpenB: no ground-floor party wall at that end, because a modelled shop is behind it.</summary>
 public readonly record struct Mass(Vector3 A, Vector3 B, Vector3 Inward, float Bottom, float Top, float Depth, int Palette, bool OpenA = false, bool OpenB = false);
-public enum Mark { Solid, BusStop, LookRight, LookLeft, Box }
+public enum Mark { Solid, BusStop, LookRight, LookLeft, Box, TurnLeft, TurnRight }
 /// <summary>Paint on the road: centre in street space, U across and V along the street.</summary>
-public readonly record struct Marking(Mark Kind, float S, float X, float W, float L, bool Yellow, float Y = 0);
+public readonly record struct Marking(Mark Kind, float S, float X, float W, float L, bool Yellow, float Y = 0)
+{
+    /// <summary>Set for paint that is not on the way of the bus: S and X are then metres along this frame's forward and right.</summary>
+    public Frame? On { get; init; }
+}
 public enum ShopKind { Convenience, Ramen, Izakaya }
 /// <summary>A shop with a modelled interior. Floor is the middle of its threshold; it opens towards Facing.</summary>
 public readonly record struct Shop(ShopKind Kind, int Plot, int Side, int Bay, float S, Vector3 Floor, Vector3 Facing)
@@ -89,23 +95,27 @@ public sealed class StreetLayout
         foreach (int side in (int[])[-1, 1])
         {
             float from = SeafrontTo;
-            foreach (var j in Junctions.Where(j => j.Opens(side)))
+            foreach (var j in Junctions.Where(j => j.Opens(side) || j.Turn != Turn.None))
             {
-                BuildSide(side, District.OldTown, from, j.S - Junction.Half);
-                from = j.S + Junction.Half;
+                bool round = !j.Opens(side);
+                float gap = round ? Junction.ArcHalf : j.Gap;
+                BuildSide(side, District.OldTown, from, j.S - gap);
+                if (round) AddRound(j, side);
+                from = j.S + gap;
             }
             BuildSide(side, District.OldTown, from, WalledFrom);
             BuildSide(side, District.Walled, WalledFrom, Length - 2);
         }
         PlanShops();
         foreach (var p in Plots) BuildFacade(p);
-        for (int i = 0; i < Junctions.Count; i++) BuildJunction(Junctions[i], i);
+        for (int i = 0; i < Junctions.Count; i++) if (Junctions[i].Turn == Turn.None) BuildJunction(Junctions[i], i); else BuildTurn(Junctions[i], i);
         BuildTerminus();
         BuildStops();
         BuildLamps();
         BuildWires();
         BuildPedestrians();
         BuildClutter();
+        BuildWorks();
         BuildSkyline();
     }
 
@@ -135,7 +145,7 @@ public sealed class StreetLayout
             int palette = r.Int(0, 6);
             if (palette == lastPalette) palette = (palette + 1) % 7;
             lastPalette = palette; lastFloors = floors;
-            float low = Math.Min(Path.At(s).Pos.Y, Path.At(s + width).Pos.Y);
+            float low = Math.Min(Path.Beside(s, side).Pos.Y, Path.Beside(s + width, side).Pos.Y);
             // Walled floors never line up with the neighbours: height is offset per plot.
             float fh = walled ? 2.7f + r.Int(0, 4) * 0.1f : 3.2f;
             var plot = new Plot(index, d, side, s, width, bays, floors, low, fh, palette);
@@ -179,8 +189,8 @@ public sealed class StreetLayout
     private bool TryShop(Plot p, ShopKind kind, float spacing)
     {
         // Corner buildings have windows on their flank where the room would be, and the last blocks are never reached.
-        bool corner = Math.Abs(p.S0 - SeafrontTo) < .1f || Junctions.Any(j => j.Opens(p.Side) && (Math.Abs(p.S0 - j.S - Junction.Half) < .1f || Math.Abs(p.S0 + p.Width - j.S + Junction.Half) < .1f));
-        if (corner || p.S0 > Stops[^1].S + 45 || p.Side < 0 && Stops.Any(b => b.Shelter && p.S0 < b.Pole + 1 && p.S0 + p.Width > b.S - 3)) return false;
+        bool corner = Math.Abs(p.S0 - SeafrontTo) < .1f || Junctions.Any(j => j.Opens(p.Side) && (Math.Abs(p.S0 - j.S - j.Gap) < .1f || Math.Abs(p.S0 + p.Width - j.S + j.Gap) < .1f));
+        if (corner || p.Round || Route.Bends(p.Mid, 6) || p.S0 > Stops[^1].S + 45 || p.Side < 0 && Stops.Any(b => b.Shelter && p.S0 < b.Pole + 1 && p.S0 + p.Width > b.S - 3)) return false;
         int bays = Shop.BaysOf(kind);
         (int Bay, float Step)? best = null;
         foreach (int bay in (int[])[0, p.Bays - bays])
@@ -207,11 +217,12 @@ public sealed class StreetLayout
 
     private void BuildFacade(Plot p)
     {
-        var f = Path.At(p.Mid);
+        if (p.Round) { BuildRound(p); return; }
+        var f = Path.Beside(p.Mid, p.Side);
         var facing = f.Right * -p.Side;
         var mid = f.At(FacadeX(p.District) * p.Side, 0) with { Y = p.BaseY };
         var r = Rand.For(Seed, Layer.Facade, p.Index);
-        Front(mid, facing, p.Bays, p.Floors, p.FloorHeight, p.Palette, p.District, ref r, Path.At(p.Mid).Forward, (bay, lit, rr) => Fascia(p, bay, lit, ref rr), Shops.FirstOrDefault(x => x.Plot == p.Index && x.Facing != default));
+        Front(mid, facing, p.Bays, p.Floors, p.FloorHeight, p.Palette, p.District, ref r, f.Forward, (bay, lit, rr) => Fascia(p, bay, lit, ref rr), Shops.FirstOrDefault(x => x.Plot == p.Index && x.Facing != default));
         Vector3 half = f.Forward * (p.Width / 2);
         Masses.Add(new(mid - half, mid + half, -facing, p.BaseY, p.Top, FlankDepth, p.Palette,
             // The street bends a little, so a neighbour's party wall can lean into a shop's room.
@@ -221,7 +232,7 @@ public sealed class StreetLayout
         foreach (int end in (int[])[-1, 1])
         {
             float s = end < 0 ? p.S0 : p.S0 + p.Width;
-            if (p.District != District.OldTown || !(Math.Abs(s - SeafrontTo) < .1f || Junctions.Any(j => j.Opens(p.Side) && Math.Abs(Math.Abs(s - j.S) - Junction.Half) < .1f))) continue;
+            if (p.District != District.OldTown || !(Math.Abs(s - SeafrontTo) < .1f || Junctions.Any(j => j.Opens(p.Side) && Math.Abs(Math.Abs(s - j.S) - j.Gap) < .1f))) continue;
             var c = mid + half * end + f.Right * (p.Side * FlankDepth / 2);
             var rr = Rand.For(Seed, Layer.Junction, p.Index, end);
             Front(c, f.Forward * end, (int)(FlankDepth / BayWidth), p.Floors, p.FloorHeight, p.Palette, p.District, ref rr, default, SideFascia(c, f.Forward * end));
@@ -343,7 +354,7 @@ public sealed class StreetLayout
     {
         if (!lit && !r.Percent(35)) return;
         float s = p.S0 + (bay + 0.5f) * BayWidth;
-        var f = Path.At(p.Mid);
+        var f = Path.Beside(p.Mid, p.Side);
         float x = (FacadeX(p.District) - 0.42f) * p.Side;
         var c = f.At(x, 0, s - p.Mid) with { Y = p.BaseY + 3.18f };
         Signs.Add(new(SignKind.Fascia, false, PickCell(false, s, ref r), p.Side, s, x, c.Y - Path.At(s).Pos.Y, 2.8f, 0.7f,
@@ -359,7 +370,7 @@ public sealed class StreetLayout
         for (int i = 0; i < want; i++)
         {
             float s = p.S0 + 0.7f + (p.Width - 1.4f) * (i + 0.5f) / want;
-            float road = Path.At(s).Pos.Y;
+            float road = Path.Beside(s, p.Side).Pos.Y;
             bool vertical = walled || r.Percent(60);
             bool overhead = !walled && r.Percent(50);
             float w, h, y, gap = 0.35f;
@@ -378,7 +389,7 @@ public sealed class StreetLayout
             float x = (facade - gap - w / 2) * p.Side;
             if (Signs.Any(q => q.Kind != SignKind.Fascia && q.Side == p.Side && Math.Abs(q.S - s) < 1.6f
                     && Math.Abs(q.Y - y) < (q.H + h) / 2 + 0.2f)) continue;
-            var f = Path.At(s);
+            var f = Path.Beside(s, p.Side);
             Signs.Add(new(overhead ? SignKind.Overhead : SignKind.Blade, vertical, PickCell(vertical, s, ref r), p.Side, s, x, y,
                 w, h, f.At(x, 0) with { Y = road + y }, -f.Forward, f.Right, r.Percent(9)));
         }
@@ -421,14 +432,7 @@ public sealed class StreetLayout
         if (!j.Signals) { Paint(Mark.Solid, j.S, j.Right ? 2.25f : -2.25f, .12f, 2 * Junction.RoadHalf, false); return; }
 
         Paint(Mark.Box, j.S, 0, 4.5f, 2 * Junction.RoadHalf, true);
-        Paint(Mark.Solid, j.StopLine, 0, 4.1f, .3f, false);
-        foreach (float c in (float[])[j.NearCrossing, j.FarCrossing])
-        {
-            float mid = c + Junction.CrossingWidth / 2;
-            for (int i = 0; i < 4; i++) Paint(Mark.Solid, mid, (i - 1.5f) * .85f, .25f, Junction.CrossingWidth - .5f, true);
-            for (int i = 0; i < 7; i++)
-                foreach (float e in (float[])[c, c + Junction.CrossingWidth]) Paint(Mark.Solid, e, (i - 3) * .66f, .1f, .1f, false);
-        }
+        PaintCrossings(j);
         // Crossings over the side arms, bars running with that traffic.
         foreach (int side in (int[])[-1, 1])
         {
@@ -437,9 +441,7 @@ public sealed class StreetLayout
             Markings.Add(new(Mark.Solid, j.S - Junction.RoadHalf / 2 * side, x + 2.6f * side, .3f, Junction.RoadHalf, false));
             for (float d = 12; d < 58; d += 6) Markings.Add(new(Mark.Solid, j.S, d * side, 2.5f, .1f, false));
         }
-        // Reading direction follows the pedestrian: traffic is one-way, coming from behind the bus.
-        Paint(Mark.LookRight, j.NearCrossing + 1.4f, -1.82f, .75f, 1.5f, false);
-        Paint(Mark.LookLeft, j.NearCrossing + 1.4f, 1.82f, .75f, 1.5f, false);
+        PaintLook(j);
 
         float kerb = RoadHalf(j.S) + .45f, k0 = KerbHeight;
         foreach (int side in (int[])[-1, 1])
@@ -457,6 +459,140 @@ public sealed class StreetLayout
             foreach (float s in (float[])[j.StopLine - 1.2f, j.StopLine - 3.2f, j.FarCrossing + Junction.CrossingWidth + 2.2f, j.FarCrossing + Junction.CrossingWidth + 4.2f])
                 if (!(side < 0 && s > j.S + 20)) { var p = Path.At(s); Modules.Add(new("kerb_rail", p.At((RoadHalf(s) + .22f) * side, k0), p.Right * -side, Vector3.One, 0, 0, 0)); }
         }
+    }
+
+    /// <summary>Stop line and the two crossings over the way of the bus.</summary>
+    private void PaintCrossings(Junction j)
+    {
+        Paint(Mark.Solid, j.StopLine, 0, 4.1f, .3f, false);
+        foreach (float c in (float[])[j.NearCrossing, j.FarCrossing])
+        {
+            float mid = c + Junction.CrossingWidth / 2;
+            for (int i = 0; i < 4; i++) Paint(Mark.Solid, mid, (i - 1.5f) * .85f, .25f, Junction.CrossingWidth - .5f, true);
+            for (int i = 0; i < 7; i++)
+                foreach (float e in (float[])[c, c + Junction.CrossingWidth]) Paint(Mark.Solid, e, (i - 3) * .66f, .1f, .1f, false);
+        }
+    }
+
+    private void PaintLook(Junction j)
+    {
+        // Reading direction follows the pedestrian: traffic is one-way, coming from behind the bus.
+        Paint(Mark.LookRight, j.NearCrossing + 1.4f, -1.82f, .75f, 1.5f, false);
+        Paint(Mark.LookLeft, j.NearCrossing + 1.4f, 1.82f, .75f, 1.5f, false);
+    }
+
+    /// <summary>The lights of a turn. There is one more for the bus on the far side, straight ahead, because that is where a driver looks.</summary>
+    private void TurnSignals(Junction j, Vector3 ahead, Vector3 facing)
+    {
+        PaintCrossings(j);
+        PaintLook(j);
+        float kerb = RoadHalf(j.S) + .45f;
+        var a = Path.At(j.StopLine + .9f);
+        Modules.Add(new("signal_main", ahead, facing, Vector3.One, 0, 0, 1));
+        foreach (int side in (int[])[-1, 1])
+        {
+            Modules.Add(new("signal_main", a.At(kerb * side, KerbHeight), -a.Forward, Vector3.One, 0, 0, 0));
+            foreach (float s in (float[])[j.NearCrossing + Junction.CrossingWidth + .2f, j.FarCrossing - .2f])
+            {
+                var p = Path.At(s);
+                Modules.Add(new("signal_ped", p.At((kerb + .3f) * side, KerbHeight), p.Right * -side, Vector3.One, 0, 0, 0));
+            }
+            foreach (float s in (float[])[j.StopLine - 1.2f, j.StopLine - 3.2f, j.FarCrossing + Junction.CrossingWidth + 2.2f, j.FarCrossing + Junction.CrossingWidth + 4.2f])
+            {
+                var p = Path.At(s);
+                Modules.Add(new("kerb_rail", p.At((RoadHalf(s) + .22f) * side, KerbHeight), p.Right * -side, Vector3.One, 0, 0, 0));
+            }
+        }
+    }
+
+    /// <summary>The corner building on the inside of a turn, its front bent round like many of the old ones.</summary>
+    private void AddRound(Junction j, int side)
+    {
+        var r = Rand.For(Seed, Layer.Plot, (int)j.S, side * 7);
+        Plots.Add(new(Plots.Count, District.OldTown, side, j.S - Junction.ArcHalf, 2 * Junction.ArcHalf, Plot.RoundBays, r.Int(5, 8), Path.At(j.S).Pos.Y, 3.2f, r.Int(0, 6), true));
+    }
+
+    private void BuildRound(Plot p)
+    {
+        var r = Rand.For(Seed, Layer.Facade, p.Index);
+        float radius = Junction.ArcRadius - FacadeX(p.District), half = MathF.PI / 4 / p.Bays, flat = radius * MathF.Cos(half), wide = 2 * radius * MathF.Sin(half);
+        string column = r.Pick(OldFloors);
+        int stair = r.Int(1, p.Bays - 2);
+        for (int b = 0; b < p.Bays; b++)
+        {
+            float s = p.S0 + (b + .5f) * p.Width / p.Bays;
+            var f = Path.At(s);
+            Vector3 facing = f.Right * -p.Side, at = f.At((Junction.ArcRadius - flat) * p.Side, 0) with { Y = p.BaseY }, scale = new(wide / BayWidth, 1, 1);
+            bool shop = r.Percent(75);
+            string ground = b == stair ? "tl_ground_stair" : shop ? "tl_ground_shop" : "tl_ground_shutter";
+            Modules.Add(new(ground, at, facing, scale, p.Palette, 100, r.Int(0, 9999)));
+            var name = new Rand(r.Next());
+            if (b != stair && (shop || name.Percent(35)))
+            {
+                var c = at + facing * .42f + Vector3.UnitY * 3.18f;
+                Signs.Add(new(SignKind.Fascia, false, PickCell(false, s, ref name), p.Side, s, (FacadeX(p.District) - .42f) * p.Side, 3.18f, 2.8f * scale.X, .7f, c, facing, Vector3.Cross(Vector3.UnitY, facing), false));
+            }
+            for (int k = 0; k < p.Floors; k++)
+                Modules.Add(new(r.Percent(88) ? column : r.Pick(OldFloors), at + Vector3.UnitY * (GroundHeight + k * p.FloorHeight), facing, scale, p.Palette, 38, r.Int(0, 9999)));
+            Modules.Add(new("tl_roof", at + Vector3.UnitY * (GroundHeight + p.Floors * p.FloorHeight), facing, scale, p.Palette, 0, r.Int(0, 9999)));
+            var across = Vector3.Cross(Vector3.UnitY, facing) * (wide / 2);
+            Masses.Add(new(at - across, at + across, -facing, p.BaseY, p.Top, flat - 1, p.Palette, true, true));
+        }
+        Blades(p);
+    }
+
+    /// <summary>
+    /// A crossroads where the bus leaves the street it came by. Looking the way it comes in: one street goes on, one leads
+    /// off to the other side, and between those two stands a corner block.
+    /// </summary>
+    private void BuildTurn(Junction j, int index)
+    {
+        var c = Path.Crossing(j);
+        const float H = Junction.TurnArmHalf, Past = 4.75f + FlankDepth;
+        Vector3 on = c.Forward, to = c.Right * j.Way, off = -to;
+        int key = (int)j.S * 10;
+        Vector3 At(float a, float b, float y = 0) => c.Pos + to * a + on * b + Vector3.UnitY * y;
+
+        void Arm(Vector3 outward, Vector3 beside, int k)
+        {
+            // beside points to the main street's side of this arm, where a corner building already shows its flank.
+            Row(c.Pos + outward * Past + beside * H - Vector3.UnitY * .2f, outward, -beside, 15, key + k, 4, 8);
+            Row(c.Pos + outward * (H + FlankDepth) - beside * H - Vector3.UnitY * .2f, outward, beside, 14, key + k + 1, 4, 8);
+            Row(c.Pos + outward * (H + FlankDepth + 42) - Vector3.Cross(Vector3.UnitY, outward) * 7.5f - Vector3.UnitY * .3f, Vector3.Cross(Vector3.UnitY, outward), -outward, 5, key + k + 2, 6, 9);
+            for (int i = 0; i < 3; i++)
+            {
+                var e = beside * (i % 2 == 0 ? 1 : -1);
+                var at = c.Pos + outward * (14 + i * 17) + e * (Junction.RoadHalf + .35f);
+                Modules.Add(new("lamp", at + Vector3.UnitY * KerbHeight, -e, Vector3.One, 0, 100, i));
+                Lamps.Add(new(0, j.S, 99, 6.9f, at - e * 1.3f + Vector3.UnitY * 6.9f, true));
+            }
+            var frame = new Frame(c.Pos, beside, outward, 0);
+            for (int i = 0; i < 8; i++) Markings.Add(new(Mark.Solid, (i - 3.5f) * .85f, H + 1.8f, Junction.CrossingWidth - .5f, .25f, true) { On = frame });
+            // Traffic keeps left; what comes out of here waits at this line.
+            var left = Vector3.Cross(Vector3.UnitY, -outward);
+            float lane = Vector3.Dot(left, beside) * Junction.RoadHalf / 2;
+            Markings.Add(new(Mark.Solid, lane, H + 4.3f, .3f, Junction.RoadHalf, false) { On = frame });
+            for (float d = H + 6; d < 58; d += 6) Markings.Add(new(Mark.Solid, 0, d, 2.5f, .1f, false) { On = frame });
+            Modules.Add(new("signal_side", c.Pos + outward * (H + 3.6f) + left * (Junction.RoadHalf + .45f) + Vector3.UnitY * KerbHeight, outward, Vector3.One, 0, 0, 0));
+        }
+        Arm(off, -on, 11);
+        Arm(on, to, 15);
+
+        var r = Rand.For(Seed, Layer.Junction, key, 19);
+        int floors = r.Int(5, 9), palette = r.Int(0, 6);
+        var corner = At(-H, H, -.2f);
+        int bays = (int)(FlankDepth / BayWidth);
+        foreach (var (mid, facing) in ((Vector3, Vector3)[])[(corner + off * (FlankDepth / 2), -on), (corner + on * (FlankDepth / 2), to)])
+            Front(mid, facing, bays, floors, 3.2f, palette, District.OldTown, ref r, default, SideFascia(mid, facing));
+        Masses.Add(new(corner, corner + off * FlankDepth, on, corner.Y, corner.Y + GroundHeight + floors * 3.2f, FlankDepth, palette));
+
+        Modules.Add(new("street_plate", At(H + 1.2f, 4.73f, 2.35f), -on, Vector3.One, 0, 0, index));
+        var inner = Path.At(j.S);
+        Modules.Add(new("lamp", inner.At((RoadHalf(j.S) + .4f) * j.Way, KerbHeight), inner.Right * -j.Way, Vector3.One, 0, 100, 0));
+        Lamps.Add(new(j.Way, j.S, (RoadHalf(j.S) - .9f) * j.Way, 6.9f, inner.At((RoadHalf(j.S) - .9f) * j.Way, 6.9f), true));
+
+        foreach (float d in (float[])[4.5f, 13]) Paint(j.Way < 0 ? Mark.TurnLeft : Mark.TurnRight, j.StopLine - d, 0, 1.5f, 4, false);
+        TurnSignals(j, At(4.6f, 5.7f, KerbHeight), -on);
     }
 
     private void Paint(Mark kind, float s, float x, float w, float l, bool yellow) => Markings.Add(new(kind, s, x, w, l, yellow));
@@ -541,10 +677,10 @@ public sealed class StreetLayout
         for (int i = 0, s0 = SeafrontTo + 8; s0 < Length - 5; i++, s0 += 24)
         {
             int side = i % 2 == 0 ? -1 : 1, s = s0;
-            while (Opening(s, side, 3) || Reserved(s, side)) s += 3;
+            while (Opening(s, side, 3) || Reserved(s, side) || Works(s, side)) s += 3;
             bool walled = DistrictAt(s) == District.Walled;
             // Fewer lamps work inside the walled block.
-            bool lit = !walled || Rand.For(Seed, Layer.Lamp, i).Percent(65);
+            bool lit = (!walled || Rand.For(Seed, Layer.Lamp, i).Percent(65)) && !Route.Dark(s);
             float kerb = RoadHalf(s) + 0.35f;
             var f = Path.At(s);
             Modules.Add(new("lamp", f.At(kerb * side, KerbHeight), f.Right * -side, Vector3.One, 0, lit ? 100 : 0, i));
@@ -557,7 +693,7 @@ public sealed class StreetLayout
     {
         for (int s = SeafrontTo + 7; s < Length - 10; s += 5)
         {
-            if (Opening(s, -1, 5) || Opening(s, 1, 5)) continue;
+            if (Opening(s, -1, 5) || Opening(s, 1, 5) || Route.Bends(s, 5)) continue;
             var r = Rand.For(Seed, Layer.Wire, s);
             bool walled = DistrictAt(s) == District.Walled;
             if (!r.Percent(walled ? 75 : 30)) continue;
@@ -580,7 +716,7 @@ public sealed class StreetLayout
             bool walled = DistrictAt(s) == District.Walled;
             if (!r.Percent(walled ? 22 : 50)) continue;
             int side = r.Percent(50) ? 1 : -1;
-            if (Opening(s, side, 1) || Reserved(s, side) || ByShop(s, side, -.6f)) continue;
+            if (Opening(s, side, 1) || Reserved(s, side) || ByShop(s, side, -.6f) || Works(s, side)) continue;
             float x = walled ? 2.75f : r.Range(3.1f, 3.9f);
             var f = Path.At(s);
             float turn = r.Percent(50) ? 1 : -1;
@@ -597,7 +733,7 @@ public sealed class StreetLayout
             foreach (int side in (int[])[-1, 1])
             {
                 var r = Rand.For(Seed, Layer.Clutter, s, side);
-                if (!r.Percent(DistrictAt(s) == District.Walled ? 60 : 42) || Opening(s, side, 1.5f) || Reserved(s, side) || ByShop(s, side, .8f)) continue;
+                if (!r.Percent(DistrictAt(s) == District.Walled ? 60 : 42) || Opening(s, side, 1.5f) || Reserved(s, side) || ByShop(s, side, .8f) || Works(s, side)) continue;
                 string item = r.Pick(items);
                 var f = Path.At(s);
                 float x = FacadeX(DistrictAt(s)) - .45f;
@@ -611,9 +747,28 @@ public sealed class StreetLayout
             }
     }
 
+    private bool Works(float s, int side) => side < 0 && Route.Happenings.Any(h => h.Kind == HappeningKind.Works && Math.Abs(s - h.S) < h.Half + 1.5f);
+
+    /// <summary>A dug-up gutter behind barriers. The bus just fits past.</summary>
+    private void BuildWorks()
+    {
+        foreach (var h in Route.Happenings.Where(h => h.Kind == HappeningKind.Works))
+            for (int i = 0; i < 9; i++)
+            {
+                float s = h.S - Happening.WorksHalf + 1 + i * 1.75f;
+                var f = Path.At(s);
+                float x = -(RoadHalf(s) + .02f);
+                Modules.Add(new("works_barrier", f.At(x, 0), f.Right, Vector3.One, 0, 0, i));
+                if (i % 3 == 1) Modules.Add(new("works_heap", f.At(x - .72f, KerbHeight), f.Right, Vector3.One, 0, 0, i));
+            }
+    }
+
     private void BuildSkyline()
     {
         int towers = 90 * Length / 800;
+        bool turns = Junctions.Any(j => j.Turn != Turn.None);
+        var streets = turns ? Footprint.Of(Path, Route) : [];
+        bool Clear(Vector3 p) => streets.All(q => (q.P.X - p.X) * (q.P.X - p.X) + (q.P.Z - p.Z) * (q.P.Z - p.Z) > 31 * 31);
         for (int i = 0; i < towers; i++)
         {
             var r = Rand.For(Seed, Layer.Skyline, i);
@@ -621,7 +776,14 @@ public sealed class StreetLayout
             int side = i % 2 == 0 ? -1 : 1;
             // Keep clear of the side streets, which reach 60 m out.
             bool near = Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < 34);
-            Towers.Add(new(Path.At(s).At(side * (near ? r.Int(84, 110) : r.Int(32, 95)), -6), r.Int(14, 24), r.Int(14, 24), r.Int(38, 105), r.Int(0, 9999)));
+            var at = Path.At(s).At(side * (near ? r.Int(84, 110) : r.Int(32, 95)), -6);
+            if (turns)
+            {
+                // A route that turns can come past the back of its own street.
+                for (int t = 0; t < 8 && !Clear(at); t++) at = Path.At(s).At((t % 2 == 0 ? side : -side) * r.Int(32, 95), -6);
+                if (!Clear(at)) continue;
+            }
+            Towers.Add(new(at, r.Int(14, 24), r.Int(14, 24), r.Int(38, 105), r.Int(0, 9999)));
         }
         // The far shore, and the city behind the bus yard.
         var o = Path.At(0);

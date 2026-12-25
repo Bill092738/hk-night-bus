@@ -94,10 +94,12 @@ public sealed class Street : IDisposable
         foreach (var m in _l.Modules) jobs.Add(o => Module(o, m, Near(SectionOf(m.Pos))));
         for (int s = Route.SeafrontTo; s < _l.Route.Length - 1; s += 4) { int s0 = s; jobs.Add(o => Ground(o, s0, Near(s0 + 2.5f))); }
         foreach (var j in _l.Route.Junctions)
-            foreach (int side in (int[])[-1, 1])
-                if (j.Opens(side)) jobs.Add(o => SideStreet(o, j, side, Near(j.S)));
+            if (j.Turn != Turn.None) jobs.Add(o => Crossroads(o, j, Near(j.S)));
+            else
+                foreach (int side in (int[])[-1, 1])
+                    if (j.Opens(side)) jobs.Add(o => SideStreet(o, j, side, Near(j.S)));
         jobs.Add(o => Terminus(o, Near));
-        foreach (var m in _l.Markings) jobs.Add(o => Paint(o, m, Near(m.S)));
+        foreach (var m in _l.Markings) jobs.Add(o => Paint(o, m, Near(m.On is { } f ? SectionOf(f.At(m.X, 0, m.S)) : m.S)));
         foreach (var m in _l.Masses) jobs.Add(o => Building(o, m, Near(SectionOf((m.A + m.B) / 2))));
         foreach (var a in _l.Alleys) jobs.Add(o => AlleyWalls(o, a, Near(a.S)));
         foreach (var g in _l.Signs) jobs.Add(o => SignPanel(o, g, Near(g.S)));
@@ -161,7 +163,7 @@ public sealed class Street : IDisposable
     {
         foreach (var l in _l.Lamps.Where(l => l.Lit))
             Emitters.Add(new(l.Pos, -Vector3.UnitY, Vector3.Zero, 20, 0.22f, l.S));
-        foreach (var g in _l.Signs)
+        foreach (var g in _l.Signs.Where(g => !_l.Route.Dark(g.S)))
         {
             var info = _a.Signs[g.Vertical ? "vertical" : "horizontal"][g.Cell];
             var c = new Vector3(info.Light[0], info.Light[1], info.Light[2]) * (info.Neon ? 9f : 2.6f);
@@ -185,6 +187,8 @@ public sealed class Street : IDisposable
             }
             if (m.Module == "shelter")
                 Emitters.Add(new(m.Pos - m.Facing * .48f + Vector3.UnitY * 2.35f, -Vector3.UnitY, new Vector3(1, .86f, .66f) * 3.0f, 0, .8f, SectionOf(m.Pos)));
+            if (_l.Route.Happenings.Count > 0 && _l.Route.Dark(SectionOf(m.Pos))) continue;
+            if (m.Module == "works_barrier") Emitters.Add(new(m.Pos + Vector3.UnitY * 1.13f + Vector3.Cross(Vector3.UnitY, m.Facing) * .6f, Vector3.Zero, new Vector3(1, .5f, .08f) * .7f, 0, .1f, SectionOf(m.Pos)));
             foreach (var l in _a.Lights.GetValueOrDefault(m.Module, []))
             {
                 var across = Vector3.Cross(Vector3.UnitY, m.Facing);
@@ -275,6 +279,8 @@ public sealed class Street : IDisposable
     private void Module(Dictionary<(string, string), List<Vtx>> o, Placement m, Emitter[] near)
     {
         var across = Vector3.Cross(Vector3.UnitY, m.Facing);
+        // No current: nothing in this module shines, and what light was baked into a shop is gone.
+        bool dark = _l.Route.Happenings.Count > 0 && m.LitPercent > 0 && _l.Route.Dark(SectionOf(m.Pos));
         foreach (var part in _a.Modules[m.Module is "ped" or "ped_umbrella" ? $"{m.Module}_{m.Palette}" : m.Module])
         {
             var (tech, tex) = Shade(part.Material);
@@ -289,7 +295,7 @@ public sealed class Street : IDisposable
                 "window" => new((int)(h / 1000 % 100) < m.LitPercent ? .55f + seed * .5f : 0, seed, 0, 0),
                 "shop" => new(m.Module == "tl_ground_stair" ? .35f : m.Module == "wl_ground_b" ? .75f : 1.15f, seed, 0, 0),
                 "em_sodium" => new(m.LitPercent > 0 ? 7f : 0, 0, 0, 1),
-                "em_white" or "em_warm" => new(4.5f, 0, 0, 0),
+                "em_white" or "em_warm" => new(m.Module.StartsWith("works") ? 3 : 4.5f, 0, 0, 0),
                 "em_red" => new(5, 0, 0, 0),
                 "flag" => new(.10f, 0, 0, 1),
                 "plate" => new(.05f, 0, 0, 1),
@@ -300,6 +306,7 @@ public sealed class Street : IDisposable
                 _ when part.Material.StartsWith("sig_") => new(7, 0, 2 + Array.IndexOf(Lenses, part.Material), 0),
                 _ => default,
             };
+            if (dark && !part.Material.StartsWith("flag")) fx.X = 0;
             Vector2 Uv(Vector2 u) => part.Material switch
             {
                 "flag" => new((u.X + m.Seed) / _l.Route.Stops.Count, u.Y),
@@ -314,7 +321,7 @@ public sealed class Street : IDisposable
                 Vector3 q = part.Pos[i] * m.Scale, n = part.Normal[i];
                 var p = m.Pos + across * q.X + Vector3.UnitY * q.Y + m.Facing * q.Z;
                 var wn = across * n.X + Vector3.UnitY * n.Y + m.Facing * n.Z;
-                list.Add(new Vtx { Pos = p, Normal = wn, Uv = Uv(part.Uv[i]), Tint = Tint(color), Light = tech == "Interior" ? Baked(part.Light![i]) : tech == "Person" ? Lit(p, wn, near) : Bake(p, wn, near), Fx = new HalfVector4(fx.X, fx.Y, fx.Z, fx.W) });
+                list.Add(new Vtx { Pos = p, Normal = wn, Uv = Uv(part.Uv[i]), Tint = Tint(color), Light = tech == "Interior" ? Baked(part.Light![i] * (dark ? .02f : 1)) : tech == "Person" ? Lit(p, wn, near) : Bake(p, wn, near), Fx = new HalfVector4(fx.X, fx.Y, fx.Z, fx.W) });
             }
         }
     }
@@ -337,25 +344,26 @@ public sealed class Street : IDisposable
             Frame f0 = _l.Path.At(s), f1 = _l.Path.At(s + 1);
             float h0 = _l.Route.RoadHalf(s), h1 = _l.Route.RoadHalf(s + 1);
             var n = Vector3.Normalize(new Vector3(-f0.Forward.X * f0.Grade, 1, -f0.Forward.Z * f0.Grade));
-            void Strip(List<Vtx> list, float a0, float a1, float b0, float b1, float y, Vector3 tint, Vector4 fx, float uv) =>
+            void Strip(List<Vtx> list, Frame f0, Frame f1, float a0, float a1, float b0, float b1, float y, Vector3 tint, Vector4 fx, float uv) =>
                 Quad(list, f0.At(a0, y), f0.At(b0, y), f1.At(b1, y), f1.At(a1, y), new(a0 * uv, s * uv), new(b0 * uv, s * uv), new(b1 * uv, (s + 1) * uv), new(a1 * uv, (s + 1) * uv), n, tint, fx, near);
             // No yellow lines across a junction or a crossing.
-            bool lines = !_l.Route.Junctions.Any(j => s + .5f > (j.Signals ? j.StopLine : j.S - Junction.Half) && s + .5f < (j.Signals ? j.FarCrossing + Junction.CrossingWidth : j.S + Junction.Half));
+            bool lines = !_l.Route.Junctions.Any(j => s + .5f > (j.Signals ? j.StopLine : j.S - j.Extent) && s + .5f < (j.Signals ? j.FarCrossing + Junction.CrossingWidth : j.S + j.Extent));
             const int N = 6;
             for (int i = 0; i < N; i++)
             {
                 float a = i * 2f / N - 1, b = (i + 1) * 2f / N - 1;
-                Strip(road, a * h0, a * h1, b * h0, b * h1, 0, new(.85f), new(1, h0, 0, lines ? 1 : 0), 1);
+                Strip(road, f0, f1, a * h0, a * h1, b * h0, b * h1, 0, new(.85f), new(1, h0, 0, lines ? 1 : 0), 1);
             }
             float outer = StreetLayout.FacadeX(_l.Route.DistrictAt(s)) + .6f, k = StreetLayout.KerbHeight;
             foreach (int side in (int[])[-1, 1])
             {
                 if (_l.Route.Opening(s + .5f, side)) continue;
-                Kerb(pave, f0.At(h0 * side, 0), f1.At(h1 * side, 0), f0.Right * -side, near);
+                Frame b0 = _l.Path.Beside(s, side), b1 = _l.Path.Beside(s + 1, side);
+                Kerb(pave, b0.At(h0 * side, 0), b1.At(h1 * side, 0), b0.Right * -side, near);
                 for (int i = 0; i < 3; i++)
                 {
                     float t0 = i / 3f, t1 = (i + 1) / 3f;
-                    Strip(pave, side * (h0 + (outer - h0) * t0), side * (h1 + (outer - h1) * t0), side * (h0 + (outer - h0) * t1), side * (h1 + (outer - h1) * t1), k, PaveTint, PaveFx, PaveUv);
+                    Strip(pave, b0, b1, side * (h0 + (outer - h0) * t0), side * (h1 + (outer - h1) * t0), side * (h0 + (outer - h0) * t1), side * (h1 + (outer - h1) * t1), k, PaveTint, PaveFx, PaveUv);
                 }
             }
         }
@@ -421,6 +429,59 @@ public sealed class Street : IDisposable
         }
     }
 
+    /// <summary>The ground of a turn that the bus's own way does not cover: the open middle, the two other streets and the three outer corners.</summary>
+    private void Crossroads(Dictionary<(string, string), List<Vtx>> o, Junction j, Emitter[] near)
+    {
+        var road = List(o, "Road", "asphalt");
+        var pave = List(o, "Road", "paving");
+        var c = _l.Path.Crossing(j);
+        const float H = Junction.TurnArmHalf, R = Junction.RoadHalf, Reach = H + StreetLayout.FlankDepth + 42.3f, Arc = Junction.ArcRadius;
+        float main = _l.Route.RoadHalf(j.S), wall = StreetLayout.FacadeX(District.OldTown), k = StreetLayout.KerbHeight;
+        Vector3 on = c.Forward, to = c.Right * j.Way, off = -to, up = Vector3.UnitY;
+        Vector3 At(Vector3 a, float x, Vector3 b, float z, float y = 0) => c.Pos + a * x + b * z + up * y;
+        void Tile(List<Vtx> list, Vector3 a, float x0, float x1, Vector3 b, float z0, float z1, float y, float cell, Vector3 tint, Func<float, float, Vector4> fx, float uv)
+        {
+            int nx = Math.Max(1, (int)MathF.Ceiling((x1 - x0) / cell)), nz = Math.Max(1, (int)MathF.Ceiling((z1 - z0) / cell));
+            for (int i = 0; i < nx; i++)
+                for (int q = 0; q < nz; q++)
+                {
+                    float p0 = x0 + (x1 - x0) * i / nx, p1 = x0 + (x1 - x0) * (i + 1) / nx, q0 = z0 + (z1 - z0) * q / nz, q1 = z0 + (z1 - z0) * (q + 1) / nz;
+                    Quad(list, At(a, p0, b, q0, y), At(a, p1, b, q0, y), At(a, p1, b, q1, y), At(a, p0, b, q1, y), new Vector2(q0, p0) * uv, new Vector2(q0, p1) * uv, new Vector2(q1, p1) * uv, new Vector2(q1, p0) * uv, up, tint, fx(p0, q0), near);
+                }
+        }
+        // A hand's breadth lower than the carriageway laid over it, too little to see.
+        Tile(road, to, -H, Arc, on, -Arc, H, -.015f, 1.6f, new(.85f), (_, _) => new(1, 99, 0, 0), 1);
+        foreach (var (arm, beside) in ((Vector3, Vector3)[])[(off, -on), (on, to)])
+        {
+            Tile(road, arm, H, Reach, beside, -R, R, 0, 1.5f, new(.85f), (x, _) => new(1, R, 0, x > H + 6 ? 1 : 0), 1);
+            // On the side of the main street the pavement starts at its wall, on the other at the corner block.
+            foreach (var (e, from) in ((int, float)[])[(1, wall), (-1, H)])
+            {
+                Tile(pave, arm, from, Reach, beside * e, R, H + .1f, k, 1.45f, PaveTint, (_, _) => PaveFx, PaveUv);
+                for (float x = from; x < Reach; x += 1.5f) Kerb(pave, At(arm, x, beside, R * e), At(arm, Math.Min(x + 1.5f, Reach), beside, R * e), beside * -e, near);
+            }
+        }
+        // Corners: a wall runs off along a, another along b, and the kerb goes round between them.
+        void Corner(Vector3 v, Vector3 a, float wa, Vector3 b, float wb)
+        {
+            const float Radius = 2.2f;
+            Vector3 hub = v + up * k, bend = v - b * wa - a * wb, mid = bend + (a + b) * Radius;
+            var rim = new List<Vector3> { v - b * wa };
+            for (int i = 0; i <= 8; i++) { var (sin, cos) = MathF.SinCos(MathF.PI / 2 * i / 8); rim.Add(mid - b * (Radius * cos) - a * (Radius * sin)); }
+            rim.Add(v - a * wb);
+            for (int i = 1; i < rim.Count; i++)
+            {
+                Vector3 p = rim[i - 1], q = rim[i];
+                Vector2 U(Vector3 x) => new Vector2(Vector3.Dot(x - c.Pos, a), Vector3.Dot(x - c.Pos, b)) * PaveUv;
+                Quad(pave, p + up * k, q + up * k, hub, hub, U(p), U(q), U(hub), U(hub), up, PaveTint, PaveFx, near);
+                if ((q - p).LengthSquared() > 1e-4f) Kerb(pave, p, q, Vector3.Normalize((p + q) / 2 - mid), near);
+            }
+        }
+        Corner(At(off, wall, on, -H), -on, wall - main, off, H - R);
+        Corner(At(off, H, on, H), off, H - R, on, H - R);
+        Corner(At(to, H, on, wall), on, H - R, to, wall - main);
+    }
+
     private void Terminus(Dictionary<(string, string), List<Vtx>> o, Func<float, Emitter[]> near)
     {
         var road = List(o, "Road", "asphalt");
@@ -482,7 +543,7 @@ public sealed class Street : IDisposable
             Quad(wall, f.At(x, k, QuayS), f.At(x + 4, k, QuayS), f.At(x + 4, Sea - 1, QuayS), f.At(x, Sea - 1, QuayS), new(x, 0), new(x + 4, 0), new(x + 4, 3), new(x, 3), -f.Forward, new(.3f), none, near(QuayS));
         var water = List(o, "Water", "concrete");
         Quad(water, f.At(Quay, Sea, -400), f.At(420, Sea, -400), f.At(420, Sea, QuayS), f.At(Quay, Sea, QuayS), default, default, default, default, Vector3.UnitY, Vector3.One, new(1, 0, 0, 0), []);
-        Quad(water, f.At(End, Sea, QuayS), f.At(420, Sea, QuayS), f.At(420, Sea, 420), f.At(End, Sea, 420), default, default, default, default, Vector3.UnitY, Vector3.One, new(1, 0, 0, 0), []);
+        Quad(water, f.At(End, Sea, QuayS), f.At(420, Sea, QuayS), f.At(420, Sea, Footprint.HarbourTo), f.At(End, Sea, Footprint.HarbourTo), default, default, default, default, Vector3.UnitY, Vector3.One, new(1, 0, 0, 0), []);
     }
 
     private void Paint(Dictionary<(string, string), List<Vtx>> o, Marking m, Emitter[] near)
@@ -492,7 +553,7 @@ public sealed class Street : IDisposable
         (float L, float T, float R, float B) c = m.Kind switch
         {
             Mark.BusStop => (128, 0, 512, 1024), Mark.LookRight => (512, 0, 1024, 256), Mark.LookLeft => (512, 256, 1024, 512),
-            Mark.Box => (512, 512, 1024, 1024), _ => (32, 32, 96, 96),
+            Mark.Box => (512, 512, 1024, 1024), Mark.TurnLeft => (0, 160, 128, 500), Mark.TurnRight => (128, 160, 0, 500), _ => (32, 32, 96, 96),
         };
         // The look-right boxes are read from the kerb, so they lie across the direction of traffic.
         bool turned = m.Kind is Mark.LookRight or Mark.LookLeft;
@@ -504,7 +565,8 @@ public sealed class Street : IDisposable
         for (int i = 0; i < n; i++)
         {
             float t0 = i / (float)n, t1 = (i + 1f) / n;
-            Frame a = _l.Path.At(Math.Max(m.S + (t0 - .5f) * m.L, 0)), b = _l.Path.At(Math.Max(m.S + (t1 - .5f) * m.L, 0));
+            Frame On(float s) => m.On is { } f ? f with { Pos = f.Pos + f.Forward * s } : _l.Path.At(Math.Max(s, 0));
+            Frame a = On(m.S + (t0 - .5f) * m.L), b = On(m.S + (t1 - .5f) * m.L);
             const float Y = .012f;
             Quad(list, a.At(m.X - m.W / 2, Y), a.At(m.X + m.W / 2, Y), b.At(m.X + m.W / 2, Y), b.At(m.X - m.W / 2, Y), At(0, t0), At(1, t0), At(1, t1), At(0, t1), Vector3.UnitY, tint, new(1, 0, 0, 0), near);
         }
@@ -572,7 +634,7 @@ public sealed class Street : IDisposable
         int cols = g.Vertical ? 8 : 2;
         var cell = g.Vertical ? new Vector2(1 / 8f, .5f) : new Vector2(.5f, 1 / 8f);
         var uv = new Vector2(g.Cell % cols, g.Cell / cols) * cell;
-        var fx = new Vector4(info.Neon ? 5.5f : 1.35f, g.Cell / 17f + g.S * .01f, g.Flicker ? 1 : 0, 0);
+        var fx = new Vector4(_l.Route.Dark(g.S) ? .02f : info.Neon ? 5.5f : 1.35f, g.Cell / 17f + g.S * .01f, g.Flicker ? 1 : 0, 0);
         const float T = .11f;
         foreach (int s in g.Kind == SignKind.Fascia ? (int[])[1] : [1, -1])
         {
@@ -590,7 +652,7 @@ public sealed class Street : IDisposable
         }
         // Steel brackets back to the wall, and a stay cable for the long ones.
         float facade = StreetLayout.FacadeX(_l.Route.DistrictAt(g.S)) * g.Side;
-        var f = _l.Path.At(g.S);
+        var f = _l.Path.Beside(g.S, g.Side);
         float inner = g.X + g.W / 2 * g.Side, reach = Math.Abs(facade - inner);
         foreach (float k in (float[])[-.4f, .4f])
             Box(body, g.Centre + f.Right * (g.Side * (g.W / 2 + reach / 2)) + Vector3.UnitY * (g.H * k), f.Right, Vector3.UnitY, f.Forward, new(reach / 2, .03f, .03f), dark * 1.5f, default, near);

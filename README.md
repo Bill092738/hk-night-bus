@@ -22,8 +22,8 @@ Every street is generated from a seed. It starts at a harbour terminus, runs
 through an old shopping street with a crossroads and ends in a dense walled
 block. The city, the bus company, the route and all shop names are fictional.
 
-> **Status: look demo.** One generated street of about 800 m with four stops,
-> a ride of about three minutes, and one short sample story. You cannot
+> **Status: look demo.** Generated routes of about 1,000 m with 6 to 10 stops,
+> a ride of about five minutes, and one short sample story. You cannot
 > get off the bus yet. See [Limitations](#limitations).
 
 ## Contents
@@ -44,6 +44,7 @@ block. The city, the bus company, the route and all shop names are fictional.
 Checked ones work today.
 
 - [x] **A bus ride.** Double-decker with free seats on both decks, its inside modelled after Hong Kong buses of the time. You walk from seat to seat, stairs included. It keeps to the left, calls at every stop, opens its doors and waits at red lights.
+- [x] **Generated routes.** Every ride has its own: 6 to 10 stops, crossroads where the bus waits for the green light and turns, and things that happen on the way, from a stalled taxi to a power cut.
 - [x] **Generated streets.** Another seed is another street: buildings, signs, shops, people and traffic. The same seed is always the same street.
 - [x] **Weather.** Clear to rainstorm, or changing by itself. Rain falls, runs down the glass, drips from awnings, fills puddles and dries up again.
 - [x] **Shops with interiors.** A convenience store, a ramen bar and an izakaya, a few on each street.
@@ -58,7 +59,7 @@ Checked ones work today.
 - [x] **Chinese and English.** Menus, key hints and stories. The signs in the street stay Chinese.
 - [x] **Tuning panel.** Every look parameter is a slider, saved per district.
 - [ ] **Getting off.** Leave the bus at a stop and walk into the shops.
-- [ ] **More city.** Turning at junctions, other districts.
+- [ ] **More city.** Other districts.
 
 ## Quick start
 

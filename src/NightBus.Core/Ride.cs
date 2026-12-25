@@ -28,12 +28,43 @@ public sealed class Ride(Route route, float signalOffset = 0)
 
     private float _dwell = DwellSeconds - FirstDwellSeconds;
     private bool _committed;
+    private int _happening;             // the next one ahead
+    private float _held;
+
+    /// <summary>What is going on ahead, and for how many seconds. Null while the road is clear.</summary>
+    public (Happening What, float Seconds)? Now { get; private set; }
+    /// <summary>The one just got past, still to be seen for a while.</summary>
+    public (Happening What, float Seconds)? Past { get; private set; }
+    /// <summary>People take this long to get over, a stalled engine that long to start.</summary>
+    public const float CrossingSeconds = 5.6f, StalledSeconds = 9;
     private float _signal;
 
     public float SignalPhase => Signals.Phase(Clock, signalOffset);
     public float Fade => Math.Clamp(Clock / FadeSeconds, 0, 1) * Math.Clamp(1 - Ended / FadeSeconds, 0, 1);
 
-    public float CruiseAt(float s) => 6.6f - 1.2f * route.WalledBlend(s);
+    /// <summary>Walking pace round a corner: a bus of twelve metres needs the whole crossroads.</summary>
+    public const float TurnSpeed = 3.4f;
+
+    public float CruiseAt(float s)
+    {
+        float v = 6.6f - 1.2f * route.WalledBlend(s);
+        // Slow before the front wheels start to turn, and faster again once the rear ones are straight.
+        foreach (var h in route.Happenings)
+            if (h.Kind == HappeningKind.Works && s < h.S + h.Half + HalfLength)
+            {
+                float left = h.S - h.Half - HalfLength - s;
+                v = Math.Min(v, left <= 0 ? 2.4f : MathF.Sqrt(2.4f * 2.4f + 2 * .7f * left));
+                break;
+            }
+        foreach (var j in route.Junctions)
+            if (j.Turn != Turn.None && s < j.S + Junction.ArcHalf + HalfLength * .6f)
+            {
+                float left = j.S - Junction.ArcHalf - HalfLength * .6f - s;
+                v = Math.Min(v, left <= 0 ? TurnSpeed : MathF.Sqrt(TurnSpeed * TurnSpeed + 2 * .8f * left));
+                break;
+            }
+        return v;
+    }
 
     /// <summary>Jump to a point already at cruising speed, for screenshots and clips.</summary>
     public void Start(float s)
@@ -43,6 +74,7 @@ public sealed class Ride(Route route, float signalOffset = 0)
         bool here = Math.Abs(route.Stops[NextStop].S - S) < .5f;
         (Phase, Doors, Speed) = here ? (RidePhase.DoorsOpen, 1, 0) : (RidePhase.Driving, 0, CruiseAt(S));
         (_dwell, _committed, Ended) = (DoorSeconds, false, 0);
+        (_happening, _held, Now, Past) = (0, 0, null, null);
         Clock = Math.Max(Clock, FadeSeconds);
     }
 
@@ -65,6 +97,7 @@ public sealed class Ride(Route route, float signalOffset = 0)
             (Speed, Phase, Doors) = (Real(r.Speed, 0, 8), RidePhase.Driving, 0);
         }
         (Paused, _committed, Ended) = (r.Paused, r.Committed, 0);
+        (_happening, _held, Now, Past) = (0, 0, null, null);
         _signal = route.Junctions.FirstOrDefault(x => x.Signals && x.StopLine - LineGap - HalfLength > S - .3f).S;
     }
 
@@ -108,6 +141,7 @@ public sealed class Ride(Route route, float signalOffset = 0)
                 if (!go && !_committed) { held = true; target = Math.Min(target, Approach(left)); }
             }
         }
+        target = Math.Min(target, Ahead(dt));
         if (Paused) target = 0;
         Speed += Math.Clamp(target - Speed, -HardestBrake * dt, Accel * dt);
         S += Speed * dt;
@@ -115,6 +149,22 @@ public sealed class Ride(Route route, float signalOffset = 0)
         if (stop - S > .005f || Paused) return;
         S = stop; Speed = 0; _dwell = 0;
         Phase = RidePhase.DoorsOpen;
+    }
+
+    /// <summary>Brakes for whoever is in the way and waits until they are gone.</summary>
+    private float Ahead(float dt)
+    {
+        while (_happening < route.Happenings.Count && route.Happenings[_happening] is var p && (p.Kind is HappeningKind.Works or HappeningKind.Dark || p.S - 2 < S)) { if (_held > 0) Past = (p, _held); _happening++; _held = 0; }
+        if (Past is var (was, since)) Past = since < StalledSeconds + 22 ? (was, since + dt) : null;
+        if (_happening >= route.Happenings.Count) { Now = null; return float.MaxValue; }
+        var h = route.Happenings[_happening];
+        float left = h.S - HalfLength - (h.Kind == HappeningKind.Taxi ? 6.5f : 4.5f) - S;
+        // The people step off the kerb when the bus is near enough to matter; the taxi has been standing there all along.
+        bool begun = _held > 0 || (h.Kind == HappeningKind.Crossing ? left < 15 : left < 1 && Speed < .3f);
+        if (begun && !Paused) _held += dt;
+        Now = left < 90 ? (h, _held) : null;
+        if (_held > (h.Kind == HappeningKind.Crossing ? CrossingSeconds : StalledSeconds)) return float.MaxValue;
+        return left < 45 && (begun || h.Kind == HappeningKind.Taxi) ? Approach(left) : float.MaxValue;
     }
 
     /// <summary>Speed from which a gentle brake stops in the distance left, with a slow creep over the last metre.</summary>

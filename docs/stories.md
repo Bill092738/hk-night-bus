@@ -93,6 +93,8 @@ Distances are metres along the street. The names appear on stop flags, street pl
 - The street starts at the harbour terminus, becomes the old town at 108 m and the walled block at `walledFrom`.
 - The first stop is always at 46. There are 2 to 8, at least 60 m apart; the street runs on 100 m past the last. Shelters only fit in the old town.
 - Side streets lie in the old town, 72 m apart, at multiples of 3 m. Traffic lights need a street on both sides.
+- `"turn": "left"` or `"right"` in a junction makes the bus turn there. It needs `left`, `right` and `signals` all true. Turns must be 120 m apart and alternate, and to the right lies the harbour: a first turn to the right needs `at` 310 or more.
+- `"happenings": [ { "kind": "taxi", "at": 425 } ]` puts something in the way: `crossing` (people run over the street), `taxi` (one has stalled; the bus waits nine seconds), `works` (a narrow place), `dark` (no power for 64 m). Keep them 25 m or more from stops and junctions.
 
 The checker explains any rule a route breaks.
 

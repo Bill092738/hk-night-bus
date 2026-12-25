@@ -2,7 +2,7 @@
 
 - `NightBus.Core` must never reference MonoGame. Structural choices use `Rand`'s integer methods; never `HashCode.Combine`.
 - After changing the generator: `dotnet run --project src/NightBus.Tools -c Release -- check 1000` and `dotnet test -c Release`. Bump `StreetLayout.GeneratorVersion` when existing seeds change.
-- After changing anything visible: take screenshots (`--screenshot F.png --exit`, no window opens) from an upper seat, a lower seat and `--outside`, in all three districts (`--km 0.046`, `--km 0.13`, `--km 0.60`) and at the crossroads (`--km 0.194 --signal 28`), and look at them. `--eye S,X,Y` stands a camera anywhere.
+- After changing anything visible: take screenshots (`--screenshot F.png --exit`, no window opens) from an upper seat, a lower seat and `--outside`, in all three districts (`--n28 --km 0.046`, `0.13`, `0.60`), at the crossroads (`--n28 --km 0.194 --signal 28`) and round a turn (`--seed 1234 --km 0.268`), and look at them. `--eye S,X,Y` stands a camera anywhere.
 - After editing `assets/shaders`, `blender/` or `scripts/make_*.py`: `scripts/build_assets.sh [shaders|modules|furniture|shops|bus|signs]`. Commit the outputs.
 - Shaders are Shader Model 3 (DesktopGL). `common.fxh` is spliced in by the tool; do not `#include` it.
 - Junctions, stops and signals are laid out from `Route.Junctions`, `Route.Stops` and `Signals`; dimensions and their sources are in `docs/references.md`.
@@ -12,6 +12,7 @@
 - Cabin light: `blender/cabin.py` bakes `cabin_*.png` (needs Blender from blender.org: `BLENDER=... scripts/build_assets.sh bus`, about 8 minutes on an RTX card). Any change to the bus, its seats or riders needs a new bake; `build_bus.py -- assets 0` rebuilds the model only, for a quick look. Riders are part of `bus.glb`.
 - The look is dim and slightly warm, with a short view distance. Check pictures at gamma 1; `--brightness` shows the brightness page.
 - Stories: `stories/ID/` holds `story.json` and `script.txt`, described in `docs/stories.md`; keep that file in step with `Script.cs`. Check with `dotnet run --project src/NightBus.Tools -c Release -- story stories/ID`, look with `--story ID --record F.mp4`. Text is Traditional Chinese; `script.en.txt` holds the English.
+- Free rides use `RouteMaker.Make(seed)`; `--n28` is the fixed `Route.Default`, whose streets must not change by accident. On the outside of a turn the walls do not follow the way of the bus: place things on a side with `Path.Beside(s, side)`, not `Path.At(s)`. A new stop name needs a recording (`make_voices.py` without a story).
 - Routes are data (`Route`). Never hard-code a stop, a junction or a district boundary; ask `layout.Route`.
 - Every push that changes something a player or author can notice gets an entry in `docs/CHANGELOG.md`, which also holds what is planned.
 - Words the player reads are written as `L("中文", "English")`, both at once. A new key goes in `Hints()`. Settings change through `Change`, never by toggling inside it. Look at the pages in both languages: `--page title|stories|settings|pause`, `--lang en`, and `--hints bottom` for the ride.

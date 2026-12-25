@@ -15,9 +15,32 @@ Roughly in this order. Nothing here is promised, and the order may change.
   a script says so. Riders are part of the baked bus model today.
 - **Getting off.** Leave the bus at a stop, walk into the shops, take the
   next bus.
-- **More city.** Turning at junctions, other districts.
+- **More city.** Other districts.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
+
+## 2026-12-25 · Routes that turn
+
+### Added
+
+- **Every free ride has a route of its own**, made from the seed like the
+  street: 6 to 10 stops instead of 4, 850 to 1,400 m, with its own number,
+  destination and stop names. The game starts with another one every time;
+  `--seed` asks for a certain one, `--n28` for the old fixed route.
+- **The bus turns corners.** At three or four crossroads it waits for the
+  green light and turns left or right at walking pace. The street it leaves
+  goes on, another leads off, and the building on the inside of the bend is
+  rounded, like many old corner houses. Arrows on the road say which way.
+- **Things happen on the way**: people run over the street in front of the
+  bus, a taxi has stalled and blinks until it starts again, a dug-up gutter
+  leaves a narrow gap, and for a stretch the power is out and everything is
+  dark.
+- 18 new stop names, announced in all three languages.
+- Stories can use turns and happenings in their routes.
+
+### Changed
+
+- Saves of a free ride made before this start on the new route of their seed.
 
 ## 2026-12-25 · A dot to aim with
 

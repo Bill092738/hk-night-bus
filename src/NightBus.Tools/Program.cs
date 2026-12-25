@@ -49,7 +49,7 @@ static int ListVoices(string? folder)
     try
     {
         var story = folder == null ? null : Story.Load(folder, Assets(folder));
-        IEnumerable<Route> routes = story == null ? [Route.Default] : story.Scenes.Values.Select(s => s.Route).Where(r => !ReferenceEquals(r, Route.Default));
+        IEnumerable<Route> routes = story == null ? [Route.Default, new() { Stops = [Route.Default.Stops[0], .. RouteMaker.StopNames.Concat(RouteMaker.LastNames).Select(n => new BusStop(n.Name, n.English, 0, false))] }] : story.Scenes.Values.Select(s => s.Route).Where(r => !ReferenceEquals(r, Route.Default));
         var lines = (story?.Spoken.SelectMany(l => l.Value.Select(s => (Language: l.Key, Line: s))) ?? []).Concat(routes.SelectMany(Spoken.Announcements)).Distinct();
         Console.WriteLine(JsonSerializer.Serialize(new
         {

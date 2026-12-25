@@ -56,7 +56,14 @@ public static class LayoutCheck
         foreach (ShopKind k in Enum.GetValues<ShopKind>()) if (l.Shops.All(x => x.Kind != k)) e.Add($"no {k} on this street");
         if (l.Shops.Count > 24 * Math.Max(1, l.Route.Length / 800f)) e.Add($"{l.Shops.Count} modelled shops is too many");
         foreach (var b in l.Route.Stops.Skip(1)) if (!l.Shops.Any(x => Math.Abs(x.S - b.S) < StreetLayout.ShopNearStop)) e.Add($"{b.Name}: no shop within a short walk");
-        foreach (var j in l.Route.Junctions)
+        if (l.Route.Junctions.Any(j => j.Turn != Turn.None) && Footprint.Clash(l.Path, l.Route) is { } clash) e.Add(clash);
+        foreach (var j in l.Route.Junctions.Where(j => j.Turn != Turn.None))
+        {
+            var (a, b) = (l.Path.At(j.S - Junction.ArcHalf), l.Path.At(j.S + Junction.ArcHalf));
+            if (Math.Abs(System.Numerics.Vector3.Dot(a.Forward, b.Forward)) > .001f) e.Add($"turn {j.S:F0}: not a right angle");
+            if (Math.Abs(a.Pos.Y - b.Pos.Y) > .01f) e.Add($"turn {j.S:F0}: not level");
+        }
+        foreach (var j in l.Route.Junctions.Where(j => j.Turn == Turn.None))
         {
             // Side streets reuse the main street's coordinates, which only works where it is straight.
             var a = l.Path.At(j.S - Junction.Half); var b = l.Path.At(j.S + Junction.Half);
@@ -89,7 +96,7 @@ public static class LayoutCheck
             float s = Route.SeafrontTo;
             var spans = l.Plots.Where(p => p.Side == side).Select(p => (p.S0, End: p.S0 + p.Width))
                 .Concat(l.Alleys.Where(a => a.Side == side).Select(a => (S0: a.S - a.Width / 2, End: a.S + a.Width / 2)))
-                .Concat(l.Route.Junctions.Where(j => j.Opens(side)).Select(j => (S0: j.S - Junction.Half, End: j.S + Junction.Half)))
+                .Concat(l.Route.Junctions.Where(j => j.Opens(side)).Select(j => (S0: j.S - j.Gap, End: j.S + j.Gap)))
                 .OrderBy(x => x.S0);
             foreach (var (s0, end) in spans)
             {
@@ -108,7 +115,7 @@ public static class LayoutCheck
         return e;
     }
 
-    private static readonly string[] Standing = ["signal", "stop_pole", "shelter", "queue_rail", "kerb_rail", "ped", "ph_", "lamp", "quay_rail"];
+    private static readonly string[] Standing = ["signal", "stop_pole", "shelter", "queue_rail", "kerb_rail", "ped", "ph_", "lamp", "quay_rail", "works"];
 
     /// <summary>Distance along the street and sideways from its centre.</summary>
     private static (float S, float X) Locate(StreetPath path, System.Numerics.Vector3 p)

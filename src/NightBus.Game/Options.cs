@@ -19,7 +19,7 @@ public sealed class Options
     public Core.VoiceLanguage? Voice;
     public HintPlace? Hints;
     public int Width = 1920, Height = 1080, Fps = 60, Bench;
-    public bool Outside, Exit, Panel, Hud = true, Fullscreen, Brightness, Glide, Dot;
+    public bool Outside, Exit, Panel, Hud = true, Fullscreen, Brightness, Glide, Dot, Fixed;
     /// <summary>Asked for a place to be, so the main menu is skipped.</summary>
     public bool Direct;
     /// <summary>For the player's screen; null takes the saved value, or 1 without a window.</summary>
@@ -29,7 +29,8 @@ public sealed class Options
 
     private const string Help = """
         usage: NightBus [options]
-          --seed N            street seed (default 1234)
+          --seed N            route and street (default: another one every time, 1234 without a window)
+          --n28               the fixed route N28 instead of the one that belongs to the seed
           --km X              start X km along the street, already moving
           --seat ID           seat from assets/seats.json, e.g. U01A, L05D (default U01A)
           --outside           follow camera instead of a seat
@@ -58,6 +59,7 @@ public sealed class Options
     public static Options? Parse(string[] a)
     {
         var o = new Options();
+        bool seeded = false;
         try
         {
             for (int i = 0; i < a.Length; i++)
@@ -66,7 +68,7 @@ public sealed class Options
                 float F() => float.Parse(Next(), CultureInfo.InvariantCulture);
                 switch (a[i])
                 {
-                    case "--seed": o.Seed = ulong.Parse(Next()); break;
+                    case "--seed": o.Seed = ulong.Parse(Next()); seeded = true; break;
                     case "--km": o.S = F() * 1000; o.Direct = true; break;
                     case "--seat": o.Seat = Next(); o.Direct = true; break;
                     case "--outside": o.Outside = o.Direct = true; break;
@@ -98,6 +100,7 @@ public sealed class Options
                     case "--lang": o.English = Next() switch { "en" => true, "zh" => false, var x => throw new FormatException($"no language {x}") }; break;
                     case "--voice": o.Voice = Next() switch { "yue" => Core.VoiceLanguage.Cantonese, "cmn" => Core.VoiceLanguage.Mandarin, "en" => Core.VoiceLanguage.English, "off" => Core.VoiceLanguage.Off, var x => throw new FormatException($"no voice {x}") }; break;
                     case "--walk": o.Walk = Next(); o.Direct = true; break;
+                    case "--n28": o.Fixed = true; break;
                     case "--dot": o.Dot = true; break;
                     case "--glide": o.Glide = true; break;
                     case "--level": o.Level = Math.Clamp(int.Parse(Next()), 0, 3); break;
@@ -112,6 +115,8 @@ public sealed class Options
                     default: throw new FormatException($"unknown option {a[i]}");
                 }
             }
+            // Another route every evening, unless one is asked for or the picture has to be repeatable.
+            if (!seeded && !o.Unattended && !o.Fixed) o.Seed = (ulong)Random.Shared.Next(1, 100000);
             return o;
         }
         catch (Exception e) when (e is FormatException or OverflowException or IndexOutOfRangeException)

@@ -29,6 +29,10 @@ for row, (cn, en, flip) in enumerate((("望右", "LOOK RIGHT", 1), ("望左", "L
     ax = 910
     d.line([ax - 50, y + 170, ax + 50, y + 170], fill=255, width=20)
     d.polygon([(ax + 80 * flip, y + 170), (ax + 25 * flip, y + 125), (ax + 25 * flip, y + 215)], fill=255)
+# Arrow for a lane that turns left, long and narrow for the same reason; the game mirrors it.
+arrow = Image.new("L", (512, 1360), 0); q = ImageDraw.Draw(arrow)
+q.rectangle([290, 560, 380, 1340], fill=255); q.arc([110, 300, 380, 820], 270, 360, fill=255, width=90); q.rectangle([190, 300, 250, 390], fill=255); q.polygon([(20, 345), (200, 130), (200, 560)], fill=255)
+m.paste(arrow.resize((128, 340), Image.LANCZOS), (0, 160))
 box = Image.new("L", (512, 512), 0); b = ImageDraw.Draw(box)
 for k in range(-512, 1025, 128): b.line([k, 0, k + 512, 512], fill=255, width=11); b.line([k, 512, k + 512, 0], fill=255, width=11)
 b.rectangle([0, 0, 511, 511], outline=255, width=14); m.paste(box, (512, 512))

@@ -2,16 +2,34 @@ using System.Text.Json.Serialization;
 
 namespace NightBus.Core;
 
+/// <summary>Which way the bus turns at a junction.</summary>
+public enum Turn { None, Left, Right }
+
 /// <summary>A gap in the street wall. Half is the opening, RoadHalf the side carriageway; the rest is pavement.</summary>
 public readonly record struct Junction([property: JsonPropertyName("at")] float S, bool Left, bool Right, bool Signals, string Name, string English)
 {
     public const float Half = 6, RoadHalf = 3.5f;
     /// <summary>Crossings sit just outside the opening; the stop line is a metre short of the first row of studs.</summary>
     public const float CrossingWidth = 2.8f;
-    [JsonIgnore] public float NearCrossing => S - Half - 0.4f - CrossingWidth;
-    [JsonIgnore] public float FarCrossing => S + Half + 0.4f;
+    /// <summary>A turn is a quarter circle of 24 m along the middle of the road. The street the bus comes from goes on, and one leads off the other way.</summary>
+    public const int ArcHalf = 12;
+    public const float ArcRadius = 2 * ArcHalf / (MathF.PI / 2);
+    /// <summary>On the outside of a turn the walls run straight on for this far, up to the corners of the other streets.</summary>
+    public const int WallPast = 9;
+    /// <summary>Half the width of the streets that leave a turn, from wall to wall.</summary>
+    public const float TurnArmHalf = ArcRadius - WallPast;
+    public Turn Turn { get; init; }
+    /// <summary>-1 left, 1 right, 0 straight on.</summary>
+    [JsonIgnore] public int Way => Turn switch { Turn.Left => -1, Turn.Right => 1, _ => 0 };
+    /// <summary>Metres before and after S that belong to the junction.</summary>
+    [JsonIgnore] public float Extent => Turn == Turn.None ? Half : ArcHalf;
+    [JsonIgnore] public float NearCrossing => S - Extent - 0.4f - CrossingWidth;
+    [JsonIgnore] public float FarCrossing => S + Extent + 0.4f;
     [JsonIgnore] public float StopLine => NearCrossing - 1.1f;
-    public bool Opens(int side) => side < 0 ? Left : Right;
+    /// <summary>The wall on the inside of a turn goes round the corner without a gap.</summary>
+    public bool Opens(int side) => Turn == Turn.None ? side < 0 ? Left : Right : side == -Way;
+    /// <summary>Half the gap in the wall, measured along the way of the bus.</summary>
+    [JsonIgnore] public float Gap => Turn == Turn.None ? Half : ArcHalf - WallPast;
 }
 
 /// <summary>S is where the middle of the bus halts; the queue starts at its front door.</summary>
@@ -23,6 +41,17 @@ public readonly record struct BusStop(string Name, string English, [property: Js
     public const float WalkRange = 80;
 }
 
+/// <summary>Crossing: people run over the street in front of the bus. Taxi: one has stalled in the way. Works: a narrow place by the kerb. Dark: the power is out for a stretch.</summary>
+public enum HappeningKind { Crossing, Taxi, Works, Dark }
+
+/// <summary>Something that happens on the way, at S metres along it.</summary>
+public readonly record struct Happening(HappeningKind Kind, [property: JsonPropertyName("at")] float S)
+{
+    /// <summary>Metres before and after S that it takes up.</summary>
+    public const float WorksHalf = 8, DarkHalf = 32;
+    [JsonIgnore] public float Half => Kind switch { HappeningKind.Works => WorksHalf, HappeningKind.Dark => DarkHalf, _ => 5 };
+}
+
 /// <summary>
 /// Where the bus goes: how long each district is, and where the stops and side streets are. The seed fills in the rest.
 /// Every route starts at the harbour terminus. Problems() says what the generator cannot build.
@@ -31,7 +60,7 @@ public sealed record Route
 {
     public const int SeafrontTo = 108;
     public const float TerminusStop = 46;
-    public const int MaxLength = 1600, MaxStops = 8;
+    public const int MaxLength = 2000, MaxStops = 12;
 
     public string Number { get; init; } = "N28";
     public string Destination { get; init; } = "渡輪碼頭";
@@ -46,6 +75,9 @@ public sealed record Route
         new("海旁總站", "Hoi Pong Terminus", TerminusStop, true), new("平瀾街口", "Ping Lan Street", 262, true),
         new("石井里", "Shek Tseng Lane", 520, false), new("舊墟尾", "Kau Hui Mei", 700, false),
     ];
+
+    /// <summary>In order. Most routes written by hand have none.</summary>
+    public IReadOnlyList<Happening> Happenings { get; init; } = [];
 
     public static readonly Route Default = new();
 
@@ -66,7 +98,13 @@ public sealed record Route
 
     /// <summary>True where the pavement on this side is interrupted (plus a margin), so street furniture keeps off.</summary>
     public bool Opening(float s, int side, float margin = 0)
-        => s < SeafrontTo + margin || Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < Junction.Half + margin);
+        => s < SeafrontTo + margin || Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < j.Gap + margin);
+
+    /// <summary>No lamps, no signs, no light in any window.</summary>
+    public bool Dark(float s) => Happenings.Any(h => h.Kind == HappeningKind.Dark && Math.Abs(s - h.S) < Happening.DarkHalf);
+
+    /// <summary>In the bend of a turn, or within a margin of it.</summary>
+    public bool Bends(float s, float margin = 0) => Junctions.Any(j => j.Turn != Turn.None && Math.Abs(s - j.S) < Junction.ArcHalf + margin);
 
     /// <summary>Pavement taken by a stop, or by a crossing and its signals.</summary>
     public bool Reserved(float s, int side)
@@ -108,9 +146,23 @@ public sealed record Route
             Bays(j.Name, j.S);
             if (string.IsNullOrWhiteSpace(j.Name) || string.IsNullOrWhiteSpace(j.English)) e.Add($"junction {i} needs a name and an english name");
             if (!j.Left && !j.Right) e.Add($"{j.Name}: a side street opens to the left, the right or both");
+            if (j.Turn != Turn.None && !(j.Signals && j.Left && j.Right)) e.Add($"{j.Name}: a turn needs traffic lights, left true and right true");
             if (j.Signals && !(j.Left && j.Right)) e.Add($"{j.Name}: traffic lights need a street on both sides");
             if (j.S < SeafrontTo + 36 || j.S > WalledFrom - 36) e.Add($"{j.Name}: side streets lie in the old town, from {SeafrontTo + 36} to {WalledFrom - 36}");
+            if (i > 0 && j.Turn != Turn.None && Junctions.Take(i).LastOrDefault(q => q.Turn != Turn.None) is { S: > 0 } last && (j.S < last.S + 120 || j.Turn == last.Turn))
+                e.Add($"{j.Name}: turns must be 120 m apart, and left and right in turn, or the route would run into itself");
             if (i > 0 && j.S < Junctions[i - 1].S + 72) e.Add($"{j.Name}: side streets must be in order and 72 m apart");
+        }
+        for (int i = 0; i < Happenings.Count; i++)
+        {
+            var h = Happenings[i];
+            string what = $"{h.Kind} at {h.S}";
+            if (h.S - h.Half < SeafrontTo + 10 || h.S + h.Half > Stops[^1].S) e.Add($"{what}: must lie between {SeafrontTo + 10} and the last stop");
+            if (i > 0 && h.S - h.Half < Happenings[i - 1].S + Happenings[i - 1].Half + 20) e.Add($"{what}: happenings must be in order, with 20 m between them");
+            // The bus should not be held up in two ways at once.
+            float room = h.Kind == HappeningKind.Dark ? 4 : 22;
+            if (Stops.Any(b => Math.Abs(b.S - h.S) < h.Half + room)) e.Add($"{what}: too close to a stop");
+            if (Junctions.Any(j => h.S + h.Half + room > j.StopLine && h.S - h.Half - room < j.FarCrossing + 4)) e.Add($"{what}: too close to a side street");
         }
         return e;
     }
