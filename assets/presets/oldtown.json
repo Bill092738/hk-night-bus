@@ -15,6 +15,8 @@
   "bloomThreshold": 1.1,
   "bloomAmount": 0.38,
   "wetness": 1,
+  "groundRelief": 1,
+  "groundGloss": 1,
   "streakLength": 1,
   "waterReflection": 1,
   "rainAmount": 1,

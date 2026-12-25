@@ -20,6 +20,10 @@ public sealed class Preset
     public float BloomThreshold { get; set; } = 1f;
     public float BloomAmount { get; set; } = 0.6f;
     public float Wetness { get; set; } = 0.8f;
+    /// <summary>How deep the stones and joints of the ground look; 0 is flat.</summary>
+    public float GroundRelief { get; set; } = 1f;
+    /// <summary>Shine of the wet ground between the puddles; the puddles themselves always mirror.</summary>
+    public float GroundGloss { get; set; } = 1f;
     public float StreakLength { get; set; } = 1f;
     public float WaterReflection { get; set; } = 1f;
     /// <summary>How much of the weather's rain reaches this district; 1 is all of it.</summary>

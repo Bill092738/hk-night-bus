@@ -105,6 +105,8 @@ public sealed class Renderer : IDisposable
         }
     }
 
+    /// <summary>The ground is mostly seen at a grazing angle, where four samples are a blur.</summary>
+    private static readonly SamplerState Grazing = new() { Filter = TextureFilter.Anisotropic, MaxAnisotropy = 16, AddressU = TextureAddressMode.Wrap, AddressV = TextureAddressMode.Wrap };
     private int _whoSlot = -1;
 
     /// <summary>Seat cloth, floor and rails repeat. Which slot the compiler gave that texture shows once the effect has been applied.</summary>
@@ -216,13 +218,13 @@ public sealed class Renderer : IDisposable
         _gd.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, new XV4(0, 0, 0, 0), 1, 0);
         Fullscreen("Night", _white);
         _gd.BlendState = BlendState.Opaque; _gd.DepthStencilState = DepthStencilState.Default; _gd.RasterizerState = RasterizerState.CullNone;
-        for (int i = 0; i < 2; i++) _gd.SamplerStates[i] = SamplerState.AnisotropicWrap;
+        for (int i = 0; i < 2; i++) _gd.SamplerStates[i] = Grazing;
         _road.Parameters["LightPos"].SetValue(_lp); _road.Parameters["LightCol"].SetValue(_lc);
         Set(_world, "WaterReflection", p.WaterReflection); Set(_world, "CityGlow", p.CityGlow); Set(_world, "GroundY", bus.Pos.Y);
         Set(_road, "Wetness", p.Wetness * weather.Wet); Set(_road, "Puddles", Math.Min(1, p.Puddles * weather.Puddles));
         Set(_bus, "GlassAmount", weather.Glass * p.RainAmount); Set(_bus, "GlassWater", p.GlassWater); Set(_bus, "GlassFlow", weather.GlassFlow);
         Set(_road, "StreakLength", p.StreakLength); Set(_road, "SkyGlow", V(p.FogColor) + haze * .5f);
-        Set(_road, "NormalTex", _a.Textures["asphalt_n"]);
+        Set(_road, "Relief", p.GroundRelief); Set(_road, "Gloss", p.GroundGloss);
         Set(_bus, "LedRow", state.LedRow); Set(_bus, "LedRows", street.Route.Stops.Count); Set(_bus, "LedTex", _a.Textures["led"]);
         foreach (var b in street.Batches.Where(b => Shows(b.Centre, b.Radius)).OrderBy(b => b.Technique is "Pane" ? 2 : b.Technique is "Paint" ? 1 : 0))
         {
@@ -233,6 +235,12 @@ public sealed class Renderer : IDisposable
             if (b.Technique == "Pane") _gd.BlendState = Premultiplied;
             var e = b.Technique is "Road" or "Paint" ? _road : _world;
             Set(e, "Tex", _a.Textures[b.Texture]);
+            if (e == _road)
+            {
+                Set(_road, "NormalTex", _a.Textures[b.Texture == "paving" ? "paving_n" : "asphalt_n"]);
+                // A tile of asphalt is 1.8 m wide. Paving has 1.5 units of uv to the metre and tiles of 1.55 m.
+                Set(_road, "TexScale", b.Texture == "paving" ? 1 / (1.5f * 1.55f) : 1 / 1.8f);
+            }
             DrawBuffer(e, b.Technique, b.Vb, b.Triangles);
         }
         foreach (var v in street.Parked.Concat(traffic))

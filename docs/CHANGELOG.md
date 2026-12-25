@@ -19,6 +19,24 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
 
+## 2026-12-25 · Ground you can see
+
+### Added
+
+- **Asphalt and paving in detail**: photographed surfaces of 2,048 pixels to
+  1.8 m, with their slopes and heights, so lamps bring out every stone and
+  joint.
+- Trenches filled in and edged with tar, manhole covers, gratings in the
+  gutter, tracks polished by wheels.
+- `groundRelief` and `groundGloss` in the tuning panel.
+
+### Changed
+
+- **Only standing water mirrors.** Puddles gather in the hollows, the gutters
+  and the wheel tracks, with ragged edges where stones stick out. The rest of
+  the wet road only glints. Rings of raindrops show in puddles alone.
+- The ground is sharp at a distance (16 instead of 4 samples).
+
 ## 2026-12-25 · Fronts that are not flat
 
 ### Added

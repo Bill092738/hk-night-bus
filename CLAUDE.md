@@ -4,6 +4,7 @@
 - After changing the generator: `dotnet run --project src/NightBus.Tools -c Release -- check 1000` and `dotnet test -c Release`. Bump `StreetLayout.GeneratorVersion` when existing seeds change.
 - After changing anything visible: take screenshots (`--screenshot F.png --exit`, no window opens) from an upper seat, a lower seat and `--outside`, in all three districts (`--n28 --km 0.046`, `0.13`, `0.60`), at the crossroads (`--n28 --km 0.194 --signal 28`) and round a turn (`--seed 1234 --km 0.268`), and look at them. `--eye S,X,Y` stands a camera anywhere.
 - After editing `assets/shaders`, `blender/` or `scripts/make_*.py`: `scripts/build_assets.sh [shaders|modules|furniture|shops|bus|signs]`. Commit the outputs.
+- Ground: `Road.fx`. `asphalt_n` and `paving_n` hold slope in red and green and height in blue; water fills the low places first. Sources and tone in `scripts/import_textures.py DIR assets/textures ground`.
 - Shaders are Shader Model 3 (DesktopGL). `common.fxh` is spliced in by the tool; do not `#include` it.
 - Junctions, stops and signals are laid out from `Route.Junctions`, `Route.Stops` and `Signals`; dimensions and their sources are in `docs/references.md`.
 - House fronts: `Facades.cs` decides per building which module each bay repeats and how far it stands out; modules in `blender/build_modules.py`. A module that reaches over the pavement needs its reach in `Facade.Reach`, or signs hang inside it.

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Road markings, adverts and pavement bricks. All names are fictional. Signs that name the route are drawn by RouteSigns.cs.
+"""Road markings and adverts. All names are fictional. Signs that name the route are drawn by RouteSigns.cs.
 Proportions follow the Transport Department's Transport Planning and Design Manual, volume 3 (see docs/references.md).
 usage: make_street_textures.py <assets-dir>"""
 import pathlib, sys
@@ -49,15 +49,3 @@ for i, (bg, fg, big, line, brand) in enumerate(ads):
     for k, ch in enumerate(big): d.text((x + 128 + (k - (len(big) - 1) / 2) * 76, y + 300), ch, font=font(70, KAI), fill=(255, 246, 226), anchor="mm")
     d.text((x + 128, y + 386), line, font=font(26), fill=(255, 246, 226), anchor="mm"); d.text((x + 128, y + 458), brand, font=font(32, KAI), fill=fg, anchor="mm")
 p.save(A / "textures/ads.png", optimize=True)
-
-# --- pavement: 200 x 100 mm concrete blocks in running bond, 2 m tile -----------------------------------
-rng = np.random.default_rng(11); n = 1024; yy, xx = np.mgrid[0:n, 0:n]
-bh, bw = n // 16, n // 8; row = yy // bh; sx = (xx + (row % 2) * bw // 2) % n
-tone = rng.normal(.60, .035, (16, 8))[row, sx // bw]
-red = (rng.random((16, 8)) < .22)[row, sx // bw]
-joint = (yy % bh < 4) | (sx % bw < 4)
-rgb = tone[..., None] * np.where(red[..., None], [1.08, .80, .72], [1, .985, .95])
-rgb = np.where(joint[..., None], rgb * .5, rgb)
-stain = np.asarray(Image.fromarray((rng.random((9, 9)) * 255).astype(np.uint8)).resize((n, n), Image.BICUBIC)) / 255
-rgb = rgb * (.78 + .3 * stain[..., None]) + rng.normal(0, .02, (n, n, 1))
-Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).save(A / "textures/paving.jpg", quality=88)
