@@ -1,0 +1,18 @@
+{
+  "id": "bus_door",
+  "size": [
+    0.08,
+    1.66,
+    0.6
+  ],
+  "triangles": 72,
+  "type": "vehicle",
+  "tags": [
+    "bus"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

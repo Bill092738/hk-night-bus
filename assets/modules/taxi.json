@@ -1,0 +1,18 @@
+{
+  "id": "taxi",
+  "size": [
+    1.72,
+    1.55,
+    4.67
+  ],
+  "triangles": 198,
+  "type": "vehicle",
+  "tags": [
+    "vehicle"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

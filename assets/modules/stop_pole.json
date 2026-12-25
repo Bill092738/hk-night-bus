@@ -1,0 +1,18 @@
+{
+  "id": "stop_pole",
+  "size": [
+    0.4,
+    2.95,
+    0.68
+  ],
+  "triangles": 54,
+  "type": "prop",
+  "tags": [
+    "stop"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

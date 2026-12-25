@@ -1,0 +1,18 @@
+{
+  "id": "ph_hand_truck",
+  "size": [
+    0.59,
+    1.41,
+    0.69
+  ],
+  "triangles": 900,
+  "type": "prop",
+  "tags": [
+    "street"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

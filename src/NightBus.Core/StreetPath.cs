@@ -33,12 +33,27 @@ public sealed class StreetPath
             t = t * t * (3 - 2 * t);
             double curve = (KnotCurve(k) * (1 - t) + KnotCurve(k + 1) * t) / 1000.0 / MinRadius;
             double grade = (KnotGrade(k) * (1 - t) + KnotGrade(k + 1) * t) / 1000.0;
+            // Straight and nearly level through junctions, gentle at stops, dead flat on the reclaimed seafront.
+            double calm = Smooth((s - StreetLayout.SeafrontTo - 4) / 30.0);
+            curve *= calm; grade *= calm;
+            foreach (var j in StreetLayout.Junctions)
+            {
+                double m = Smooth((Math.Abs(s - j.S) - 9) / 14.0);
+                curve *= m; grade *= .2 + .8 * m;
+            }
+            foreach (var b in StreetLayout.Stops)
+            {
+                double m = Smooth((Math.Abs(s - b.S) - 10) / 15.0);
+                curve *= .15 + .85 * m; grade *= .5 + .5 * m;
+            }
             var fwd = new Vector3((float)Math.Sin(heading), 0, (float)-Math.Cos(heading));
             _f[s] = new Frame(pos, fwd, new Vector3(-fwd.Z, 0, fwd.X), (float)grade);
             pos += fwd + Vector3.UnitY * (float)grade;
             heading += curve;
         }
     }
+
+    private static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
     public Frame At(float s)
     {

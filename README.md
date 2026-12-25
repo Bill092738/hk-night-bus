@@ -1,8 +1,11 @@
 # 香港夜間巴士 · HK Night Bus
 
 A quiet 3D ride on the top deck of a fictional Hong Kong night bus, around 2005: rain, fog, sodium light and neon.
-This is the **stage 1 look demo**: one seeded street of about 500 m, an old shopping street that squeezes into a dense walled block. All shop names, the bus company and the route are fictional.
+This is the **stage 1 look demo**: one seeded street of about 800 m with four stops: a harbour-front terminus, an old shopping street with a signalled crossroads and a T-junction, then a dense walled block. The bus calls at each stop, opens its doors and waits at red lights; a full ride takes about three minutes. All shop names, the bus company and the route are fictional.
 
+![Harbour terminus](docs/images/terminus.jpg)
+![Waiting at the crossroads](docs/images/junction.jpg)
+![Bus stop](docs/images/stop.jpg)
 ![Upper deck, old town](docs/images/oldtown.jpg)
 ![Walled block](docs/images/walled.jpg)
 ![From the pavement](docs/images/outside.jpg)
@@ -33,8 +36,10 @@ On a weak GPU add `-- --scale 0.75`. `-- --help` lists everything.
 
 ```bash
 G="dotnet run --project src/NightBus.Game -c Release --"
-$G --seed 1234 --km 0.29 --seat U01A --preset walled --screenshot out/a.png --exit
+$G --seed 1234 --km 0.60 --seat U01A --preset walled --screenshot out/a.png --exit
 $G --record out/clip.mp4 --seconds 30        # needs ffmpeg
+$G --km 0.194 --signal 28 --screenshot out/b.png --exit     # pick a moment of the traffic lights
+$G --eye 207,-3.4,1.6 --yaw 80 --screenshot out/c.png --exit  # stand anywhere in the street
 $G --bench 300
 dotnet run --project src/NightBus.Tools -c Release -- check 1000   # layout checks, no graphics
 dotnet test -c Release
@@ -50,10 +55,11 @@ dotnet test -c Release
 | `blender/` | Python scripts that build every module and the bus |
 | `scripts/` | `build_assets.sh` rebuilds generated assets, `publish.sh` packages Linux and Windows |
 | `docs/design.xml` | design document (Chinese) |
+| `docs/references.md` | real-world dimensions behind the junctions, stops and terminus |
 | `assets/` | generated modules, textures, compiled shaders, presets; sources and licences in `LICENSES.csv` |
 
 Generated assets are committed, so Blender is only needed to change them. Shaders compile on Linux without Wine, using [ShadowDusk](https://kaltinril.github.io/ShadowDusk/).
 
 ## Not in the demo yet
 
-Sound, story, stops, junctions, and the other six districts. No code licence has been chosen yet.
+Sound, story, getting off at a stop, passengers boarding, turning at junctions, and the other districts. No code licence has been chosen yet.

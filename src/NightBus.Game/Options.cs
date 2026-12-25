@@ -5,7 +5,9 @@ namespace NightBus.Game;
 public sealed class Options
 {
     public ulong Seed = 1234;
-    public float? S;
+    public float? S, Signal;
+    /// <summary>Standing camera: metres along the street, sideways, up; heading comes from yaw and pitch.</summary>
+    public float[]? Eye;
     public string Seat = "U01A";
     public string? Preset, Screenshot, Record;
     public float Seconds = 30, Yaw, Pitch, Scale = 1.5f;
@@ -20,8 +22,10 @@ public sealed class Options
           --km X              start X km along the street, already moving
           --seat ID           seat from assets/seats.json, e.g. U01A, L05D (default U01A)
           --outside           follow camera instead of a seat
+          --eye S,X,Y         stand in the street instead: metres along, right of centre, up
+          --signal T          start the traffic lights T seconds into their 48 s cycle (0 green, 25 crossing)
           --yaw D --pitch D   turn the head, degrees
-          --preset NAME       hold one preset (oldtown, walled) instead of blending by district
+          --preset NAME       hold one preset (seafront, oldtown, walled) instead of blending by district
           --screenshot F.png  save one frame; with --exit it runs without a window
           --record F.mp4      record a clip without a window (needs ffmpeg); --seconds N, --fps N
           --bench N           render N frames without a window and report frame time
@@ -45,6 +49,11 @@ public sealed class Options
                     case "--km": o.S = F() * 1000; break;
                     case "--seat": o.Seat = Next(); break;
                     case "--outside": o.Outside = true; break;
+                    case "--signal": o.Signal = F(); break;
+                    case "--eye":
+                        o.Eye = [.. Next().Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture))];
+                        if (o.Eye.Length != 3) throw new FormatException("--eye needs S,X,Y");
+                        break;
                     case "--yaw": o.Yaw = F(); break;
                     case "--pitch": o.Pitch = F(); break;
                     case "--preset": o.Preset = Next(); break;

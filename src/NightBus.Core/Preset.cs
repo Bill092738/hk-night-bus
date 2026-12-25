@@ -17,6 +17,7 @@ public sealed class Preset
     public float BloomAmount { get; set; } = 0.6f;
     public float Wetness { get; set; } = 0.8f;
     public float StreakLength { get; set; } = 1f;
+    public float WaterReflection { get; set; } = 1f;
     public float RainAmount { get; set; } = 0.6f;
     public float DropSize { get; set; } = 1f;
     public float CabinLight { get; set; } = 0.35f;

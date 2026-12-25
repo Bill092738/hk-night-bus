@@ -65,15 +65,80 @@ public class CoreTests
     {
         var r = new Ride();
         float last = r.S;
-        for (int i = 0; i < 60 * 180 && r.Ended <= 0; i++)
+        for (int i = 0; i < 60 * 300 && r.Ended <= 0; i++)
         {
             r.Update(1 / 60f);
             Assert.True(r.S >= last && r.Speed < 7);
             last = r.S;
         }
         Assert.True(r.Ended > 0);
-        Assert.Equal(StreetLayout.RideTo, r.S);
-        Assert.InRange(r.Clock, 45, 100);
+        Assert.Equal(StreetLayout.Stops[^1].S, r.S);
+        Assert.InRange(r.Clock, 140, 240);
+    }
+
+    [Fact]
+    public void BusCallsAtEveryStopAndNeverRunsARed()
+    {
+        int waited = 0;
+        for (int offset = 0; offset < (int)Signals.Cycle; offset++)
+        {
+            var r = new Ride(offset);
+            var line = StreetLayout.Junctions.Single(j => j.Signals).StopLine;
+            var served = new HashSet<int>();
+            bool stopped = false;
+            float hardest = 0;
+            for (int i = 0; i < 60 * 300 && r.Ended <= 0; i++)
+            {
+                float s = r.S, v = r.Speed;
+                r.Update(1 / 60f);
+                hardest = Math.Max(hardest, (v - r.Speed) * 60);
+                if (r.Phase == RidePhase.AtSignal) stopped = true;
+                if (r.Phase == RidePhase.DoorsOpen) { served.Add(r.NextStop); Assert.Equal(StreetLayout.Stops[r.NextStop].S, r.S); }
+                if (r.Speed > 0) Assert.True(r.Doors == 0, "moving with the doors open");
+                var j = StreetLayout.Junctions.Single(x => x.Signals);
+                if (r.S + Ride.HalfLength > j.NearCrossing && r.S - Ride.HalfLength < j.NearCrossing + Junction.CrossingWidth)
+                    for (int w = 0; w < Signals.Walkers; w++)
+                        Assert.True(Math.Abs(Signals.WalkerAt(r.Clock, offset, w) - .5f) * Signals.WalkDistance > StreetLayout.BusHalfWidth + .5f, $"walker under the bus, offset {offset}");
+                if (s + Ride.HalfLength < line && r.S + Ride.HalfLength >= line)
+                    Assert.True(r.SignalPhase < Signals.MainGreen + Signals.Amber, $"crossed on red, offset {offset}");
+            }
+            Assert.Equal(StreetLayout.Stops.Count, served.Count);
+            Assert.True(hardest < 4, $"braked at {hardest:F1} m/s2, offset {offset}");
+            if (stopped) waited++;
+        }
+        Assert.InRange(waited, 10, 40);
+    }
+
+    [Fact]
+    public void SignalsNeverConflict()
+    {
+        for (float t = 0; t < Signals.Cycle; t += .05f)
+        {
+            Assert.False(Signals.MainMayGo(t) && (Signals.SideMayGo(t) || Signals.On(Lens.PedGreen, t)));
+            Assert.True(Signals.On(Lens.MainRed, t) || Signals.On(Lens.MainAmber, t) || Signals.On(Lens.MainGreen, t));
+            Assert.False(Signals.On(Lens.MainRed, t) && Signals.On(Lens.MainGreen, t));
+            Assert.True(Signals.On(Lens.SideRed, t) || Signals.On(Lens.SideAmber, t) || Signals.On(Lens.SideGreen, t));
+        }
+    }
+
+    [Fact]
+    public void WalkersOnlyCrossOnGreenAndNeverJump()
+    {
+        for (int w = 0; w < Signals.Walkers; w++)
+            for (float t = 0; t < Signals.Cycle * 3; t += .05f)
+            {
+                float a = Signals.WalkerAt(t, 7, w), b = Signals.WalkerAt(t + .05f, 7, w);
+                Assert.True(Math.Abs(b - a) * Signals.WalkDistance < .08f, "jumped");
+                if (a is > .01f and < .99f) Assert.InRange(Signals.Phase(t, 7), Signals.SideFrom, 41);
+            }
+    }
+
+    [Fact]
+    public void CheckerCatchesFurnitureInTheRoad()
+    {
+        var l = new StreetLayout(1);
+        l.Modules.Add(new("stop_pole", l.Path.At(300).At(-1, 0), Vector3.UnitX, Vector3.One, 0, 0, 0));
+        Assert.Contains(LayoutCheck.Run(l), x => x.Contains("stop_pole"));
     }
 
     [Fact]

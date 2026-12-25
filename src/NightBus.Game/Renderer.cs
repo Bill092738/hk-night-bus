@@ -10,6 +10,8 @@ using XV4 = Microsoft.Xna.Framework.Vector4;
 namespace NightBus.Game;
 
 public readonly record struct View(Vector3 Eye, Vector3 Forward, Vector3 Up, float Fov, bool Inside);
+/// <summary>What the bus and the street are doing this frame. Signals is in NightBus.Core.Lens order.</summary>
+public readonly record struct BusState(float Doors, int LedRow, float[] Signals);
 public readonly record struct BusPose(Vector3 Pos, Vector3 Right, Vector3 Up, Vector3 Forward, float S, float Speed);
 
 /// <summary>Frame order: street, fog, halos, then (inside) cabin and wet glass, then bloom and grading.</summary>
@@ -20,10 +22,10 @@ public sealed class Renderer : IDisposable
     private readonly GraphicsDevice _gd;
     private readonly Assets _a;
     private readonly Effect _world, _road, _bus, _glow, _post;
-    private readonly List<(bool Glass, VertexBuffer Vb, int Tris)> _busParts = [];
+    private readonly Dictionary<string, List<(bool Glass, VertexBuffer Vb, int Tris)>> _vehicles = [];
     private readonly VertexPositionTexture[] _screen =
         [new(new(-1, -1, 0), new(0, 1)), new(new(-1, 3, 0), new(0, -1)), new(new(3, -1, 0), new(2, 1))];
-    private readonly GlowVertex[] _glowV = new GlowVertex[6 * 400];
+    private readonly GlowVertex[] _glowV = new GlowVertex[6 * 1000];
     private readonly XV4[] _lp = new XV4[MaxRoadLights], _lc = new XV4[MaxRoadLights];
     private readonly List<(float Score, Emitter E)> _ranked = [];
 
@@ -33,6 +35,7 @@ public sealed class Renderer : IDisposable
 
     private static readonly BlendState Premultiplied = new()
     { ColorSourceBlend = Blend.One, AlphaSourceBlend = Blend.One, ColorDestinationBlend = Blend.InverseSourceAlpha, AlphaDestinationBlend = Blend.InverseSourceAlpha };
+    private static readonly RasterizerState Decal = new() { CullMode = CullMode.None, DepthBias = -.000004f, SlopeScaleDepthBias = -1 };
     private static readonly BlendState Add = new()
     { ColorSourceBlend = Blend.One, AlphaSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaDestinationBlend = Blend.One };
 
@@ -49,27 +52,29 @@ public sealed class Renderer : IDisposable
     {
         (_gd, _a) = (gd, a);
         (_world, _road, _bus, _glow, _post) = (a.Effect("World"), a.Effect("Road"), a.Effect("Bus"), a.Effect("Glow"), a.Effect("Post"));
-        BuildBus();
+        foreach (string v in (string[])["bus", "bus_door", "taxi", "ped", "ped_umbrella"]) _vehicles[v] = BuildVehicle(v);
     }
 
-    private void BuildBus()
+    private List<(bool, VertexBuffer, int)> BuildVehicle(string name)
     {
-        foreach (var group in _a.Modules["bus"].GroupBy(p => p.Material == "glass"))
+        var parts = new List<(bool Glass, VertexBuffer, int)>();
+        foreach (var group in _a.Modules[name].GroupBy(p => p.Material == "glass"))
         {
             var v = new List<Vtx>();
             foreach (var p in group)
             {
-                bool outside = p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest";
-                float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, _ => 0 };
-                var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, outside ? 1 : 0, p.Material == "dest" ? 1 : 0, 0);
+                bool outside = name is "taxi" or "ped" or "ped_umbrella" || p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest";
+                float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, _ => 0 };
+                var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : 0, 0);
                 for (int i = 0; i < p.Pos.Length; i++)
                     v.Add(new Vtx { Pos = p.Pos[i], Normal = p.Normal[i], Uv = p.Uv[i], Tint = new Color(p.Color.X, p.Color.Y, p.Color.Z), Fx = fx });
             }
             var vb = new VertexBuffer(_gd, Vtx.Declaration, v.Count, BufferUsage.WriteOnly);
             vb.SetData(v.ToArray());
-            _busParts.Add((group.Key, vb, v.Count / 3));
+            parts.Add((group.Key, vb, v.Count / 3));
         }
-        _busParts.Sort((x, y) => x.Glass.CompareTo(y.Glass));
+        parts.Sort((x, y) => x.Glass.CompareTo(y.Glass));
+        return parts;
     }
 
     public void Resize(int w, int h, float scale)
@@ -94,7 +99,7 @@ public sealed class Renderer : IDisposable
     private static void Set(Effect e, string n, XMatrix v) => e.Parameters[n]?.SetValue(v);
     private static void Set(Effect e, string n, Texture2D v) => e.Parameters[n]?.SetValue(v);
 
-    public void Draw(Street street, Preset p, View view, BusPose bus, float time, float fade)
+    public void Draw(Street street, Preset p, View view, BusPose bus, BusState state, IReadOnlyList<Vehicle> traffic, float time, float fade)
     {
         var eye = view.Eye;
         var right = Vector3.Normalize(Vector3.Cross(view.Forward, view.Up));
@@ -109,10 +114,11 @@ public sealed class Renderer : IDisposable
             Set(e, "World", XMatrix.Identity); Set(e, "ViewProj", vp); Set(e, "Eye", eye); Set(e, "Time", time);
             Set(e, "SodiumColor", sodium); Set(e, "NeonIntensity", p.NeonIntensity); Set(e, "WindowIntensity", p.WindowIntensity);
             Set(e, "Ambient", ambient); Set(e, "RainAmount", p.RainAmount); Set(e, "FogDensity", p.FogDensity);
+            e.Parameters["SignalOn"]?.SetValue(state.Signals);
             Set(e, "HeadPos", bus.Pos + bus.Forward * 6.1f + bus.Up * .75f);
             Set(e, "HeadDir", Vector3.Normalize(bus.Forward - bus.Up * .10f));
         }
-        var haze = RankLights(street, p, eye, view.Forward, sodium);
+        var haze = RankLights(street, p, eye, view.Forward, sodium, state.Signals);
 
         // 1. street
         _gd.SetRenderTargets(_scene, _depth);
@@ -120,23 +126,36 @@ public sealed class Renderer : IDisposable
         _gd.BlendState = BlendState.Opaque; _gd.DepthStencilState = DepthStencilState.Default; _gd.RasterizerState = RasterizerState.CullNone;
         for (int i = 0; i < 2; i++) _gd.SamplerStates[i] = SamplerState.AnisotropicWrap;
         _road.Parameters["LightPos"].SetValue(_lp); _road.Parameters["LightCol"].SetValue(_lc);
+        Set(_world, "WaterReflection", p.WaterReflection);
         Set(_road, "Wetness", p.Wetness); Set(_road, "StreakLength", p.StreakLength); Set(_road, "SkyGlow", V(p.FogColor) + haze * .5f);
         Set(_road, "NormalTex", _a.Textures["asphalt_n"]);
-        foreach (var b in street.Batches)
+        Set(_bus, "LedRow", state.LedRow); Set(_bus, "LedTex", _a.Textures["led"]);
+        foreach (var b in street.Batches.OrderBy(b => b.Technique == "Paint"))
         {
-            var e = b.Technique == "Road" ? _road : _world;
+            bool paint = b.Technique == "Paint";
+            // Paint lies on the tarmac: nudge it towards the eye rather than trust 24-bit depth at range.
+            _gd.RasterizerState = paint ? Decal : RasterizerState.CullNone;
+            if (paint) _gd.DepthStencilState = DepthStencilState.DepthRead;
+            var e = b.Technique is "Road" or "Paint" ? _road : _world;
             Set(e, "Tex", _a.Textures[b.Texture]);
             DrawBuffer(e, b.Technique, b.Vb, b.Triangles);
         }
-        SetupBus(street, p, bus, sodium);
-        if (!view.Inside) DrawBus("GlassOut", Premultiplied);
+        foreach (var v in street.Parked.Concat(traffic))
+        {
+            if (Vector3.DistanceSquared(v.Pose.Pos, eye) > 130 * 130) continue;
+            SetupBus(street, p, v.Pose, sodium, v.Cabin);
+            DrawVehicle(v.Module, v.Pose, "GlassOut", Premultiplied);
+            if (v.Module == "bus") DrawDoors(v.Pose, 0, "GlassOut", Premultiplied);
+        }
+        SetupBus(street, p, bus, sodium, p.CabinLight);
+        if (!view.Inside) { DrawVehicle("bus", bus, "GlassOut", Premultiplied); DrawDoors(bus, state.Doors, "GlassOut", Premultiplied); }
 
         // 2. fog, 3. halos
         Set(_post, "RayFwd", view.Forward); Set(_post, "RayRight", right * tan * aspect); Set(_post, "RayUp", up * tan);
         Set(_post, "FogColor", V(p.FogColor)); Set(_post, "FogTint", haze); Set(_post, "GroundY", bus.Pos.Y);
         Set(_post, "DepthTex", _depth);
         Pass("Fog", _scene, _fogged);
-        DrawHalos(street, p, eye, view.Forward, right, up, sodium);
+        DrawHalos(street, p, eye, view.Forward, right, up, sodium, state.Signals);
 
         // 4. cabin and glass, drawn over the finished street
         var final = _fogged;
@@ -147,7 +166,8 @@ public sealed class Renderer : IDisposable
             _gd.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, new XV4(0, 0, 0, 1), 1, 0);
             Fullscreen("Copy", _fogged);
             Set(_bus, "SceneTex", _fogged); Set(_bus, "BlurTex", _up[1]);
-            DrawBus("Glass", BlendState.Opaque);
+            DrawVehicle("bus", bus, "Glass", BlendState.Opaque);
+            DrawDoors(bus, state.Doors, "Glass", BlendState.Opaque);
             final = _cabin;
         }
 
@@ -167,12 +187,13 @@ public sealed class Renderer : IDisposable
     }
 
     /// <summary>Picks the lights that streak on the road. The last ranks fade out so none ever pops.</summary>
-    private Vector3 RankLights(Street street, Preset p, Vector3 eye, Vector3 fwd, Vector3 sodium)
+    private Vector3 RankLights(Street street, Preset p, Vector3 eye, Vector3 fwd, Vector3 sodium, float[] signals)
     {
         _ranked.Clear();
         Vector3 haze = default;
-        foreach (var e in street.Emitters)
+        foreach (var e in street.AllEmitters)
         {
+            if (e.Signal >= 0 && signals[e.Signal] < .5f) continue;
             var d = e.Pos - eye;
             float d2 = d.LengthSquared();
             if (d2 > 130 * 130) continue;
@@ -196,11 +217,12 @@ public sealed class Renderer : IDisposable
         return haze * .035f;
     }
 
-    private void DrawHalos(Street street, Preset p, Vector3 eye, Vector3 fwd, Vector3 right, Vector3 up, Vector3 sodium)
+    private void DrawHalos(Street street, Preset p, Vector3 eye, Vector3 fwd, Vector3 right, Vector3 up, Vector3 sodium, float[] signals)
     {
         int n = 0;
-        foreach (var e in street.Emitters)
+        foreach (var e in street.AllEmitters)
         {
+            if (e.Signal >= 0 && signals[e.Signal] < .5f) continue;
             var d = e.Pos - eye;
             if (n + 6 > _glowV.Length) break;
             if (Vector3.Dot(d, fwd) < .3f || d.LengthSquared() > 150 * 150) continue;
@@ -218,7 +240,7 @@ public sealed class Renderer : IDisposable
         _gd.DrawUserPrimitives(PrimitiveType.TriangleList, _glowV, 0, n / 3);
     }
 
-    private void SetupBus(Street street, Preset p, BusPose bus, Vector3 sodium)
+    private void SetupBus(Street street, Preset p, BusPose bus, Vector3 sodium, float cabin)
     {
         // Light through the windows, sampled at the camera's part of the street: this is what sweeps across the cabin.
         Vector3 Side(int s)
@@ -235,17 +257,30 @@ public sealed class Renderer : IDisposable
             return sum;
         }
         Set(_bus, "StreetLeft", Side(-1)); Set(_bus, "StreetRight", Side(1)); Set(_bus, "BusRight", bus.Right);
-        Set(_bus, "CabinLight", p.CabinLight); Set(_bus, "DropSize", p.DropSize); Set(_bus, "Speed", bus.Speed);
-        // Bus space has the front at -Z, like any glTF model.
-        Vector3 r = bus.Right, u = bus.Up, b = -bus.Forward, t = bus.Pos;
-        Set(_bus, "World", new XMatrix(r.X, r.Y, r.Z, 0, u.X, u.Y, u.Z, 0, b.X, b.Y, b.Z, 0, t.X, t.Y, t.Z, 1));
+        Set(_bus, "CabinLight", cabin); Set(_bus, "DropSize", p.DropSize); Set(_bus, "Speed", bus.Speed);
         Set(_bus, "Tex", _a.Textures["dest"]);
     }
 
-    private void DrawBus(string glass, BlendState glassBlend)
+    /// <summary>Two leaves per doorway, swinging into the bus.</summary>
+    private void DrawDoors(BusPose bus, float open, string glass, BlendState blend)
     {
+        float angle = open * open * (3 - 2 * open) * 1.45f;
+        foreach (var (hinge, dir) in ((float, int)[])[(4.35f, 1), (5.55f, -1), (-.6f, 1), (.6f, -1)])
+        {
+            var fwd = bus.Forward * (MathF.Cos(angle) * dir) + bus.Right * MathF.Sin(angle);
+            var pos = bus.Pos - bus.Right * 1.215f + bus.Forward * hinge;
+            DrawVehicle("bus_door", bus with { Pos = pos, Forward = fwd, Right = Vector3.Cross(fwd, bus.Up) }, glass, blend);
+        }
+    }
+
+    private void DrawVehicle(string name, BusPose at, string glass, BlendState glassBlend)
+    {
+        // Vehicles face -Z in their own space, like any glTF model; taxis and people were modelled like street furniture, facing +Z.
+        int flip = name is "bus" or "bus_door" ? 1 : -1;
+        Vector3 r = at.Right * flip, u = at.Up, b = -at.Forward * flip, t = at.Pos;
+        Set(_bus, "World", new XMatrix(r.X, r.Y, r.Z, 0, u.X, u.Y, u.Z, 0, b.X, b.Y, b.Z, 0, t.X, t.Y, t.Z, 1));
         _gd.RasterizerState = RasterizerState.CullNone;
-        foreach (var (isGlass, vb, tris) in _busParts)
+        foreach (var (isGlass, vb, tris) in _vehicles[name])
         {
             _gd.BlendState = isGlass ? glassBlend : BlendState.Opaque;
             _gd.DepthStencilState = isGlass ? DepthStencilState.DepthRead : DepthStencilState.Default;

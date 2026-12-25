@@ -15,7 +15,27 @@ public static class LayoutCheck
             float turn = MathF.Acos(Math.Clamp(System.Numerics.Vector3.Dot(a.Forward, b.Forward), -1, 1));
             if (turn > 1 / 12f) e.Add($"s={s}: turn radius under 12 m");
         }
-        foreach (var g in l.Signs)
+        // Anything standing on the ground must leave the bus its envelope, and stay out of openings.
+        for (int i = 0; i < l.Modules.Count; i++)
+        {
+            var m = l.Modules[i];
+            if (!Standing.Any(m.Module.StartsWith)) continue;
+            var (s, x) = Locate(l.Path, m.Pos);
+            if (Math.Abs(x) < half + .1f) e.Add($"s={s:F0}: {m.Module} in the bus envelope (x={x:F2})");
+        }
+        foreach (var b in StreetLayout.Stops)
+        {
+            if (Math.Abs(l.Path.At(b.S).Grade) > .04f) e.Add($"{b.Name}: stop on a {l.Path.At(b.S).Grade:P1} slope");
+            if (StreetLayout.Junctions.Any(j => b.S + 8 > j.StopLine && b.S - 8 < j.FarCrossing + 6)) e.Add($"{b.Name}: stop too close to a junction");
+        }
+        foreach (var j in StreetLayout.Junctions)
+        {
+            // Side streets reuse the main street's coordinates, which only works where it is straight.
+            var a = l.Path.At(j.S - Junction.Half); var b = l.Path.At(j.S + Junction.Half);
+            if (System.Numerics.Vector3.Dot(a.Forward, b.Forward) < .99999f) e.Add($"junction {j.S:F0}: road bends inside it");
+            if (Math.Abs(a.Grade) > .02f) e.Add($"junction {j.S:F0}: too steep");
+        }
+        foreach (var g in l.Signs.Where(g => g.Side != 0))
         {
             float inner = g.Kind == SignKind.Fascia ? Math.Abs(g.X) : Math.Abs(g.X) - g.W / 2;
             float bottom = g.Y - g.H / 2;
@@ -24,7 +44,7 @@ public static class LayoutCheck
             if (inner < StreetLayout.RoadHalf(g.S) && bottom < StreetLayout.SignClearance)
                 e.Add($"s={g.S:F0}: {g.Kind} sign over road at {bottom:F2} m");
         }
-        foreach (var b in l.Signs.Where(g => g.Kind != SignKind.Fascia))
+        foreach (var b in l.Signs.Where(g => g.Side != 0 && g.Kind != SignKind.Fascia))
             if (l.Signs.Any(g => g.Kind == SignKind.Fascia && g.Side == b.Side && Math.Abs(g.S - b.S) < g.W / 2 && b.Y - b.H / 2 < g.Y + g.H / 2 - 0.3f))
                 e.Add($"s={b.S:F0}: hanging sign cuts through a shopfront sign");
         foreach (var p in l.Lamps)
@@ -38,9 +58,10 @@ public static class LayoutCheck
         }
         foreach (int side in (int[])[-1, 1])
         {
-            float s = 0;
+            float s = StreetLayout.SeafrontTo;
             var spans = l.Plots.Where(p => p.Side == side).Select(p => (p.S0, End: p.S0 + p.Width))
                 .Concat(l.Alleys.Where(a => a.Side == side).Select(a => (S0: a.S - a.Width / 2, End: a.S + a.Width / 2)))
+                .Concat(StreetLayout.Junctions.Where(j => j.Opens(side)).Select(j => (S0: j.S - Junction.Half, End: j.S + Junction.Half)))
                 .OrderBy(x => x.S0);
             foreach (var (s0, end) in spans)
             {
@@ -48,15 +69,33 @@ public static class LayoutCheck
                 if (s0 > s + 0.01f) e.Add($"side {side}: hole in street wall at s={s:F1}");
                 s = end;
             }
-            if (s < StreetLayout.RideTo + 60) e.Add($"side {side}: street wall stops at s={s:F0}");
+            if (s < StreetLayout.Stops[^1].S + 60) e.Add($"side {side}: street wall stops at s={s:F0}");
         }
-        foreach (var grp in l.Signs.GroupBy(g => (g.Vertical, g.Cell)))
+        foreach (var grp in l.Signs.Where(g => g.Side != 0).GroupBy(g => (g.Vertical, g.Cell)))
         {
             var ss = grp.Select(g => g.S).Order().ToArray();
             for (int i = 1; i < ss.Length; i++)
                 if (ss[i] - ss[i - 1] < 6f) e.Add($"s={ss[i]:F0}: same sign repeated within 6 m");
         }
         return e;
+    }
+
+    private static readonly string[] Standing = ["signal", "stop_pole", "shelter", "queue_rail", "kerb_rail", "ped", "ph_", "lamp", "quay_rail"];
+
+    /// <summary>Distance along the street and sideways from its centre.</summary>
+    private static (float S, float X) Locate(StreetPath path, System.Numerics.Vector3 p)
+    {
+        float best = 0, x = 99, bd = float.MaxValue;
+        for (int s = 0; s <= path.Length; s++)
+        {
+            var f = path.At(s);
+            var d = p - f.Pos; d.Y = 0;
+            if (d.LengthSquared() >= bd) continue;
+            (bd, best) = (d.LengthSquared(), s);
+            // Off the end of the path the nearest point is not beside us, so measure sideways only.
+            x = System.Numerics.Vector3.Dot(d, f.Right);
+        }
+        return (best, x);
     }
 
     private const float BusTop = 0.3f;

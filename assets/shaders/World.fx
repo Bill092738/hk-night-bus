@@ -13,6 +13,8 @@ VOut VS(VIn i)
     o.wp = w.xyz;
     o.n = mul(float4(i.n, 0), World).xyz;
     o.uv = i.uv; o.tint = i.tint; o.light = i.light; o.fx = i.fx;
+    // fx.z from 2 upwards names a traffic light lens; its glow follows the controller.
+    if (i.fx.z > 1.5) o.fx.x *= SignalOn[(int)(i.fx.z - 1.5)];
     return o;
 }
 
@@ -106,9 +108,9 @@ POut SignPS(VOut i)
     float3 t = tex2D(TexS, i.uv).rgb;
     float3 e = t * t * (0.4 + 0.6 * t);
     float buzz = 1;
-    if (i.fx.z > 0.5)
+    if (i.fx.z > 0.5 && i.fx.z < 1.5)
         buzz = 0.25 + 0.75 * step(0.35, noise2(float2(Time * 11, i.fx.y * 77))) * step(0.22, noise2(float2(Time * 1.7, i.fx.y * 31)));
-    float3 c = e * i.fx.x * buzz * NeonIntensity + t * 0.05 * lit(i, normalize(i.n));
+    float3 c = e * i.fx.x * buzz * NeonIntensity + t * t * (0.05 + 0.6 * i.fx.w) * lit(i, normalize(i.n));   // fx.w: painted panel rather than a lamp
     return Emit(c, i.wp);
 }
 
@@ -126,6 +128,40 @@ POut TowerPS(VOut i)
     return Emit(c, i.wp);
 }
 
+float WaterReflection;
+
+// The far shore as a function of direction, matched loosely to the real tower blocks standing there.
+float3 shore(float3 d)
+{
+    float az = d.z / max(d.x, 0.05);
+    float g = az * 26, id = floor(g);
+    float h = 0.10 + 0.36 * hash1(id + 3.3) * hash1(id + 8.1);
+    float inside = smoothstep(h, h - 0.03, d.y) * step(0.05, d.x);
+    float3 col = lerp(float3(1, 0.58, 0.26), float3(0.62, 0.85, 1), step(0.72, hash1(id * 1.7)));
+    float crown = smoothstep(0.02, 0, abs(d.y - h + 0.02)) * step(0.6, hash1(id * 2.3 + 1));
+    float3 neon = lerp(float3(1, 0.12, 0.08), float3(0.1, 0.7, 1), step(0.5, hash1(id * 5.1)));
+    return (col * inside * (0.25 + 0.75 * smoothstep(0.1, 0.4, abs(frac(g) - 0.5) + 0.2)) * 0.55 + neon * crown * 2.5) * WindowIntensity;
+}
+
+// Harbour: ripples smear the far lights into long vertical columns. fx.x is the reflection gain.
+POut WaterPS(VOut i)
+{
+    float3 v = normalize(i.wp - Eye);
+    float dist = length(i.wp - Eye);
+    float2 p = i.wp.xz;
+    float chop = saturate(12 / dist + 0.25);
+    float2 slope = float2(fbm(p * 0.55 + Time * float2(0.35, 0.10)) - 0.5, fbm(p * 0.55 + 31 + Time * float2(-0.12, 0.30)) - 0.5) * 0.30 * chop
+                 + float2(noise2(p * 2.7 + Time * 0.9) - 0.5, noise2(p * 2.7 + 17 - Time * 0.8) - 0.5) * 0.12 * chop;
+    float3 n = normalize(float3(slope.x, 1, slope.y * 0.35));
+    float3 r = reflect(v, n);
+    r.y = abs(r.y);
+    float3 c = (shore(r) + shore(normalize(r + float3(0, 0.10, 0))) + shore(normalize(r + float3(0, -0.05, 0.01)))) / 3;
+    float fres = 0.04 + 0.96 * pow(1 - saturate(dot(n, -v)), 4);
+    c = c * fres * i.fx.x * WaterReflection + Ambient * 0.25 + (i.light.w * SodiumColor + i.light.rgb * NeonIntensity) * 0.05;
+    return Emit(c, i.wp);
+}
+
+technique Water { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 WaterPS(); } }
 technique Surface { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 SurfacePS(); } }
 technique Window { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 WindowPS(); } }
 technique Shop { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 ShopPS(); } }

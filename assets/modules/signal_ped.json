@@ -1,0 +1,18 @@
+{
+  "id": "signal_ped",
+  "size": [
+    0.34,
+    2.75,
+    0.45
+  ],
+  "triangles": 224,
+  "type": "prop",
+  "tags": [
+    "junction"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

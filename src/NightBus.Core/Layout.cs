@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace NightBus.Core;
 
-public enum District { OldTown, Walled }
+public enum District { Seafront, OldTown, Walled }
 
 /// <summary>One building front. Base is levelled to the lowest road height along its width.</summary>
 public sealed record Plot(int Index, District District, int Side, float S0, float Width, int Bays, int Floors,
@@ -24,16 +24,50 @@ public sealed record Sign(SignKind Kind, bool Vertical, int Cell, int Side, floa
 
 public readonly record struct Lamp(int Side, float S, float X, float Y, Vector3 Pos, bool Lit);
 public readonly record struct Alley(int Side, float S, float Width, float Depth);
+/// <summary>A gap in the street wall. Half is the opening, RoadHalf the side carriageway; the rest is pavement.</summary>
+public readonly record struct Junction(float S, bool Left, bool Right, bool Signals, int Plate)
+{
+    public const float Half = 6, RoadHalf = 3.5f;
+    /// <summary>Crossings sit just outside the opening; the stop line is a metre short of the first row of studs.</summary>
+    public const float CrossingWidth = 2.8f;
+    public float NearCrossing => S - Half - 0.4f - CrossingWidth;
+    public float FarCrossing => S + Half + 0.4f;
+    public float StopLine => NearCrossing - 1.1f;
+    public bool Opens(int side) => side < 0 ? Left : Right;
+}
+/// <summary>S is where the middle of the bus halts; the queue starts at its front door.</summary>
+public readonly record struct BusStop(string Name, string English, float S, bool Shelter)
+{
+    public const float FrontDoor = 4.95f;
+    public float Pole => S + FrontDoor + 1.3f;
+    /// <summary>Kept for getting off the bus later: metres each way along the street.</summary>
+    public const float WalkRange = 80;
+}
+/// <summary>Blank flank and roof behind a building front.</summary>
+public readonly record struct Mass(Vector3 A, Vector3 B, Vector3 Inward, float Bottom, float Top, float Depth, int Palette);
+public enum Mark { Solid, BusStop, LookRight, LookLeft, Box }
+/// <summary>Paint on the road: centre in street space, U across and V along the street.</summary>
+public readonly record struct Marking(Mark Kind, float S, float X, float W, float L, bool Yellow, float Y = 0);
 public readonly record struct Wire(Vector3 A, Vector3 B, float Sag);
-public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int Seed);
+public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int Seed, int Crown = 0);
 
-/// <summary>The hand-arranged stage-1 street: an old shopping street that squeezes into a walled block.</summary>
+/// <summary>Harbour terminus, old shopping street with two junctions, walled block: four stops in 800 m.</summary>
 public sealed class StreetLayout
 {
-    public const int GeneratorVersion = 1;
-    public const int Length = 500;
-    public const int WalledFrom = 210;
-    public const int RideFrom = 30, RideTo = 420;
+    public const int GeneratorVersion = 2;
+    public const int Length = 800;
+    // Street walls are built from 3 m bays, so these all divide the wall into whole bays.
+    public const int SeafrontTo = 108, WalledFrom = 420;
+    public const float FlankDepth = 12;
+    public static readonly IReadOnlyList<Junction> Junctions = [new(216, true, true, true, 0), new(378, false, true, false, 1)];
+    public static readonly IReadOnlyList<BusStop> Stops =
+    [
+        new("海旁總站", "Hoi Pong Terminus", 46, true), new("平瀾街口", "Ping Lan Street", 262, true),
+        new("石井里", "Shek Tseng Lane", 520, false), new("舊墟尾", "Kau Hui Mei", 700, false),
+    ];
+    // Terminus cross-section, metres from the centre of the departure lane. Water starts beyond the quay.
+    public const float PlatformWidth = 3, BayLane = 3.5f, PlatformFrom = 14, PlatformTo = 68;
+    public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
     public const float GroundHeight = 3.6f, BayWidth = 3f, KerbHeight = 0.14f;
     public const float SignClearance = 5.5f;
     public const float BusHalfWidth = 1.25f, BusHeight = 4.4f, BusMargin = 0.35f;
@@ -48,8 +82,11 @@ public sealed class StreetLayout
     public List<Alley> Alleys { get; } = [];
     public List<Wire> Wires { get; } = [];
     public List<Tower> Towers { get; } = [];
+    public List<Mass> Masses { get; } = [];
+    public List<Marking> Markings { get; } = [];
+    public float SignalOffset { get; }
 
-    public static District DistrictAt(float s) => s < WalledFrom ? District.OldTown : District.Walled;
+    public static District DistrictAt(float s) => s < SeafrontTo ? District.Seafront : s < WalledFrom ? District.OldTown : District.Walled;
 
     /// <summary>0 in the old town, 1 in the walled block, eased across the boundary (used for presets).</summary>
     public static float WalledBlend(float s)
@@ -58,7 +95,21 @@ public sealed class StreetLayout
         return t * t * (3 - 2 * t);
     }
 
-    public static float FacadeX(District d) => d == District.OldTown ? 4.75f : 3.5f;
+    public static float SeafrontBlend(float s)
+    {
+        float t = Math.Clamp((s - (SeafrontTo - 28)) / 50f, 0, 1);
+        return 1 - t * t * (3 - 2 * t);
+    }
+
+    public static float FacadeX(District d) => d == District.Walled ? 3.5f : 4.75f;
+
+    /// <summary>True where the pavement on this side is interrupted (plus a margin), so street furniture keeps off.</summary>
+    public static bool Opening(float s, int side, float margin = 0)
+        => s < SeafrontTo + margin || Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < Junction.Half + margin);
+
+    /// <summary>Pavement taken by a stop, or by a crossing and its signals.</summary>
+    public static bool Reserved(float s, int side)
+        => side < 0 && Stops.Any(b => s > b.S - 4 && s < b.Pole + 1.5f) || Junctions.Any(j => j.Signals && s > j.StopLine - 2 && s < j.FarCrossing + 5);
 
     public static float RoadHalf(float s)
         => 2.25f - 0.25f * Math.Clamp((s - (WalledFrom - 15)) / 15f, 0, 1);
@@ -67,14 +118,25 @@ public sealed class StreetLayout
     {
         Seed = seed;
         Path = new StreetPath(seed, Length);
+        SignalOffset = Rand.For(seed, Layer.Junction, 0).Int(0, (int)Signals.Cycle - 1);
         foreach (int side in (int[])[-1, 1])
         {
-            BuildSide(side, District.OldTown, 0, WalledFrom);
+            float from = SeafrontTo;
+            foreach (var j in Junctions.Where(j => j.Opens(side)))
+            {
+                BuildSide(side, District.OldTown, from, j.S - Junction.Half);
+                from = j.S + Junction.Half;
+            }
+            BuildSide(side, District.OldTown, from, WalledFrom);
             BuildSide(side, District.Walled, WalledFrom, Length - 2);
         }
+        foreach (var j in Junctions) BuildJunction(j);
+        BuildTerminus();
+        BuildStops();
         BuildLamps();
         BuildWires();
         BuildPedestrians();
+        BuildClutter();
         BuildSkyline();
     }
 
@@ -119,35 +181,106 @@ public sealed class StreetLayout
 
     private void BuildFacade(Plot p)
     {
-        bool walled = p.District == District.Walled;
         var f = Path.At(p.Mid);
-        float fx = FacadeX(p.District) * p.Side;
         var facing = f.Right * -p.Side;
-        Vector3 At(int bay, float y) => f.At(fx, 0, (bay - (p.Bays - 1) / 2f) * BayWidth) with { Y = p.BaseY + y };
-
+        var mid = f.At(FacadeX(p.District) * p.Side, 0) with { Y = p.BaseY };
         var r = Rand.For(Seed, Layer.Facade, p.Index);
-        int stairBay = r.Int(0, p.Bays - 1);
+        Front(mid, facing, p.Bays, p.Floors, p.FloorHeight, p.Palette, p.District, ref r, Path.At(p.Mid).Forward, (bay, lit, rr) => Fascia(p, bay, lit, ref rr));
+        Vector3 half = f.Forward * (p.Width / 2);
+        Masses.Add(new(mid - half, mid + half, -facing, p.BaseY, p.Top, FlankDepth, p.Palette));
+        Blades(p);
+        // Corner buildings turn the corner with real windows, at the same floor heights.
+        foreach (int end in (int[])[-1, 1])
+        {
+            float s = end < 0 ? p.S0 : p.S0 + p.Width;
+            if (p.District != District.OldTown || !(Math.Abs(s - SeafrontTo) < .1f || Junctions.Any(j => j.Opens(p.Side) && Math.Abs(Math.Abs(s - j.S) - Junction.Half) < .1f))) continue;
+            var c = mid + half * end + f.Right * (p.Side * FlankDepth / 2);
+            var rr = Rand.For(Seed, Layer.Junction, p.Index, end);
+            Front(c, f.Forward * end, (int)(FlankDepth / BayWidth), p.Floors, p.FloorHeight, p.Palette, p.District, ref rr, default, SideFascia(c, f.Forward * end));
+        }
+    }
+
+    private delegate void ShopSign(int bay, bool lit, Rand r);
+
+    /// <summary>One building face: ground floor, storeys and roof line. mid is the middle of its base.</summary>
+    private void Front(Vector3 mid, Vector3 facing, int bays, int floors, float floorHeight, int palette, District d, ref Rand r, Vector3 order, ShopSign sign)
+    {
+        bool walled = d == District.Walled;
+        // Bays are counted along the street where there is one, so fascias line up with their shops.
+        var along = order == default ? Vector3.Cross(Vector3.UnitY, facing) : order;
+        Vector3 At(int bay, float y) => mid + along * ((bay - (bays - 1) / 2f) * BayWidth) + Vector3.UnitY * y;
+        int stairBay = r.Int(0, bays - 1);
         string column = r.Pick(OldFloors);
-        for (int b = 0; b < p.Bays; b++)
+        for (int b = 0; b < bays; b++)
         {
             bool shop = r.Percent(walled ? 38 : 62);
-            string ground = b == stairBay && p.Bays > 2 && !walled ? "tl_ground_stair"
+            string ground = b == stairBay && bays > 2 && !walled ? "tl_ground_stair"
                 : walled ? shop ? "wl_ground_b" : "wl_ground_a"
                 : shop ? "tl_ground_shop" : "tl_ground_shutter";
-            Modules.Add(new(ground, At(b, 0), facing, Vector3.One, p.Palette, 100, r.Int(0, 9999)));
-            if (ground != "tl_ground_stair") Fascia(p, b, ground is "tl_ground_shop" or "wl_ground_b", ref r);
+            Modules.Add(new(ground, At(b, 0), facing, Vector3.One, palette, 100, r.Int(0, 9999)));
+            if (ground != "tl_ground_stair") sign(b, ground is "tl_ground_shop" or "wl_ground_b", new Rand(r.Next()));
         }
-        for (int k = 0; k < p.Floors; k++)
-            for (int b = 0; b < p.Bays; b++)
+        for (int k = 0; k < floors; k++)
+            for (int b = 0; b < bays; b++)
             {
                 string m = walled ? r.Pick(WalledFloors) : r.Percent(80) ? column : r.Pick(OldFloors);
-                Modules.Add(new(m, At(b, GroundHeight + k * p.FloorHeight), facing,
-                    new Vector3(1, p.FloorHeight / 3.2f, 1), p.Palette, walled ? 46 : 38, r.Int(0, 9999)));
+                Modules.Add(new(m, At(b, GroundHeight + k * floorHeight), facing,
+                    new Vector3(1, floorHeight / 3.2f, 1), palette, walled ? 46 : 38, r.Int(0, 9999)));
             }
-        for (int b = 0; b < p.Bays; b++)
-            Modules.Add(new(walled ? "wl_roof" : "tl_roof", At(b, GroundHeight + p.Floors * p.FloorHeight), facing,
-                Vector3.One, p.Palette, 0, r.Int(0, 9999)));
-        Blades(p);
+        for (int b = 0; b < bays; b++)
+            Modules.Add(new(walled ? "wl_roof" : "tl_roof", At(b, GroundHeight + floors * floorHeight), facing, Vector3.One, palette, 0, r.Int(0, 9999)));
+    }
+
+    /// <summary>Shop signs on faces that are not on the main street.</summary>
+    private ShopSign SideFascia(Vector3 mid, Vector3 facing) => (bay, lit, r) =>
+    {
+        if (!lit && !r.Percent(20)) return;
+        var across = Vector3.Cross(Vector3.UnitY, facing);
+        int bays = (int)(FlankDepth / BayWidth);
+        var c = mid + across * ((bay - (bays - 1) / 2f) * BayWidth) + facing * .42f + Vector3.UnitY * 3.18f;
+        // S is only used to look up nearby lights; X marks it as off the main street.
+        float s = NearestS(c);
+        Signs.Add(new(SignKind.Fascia, false, PickCell(false, s + bay * 7 + c.X * 3, ref r), 0, s, 99, 3.18f, 2.8f, .7f, c, facing, across, false));
+    };
+
+    private float NearestS(Vector3 p)
+    {
+        float best = 0, bd = float.MaxValue;
+        for (int s = 0; s <= Length; s += 2)
+        {
+            var c = Path.At(s).Pos;
+            float d = (c.X - p.X) * (c.X - p.X) + (c.Z - p.Z) * (c.Z - p.Z);
+            if (d < bd) (bd, best) = (d, s);
+        }
+        return best;
+    }
+
+    /// <summary>A run of plain tenements away from the main street. from is the left end seen from outside the wall.</summary>
+    private void Row(Vector3 from, Vector3 along, Vector3 facing, int bays, int key, int minFloors, int maxFloors)
+    {
+        for (int done = 0, i = 0; done < bays; i++)
+        {
+            var r = Rand.For(Seed, Layer.Junction, key, i);
+            int left = bays - done, n = left <= 4 ? left : r.Int(2, 4);
+            if (left - n == 1) n--;
+            int floors = r.Int(minFloors, maxFloors), palette = r.Int(0, 6);
+            var mid = from + along * ((done + n / 2f) * BayWidth);
+            Front(mid, facing, n, floors, 3.2f, palette, District.OldTown, ref r, default, NoSign);
+            if (r.Percent(55)) SideBlade(mid, along, facing, ref r);
+            Vector3 half = along * (n * BayWidth / 2);
+            Masses.Add(new(mid - half, mid + half, -facing, from.Y, from.Y + GroundHeight + floors * 3.2f, 9, palette));
+            done += n;
+        }
+    }
+
+    private static void NoSign(int bay, bool lit, Rand r) { }
+
+    private void SideBlade(Vector3 mid, Vector3 along, Vector3 facing, ref Rand r)
+    {
+        const float W = 1.1f, H = W * 4;
+        var c = mid + facing * (.35f + W / 2) + Vector3.UnitY * (3.9f + r.Int(0, 20) * .1f + H / 2);
+        float s = NearestS(c);
+        Signs.Add(new(SignKind.Blade, true, PickCell(true, s + r.Int(0, 40), ref r), 0, s, 99, c.Y - mid.Y, W, H, c, -along, Vector3.Cross(Vector3.UnitY, -along), r.Percent(12)));
     }
 
     private readonly Dictionary<(bool, int), List<float>> _used = [];
@@ -214,11 +347,164 @@ public sealed class StreetLayout
         }
     }
 
+    public const float SideStreetTo = 4.75f + FlankDepth + 45;
+
+    /// <summary>
+    /// A side street uses the main street's own coordinates turned sideways: the path is straight and level here,
+    /// so x runs along the side street and s across it.
+    /// </summary>
+    private void BuildJunction(Junction j)
+    {
+        var f = Path.At(j.S);
+        foreach (int side in (int[])[-1, 1])
+        {
+            if (!j.Opens(side)) continue;
+            Vector3 outward = f.Right * side;
+            float x0 = FacadeX(District.OldTown) + FlankDepth;
+            foreach (int end in (int[])[-1, 1])
+            {
+                float s = j.S + end * Junction.Half;
+                var from = f.At(x0 * side, 0, end * Junction.Half) with { Y = Path.At(s).Pos.Y - .2f };
+                Row(from, outward, f.Forward * -end, 15, (int)j.S * 10 + side * 2 + end, 4, 8);
+            }
+            // The side street turns out of sight here.
+            var close = f.At(SideStreetTo * side, 0, -Junction.Half) with { Y = f.Pos.Y - .3f };
+            Row(close, f.Forward, -outward, 4, (int)j.S * 10 + side * 2 + 5, 6, 9);
+            float cornerX = (FacadeX(District.OldTown) + .5f) * side;
+            Modules.Add(new("street_plate", f.At(cornerX + 1.2f * side, 2.35f, Junction.Half - .02f), -f.Forward, Vector3.One, 0, 0, j.Plate));
+            // Lamps light the side street and give it depth in the fog.
+            for (int i = 0; i < 3; i++)
+            {
+                int end = i % 2 == 0 ? 1 : -1;
+                float x = (x0 - 4 + i * 17) * side, k = (Junction.RoadHalf + .35f) * end;
+                Modules.Add(new("lamp", f.At(x, KerbHeight, k), f.Forward * -end, Vector3.One, 0, 100, i));
+                Lamps.Add(new(0, j.S, 99, 6.9f, f.At(x, 6.9f, k - 1.3f * end), true));
+            }
+        }
+        if (!j.Signals) { Paint(Mark.Solid, j.S, j.Right ? 2.25f : -2.25f, .12f, 2 * Junction.RoadHalf, false); return; }
+
+        Paint(Mark.Box, j.S, 0, 4.5f, 2 * Junction.RoadHalf, true);
+        Paint(Mark.Solid, j.StopLine, 0, 4.1f, .3f, false);
+        foreach (float c in (float[])[j.NearCrossing, j.FarCrossing])
+        {
+            float mid = c + Junction.CrossingWidth / 2;
+            for (int i = 0; i < 4; i++) Paint(Mark.Solid, mid, (i - 1.5f) * .85f, .25f, Junction.CrossingWidth - .5f, true);
+            for (int i = 0; i < 7; i++)
+                foreach (float e in (float[])[c, c + Junction.CrossingWidth]) Paint(Mark.Solid, e, (i - 3) * .66f, .1f, .1f, false);
+        }
+        // Crossings over the side arms, bars running with that traffic.
+        foreach (int side in (int[])[-1, 1])
+        {
+            float x = (2.25f + 2.7f + .8f) * side;
+            for (int i = 0; i < 8; i++) Markings.Add(new(Mark.Solid, j.S + (i - 3.5f) * .85f, x, Junction.CrossingWidth - .5f, .25f, true));
+            Markings.Add(new(Mark.Solid, j.S - Junction.RoadHalf / 2 * side, x + 2.6f * side, .3f, Junction.RoadHalf, false));
+            for (float d = 12; d < 58; d += 6) Markings.Add(new(Mark.Solid, j.S, d * side, 2.5f, .1f, false));
+        }
+        // Reading direction follows the pedestrian: traffic is one-way, coming from behind the bus.
+        Paint(Mark.LookRight, j.NearCrossing + 1.4f, -1.82f, .75f, 1.5f, false);
+        Paint(Mark.LookLeft, j.NearCrossing + 1.4f, 1.82f, .75f, 1.5f, false);
+
+        float kerb = RoadHalf(j.S) + .45f, k0 = KerbHeight;
+        foreach (int side in (int[])[-1, 1])
+        {
+            var a = Path.At(j.StopLine + .9f); var b = Path.At(j.FarCrossing + Junction.CrossingWidth + .6f);
+            Modules.Add(new("signal_main", a.At(kerb * side, k0), -a.Forward, Vector3.One, 0, 0, 0));
+            if (side > 0) Modules.Add(new("signal_main", b.At(kerb * side, k0), -b.Forward, Vector3.One, 0, 0, 1));
+            foreach (float s in (float[])[j.NearCrossing + Junction.CrossingWidth + .2f, j.FarCrossing - .2f])
+            {
+                var p = Path.At(s);
+                Modules.Add(new("signal_ped", p.At((kerb + .3f) * side, k0), p.Right * -side, Vector3.One, 0, 0, 0));
+            }
+            Modules.Add(new("signal_side", f.At((2.25f + 4.6f) * side, k0, -(Junction.RoadHalf + .45f) * side), f.Right * side, Vector3.One, 0, 0, 0));
+            // Guard rails keep people to the crossings.
+            foreach (float s in (float[])[j.StopLine - 1.2f, j.StopLine - 3.2f, j.FarCrossing + Junction.CrossingWidth + 2.2f, j.FarCrossing + Junction.CrossingWidth + 4.2f])
+                if (!(side < 0 && s > j.S + 20)) { var p = Path.At(s); Modules.Add(new("kerb_rail", p.At((RoadHalf(s) + .22f) * side, k0), p.Right * -side, Vector3.One, 0, 0, 0)); }
+        }
+    }
+
+    private void Paint(Mark kind, float s, float x, float w, float l, bool yellow) => Markings.Add(new(kind, s, x, w, l, yellow));
+
+    private void BuildStops()
+    {
+        for (int i = 0; i < Stops.Count; i++)
+        {
+            var b = Stops[i];
+            float kerb = RoadHalf(b.S);
+            var p = Path.At(b.Pole);
+            Modules.Add(new("stop_pole", p.At(-(kerb + .30f), KerbHeight), p.Right, Vector3.One, 0, 0, i));
+            Markings.Add(new(Mark.BusStop, b.S + 1.5f, -kerb / 2 + .1f, Math.Min(3, 2 * kerb - .6f), 8, false));
+            if (i == 0) continue;                       // the terminus brings its own platform
+            if (b.Shelter)
+            {
+                var q = Path.At(b.S + BusStop.FrontDoor - 3.6f);
+                Modules.Add(new("shelter", q.At(-(kerb + .45f), KerbHeight), q.Right, Vector3.One, 0, 0, i));
+                Modules.Add(new("queue_rail", q.At(-(kerb + .62f), KerbHeight, 1.0f), q.Right, Vector3.One, 0, 0, 0));
+            }
+            for (int k = 0; k < (b.Shelter ? 4 : 2); k++)
+            {
+                var r = Rand.For(Seed, Layer.Prop, (int)b.S, k);
+                var w = Path.At(b.S + BusStop.FrontDoor - .5f - k * 1.05f);
+                Modules.Add(new(b.Shelter || r.Percent(40) ? "ped" : "ped_umbrella", w.At(-(kerb + .95f), KerbHeight),
+                    Vector3.Normalize(w.Right + w.Forward * r.Range(-1.2f, .2f)), Vector3.One, 0, 0, r.Int(0, 9999)));
+            }
+        }
+    }
+
+    /// <summary>Open-air pier terminus with traditional straight platforms. This part of the path is flat and dead straight.</summary>
+    private void BuildTerminus()
+    {
+        var o = Path.At(0);
+        Vector3 P(float x, float y, float s) => o.At(x, y, s);
+        foreach (float edge in (float[])[-RoadHalf(0), -RoadHalf(0) - PlatformWidth - BayLane])
+        {
+            for (float s = PlatformFrom + 4; s < PlatformTo - 3; s += 6)
+            {
+                Modules.Add(new("shelter", P(edge - .9f, KerbHeight, s), o.Right, Vector3.One, 0, 0, (int)s));
+                foreach (float back in (float[])[.75f, 1.65f])
+                    foreach (float d in (float[])[-1.5f, 1.5f])
+                        if (s + d < PlatformTo - 6) Modules.Add(new("queue_rail", P(edge - back, KerbHeight, s + d), o.Right, Vector3.One, 0, 0, 0));
+            }
+        }
+        for (int i = 0; i < 9; i++)
+        {
+            var r = Rand.For(Seed, Layer.Prop, 7000 + i);
+            if (!r.Percent(75)) continue;
+            Modules.Add(new("ped", P(-RoadHalf(0) - 1.2f, KerbHeight, Stops[0].S + BusStop.FrontDoor - .4f - i * .95f),
+                Vector3.Normalize(o.Right * r.Range(.1f, .8f) + o.Forward), Vector3.One, 0, 0, r.Int(0, 9999)));
+        }
+        // Tall lamps along the promenade and the back of the bus yard.
+        foreach (float s in (float[])[-20, 6, 32, 58, 84])
+        {
+            Modules.Add(new("lamp", P(PromenadeFrom + .4f, KerbHeight, s), -o.Right, Vector3.One, 0, 100, (int)s));
+            Lamps.Add(new(0, Math.Max(s, 0), 99, 6.9f, P(PromenadeFrom - .9f, 6.9f, s), true));
+            Modules.Add(new("lamp", P(-19.6f, KerbHeight, s + 12), o.Right, Vector3.One, 0, 100, (int)s));
+            Lamps.Add(new(0, Math.Max(s + 12, 0), 99, 6.9f, P(-18.3f, 6.9f, s + 12), true));
+        }
+        for (float s = TerminusBack + 1.5f; s < QuayS - 1; s += 3) Modules.Add(new("quay_rail", P(QuayX - .3f, KerbHeight, s), o.Right, Vector3.One, 0, 0, 0));
+        for (float x = QuayX + 1.2f; x < 76; x += 3) Modules.Add(new("quay_rail", P(x, KerbHeight, QuayS + .3f), -o.Forward, Vector3.One, 0, 0, 0));
+        for (int i = 0; i < 6; i++)
+        {
+            var r = Rand.For(Seed, Layer.Prop, 7100 + i);
+            Modules.Add(new(r.Percent(50) ? "ped_umbrella" : "ped", P(r.Range(10.4f, 12), KerbHeight, 4 + i * 14 + r.Int(0, 8)),
+                Vector3.Normalize(o.Right * r.Range(-.4f, 1) + o.Forward * r.Range(-1, 1)), Vector3.One, 0, 0, r.Int(0, 9999)));
+        }
+        // Tenements across the waterfront road, behind the yard, and behind the start.
+        float x0 = FacadeX(District.OldTown) + FlankDepth;
+        Row(P(x0, 0, SeafrontTo), o.Right, -o.Forward, 18, 9001, 5, 10);
+        Row(P(-x0, 0, SeafrontTo), -o.Right, -o.Forward, 5, 9002, 5, 10);
+        Row(P(TerminusLeft, 0, SeafrontTo), -o.Forward, o.Right, 50, 9003, 5, 9);
+        Row(P(TerminusLeft, 0, TerminusBack), o.Right, o.Forward, 14, 9004, 4, 8);
+        for (int i = 0; i < 16; i++)
+            Markings.Add(new(Mark.Solid, 102, (i - 5) * 5, 2.5f, .1f, false));
+        for (float s = 78; s < 96; s += 6) Markings.Add(new(Mark.Solid, s, -RoadHalf(0) - PlatformWidth - .1f, .1f, 2.5f, false));
+    }
+
     private void BuildLamps()
     {
-        for (int i = 0, s = 8; s < Length - 5; i++, s += 24)
+        for (int i = 0, s0 = SeafrontTo + 8; s0 < Length - 5; i++, s0 += 24)
         {
-            int side = i % 2 == 0 ? -1 : 1;
+            int side = i % 2 == 0 ? -1 : 1, s = s0;
+            while (Opening(s, side, 3) || Reserved(s, side)) s += 3;
             bool walled = DistrictAt(s) == District.Walled;
             // Fewer lamps work inside the walled block.
             bool lit = !walled || Rand.For(Seed, Layer.Lamp, i).Percent(65);
@@ -232,8 +518,9 @@ public sealed class StreetLayout
 
     private void BuildWires()
     {
-        for (int s = 12; s < Length - 10; s += 5)
+        for (int s = SeafrontTo + 7; s < Length - 10; s += 5)
         {
+            if (Opening(s, -1, 5) || Opening(s, 1, 5)) continue;
             var r = Rand.For(Seed, Layer.Wire, s);
             bool walled = DistrictAt(s) == District.Walled;
             if (!r.Percent(walled ? 75 : 30)) continue;
@@ -247,12 +534,13 @@ public sealed class StreetLayout
 
     private void BuildPedestrians()
     {
-        for (int s = 40; s < Length - 20; s += 7)
+        for (int s = SeafrontTo + 4; s < Length - 20; s += 7)
         {
             var r = Rand.For(Seed, Layer.Prop, s);
             bool walled = DistrictAt(s) == District.Walled;
             if (!r.Percent(walled ? 22 : 50)) continue;
             int side = r.Percent(50) ? 1 : -1;
+            if (Opening(s, side, 1) || Reserved(s, side)) continue;
             float x = walled ? 2.75f : r.Range(3.1f, 3.9f);
             var f = Path.At(s);
             float turn = r.Percent(50) ? 1 : -1;
@@ -261,14 +549,50 @@ public sealed class StreetLayout
         }
     }
 
+    /// <summary>Clutter by the shopfronts: downloaded CC0 models, always close to the wall.</summary>
+    private void BuildClutter()
+    {
+        string[] items = ["ph_plastic_crate_02", "ph_cardboard_box_01", "ph_trashbag", "ph_metal_trash_can", "ph_plastic_monobloc_chair_01", "ph_hand_truck", "ph_utility_box_02"];
+        for (int s = SeafrontTo + 2; s < Length - 20; s += 5)
+            foreach (int side in (int[])[-1, 1])
+            {
+                var r = Rand.For(Seed, Layer.Clutter, s, side);
+                if (!r.Percent(DistrictAt(s) == District.Walled ? 60 : 42) || Opening(s, side, 1.5f) || Reserved(s, side)) continue;
+                string item = r.Pick(items);
+                var f = Path.At(s);
+                float x = FacadeX(DistrictAt(s)) - .45f;
+                int stack = item is "ph_plastic_crate_02" ? r.Int(2, 5) : item is "ph_cardboard_box_01" or "ph_trashbag" ? r.Int(1, 3) : 1;
+                for (int k = 0; k < stack; k++)
+                {
+                    bool up = item == "ph_plastic_crate_02";
+                    var turn = f.Right * -side + f.Forward * r.Range(-.35f, .35f);
+                    Modules.Add(new(item, f.At(x * side, KerbHeight + (up ? k * .245f : 0), up ? 0 : k * .5f), Vector3.Normalize(turn), Vector3.One, 0, 0, r.Int(0, 9999)));
+                }
+            }
+    }
+
     private void BuildSkyline()
     {
-        for (int i = 0; i < 70; i++)
+        for (int i = 0; i < 90; i++)
         {
             var r = Rand.For(Seed, Layer.Skyline, i);
-            var f = Path.At(i * Length / 70f);
+            float s = SeafrontTo + 30 + i * (Length - SeafrontTo - 30) / 90f;
             int side = i % 2 == 0 ? -1 : 1;
-            Towers.Add(new(f.At(side * r.Int(32, 95), -6), r.Int(14, 24), r.Int(14, 24), r.Int(38, 105), r.Int(0, 9999)));
+            // Keep clear of the side streets, which reach 60 m out.
+            bool near = Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < 34);
+            Towers.Add(new(Path.At(s).At(side * (near ? r.Int(84, 110) : r.Int(32, 95)), -6), r.Int(14, 24), r.Int(14, 24), r.Int(38, 105), r.Int(0, 9999)));
+        }
+        // The far shore, and the city behind the bus yard.
+        var o = Path.At(0);
+        for (int i = 0; i < 44; i++)
+        {
+            var r = Rand.For(Seed, Layer.Skyline, 2000 + i);
+            Towers.Add(new(o.At(r.Int(270, 330), -3, -190 + i * 11), r.Int(12, 22), r.Int(8, 11), r.Int(30, 150), r.Int(0, 9999), r.Percent(45) ? r.Int(1, 4) : 0));
+        }
+        for (int i = 0; i < 12; i++)
+        {
+            var r = Rand.For(Seed, Layer.Skyline, 3000 + i);
+            Towers.Add(new(o.At(TerminusLeft - r.Int(24, 50), -3, -40 + i * 13), r.Int(14, 20), r.Int(11, 13), r.Int(45, 110), r.Int(0, 9999)));
         }
         // Beyond the last bend, so the street never ends in empty sky.
         var e = Path.At(Length);
@@ -289,6 +613,8 @@ public sealed class StreetLayout
         foreach (var m in Modules) { foreach (char c in m.Module) Add(c); Add(m.Seed); Add(m.Palette); }
         foreach (var g in Signs) { Add((int)g.Kind); Add(g.Cell); AddF(g.S); AddF(g.X); AddF(g.W); }
         foreach (var a in Alleys) { Add(a.Side); AddF(a.S); AddF(a.Depth); }
+        foreach (var m in Masses) { Add(m.Palette); AddF(m.Top - m.Bottom); }
+        Add((int)SignalOffset); Add(Markings.Count);
         Add(Lamps.Count(l => l.Lit)); Add(Wires.Count);
         return h;
     }

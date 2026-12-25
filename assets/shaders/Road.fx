@@ -34,21 +34,12 @@ float2 ripple(float2 p)
 }
 
 // fx: x wetness multiplier, w = 1 on the carriageway (painted lines)
-POut RoadPS(VOut i)
+POut Shade(VOut i, float3 alb, float wet, float3 n, float gloss)
 {
-    float3 n = normalize(i.n);
     float3 v = normalize(Eye - i.wp);
     float dist = length(Eye - i.wp);
-    float3 alb = toLinear(tex2D(TexS, i.uv * 0.33).rgb) * i.tint.rgb;
-    float wet = saturate(Wetness * i.fx.x);
-
-    // Double yellow lines at the kerb, worn away in patches.
-    float edge = i.fx.y - abs(i.uv.x);
-    float yellow = (smoothstep(0.02, 0.0, abs(edge - 0.22) - 0.04) + smoothstep(0.02, 0.0, abs(edge - 0.40) - 0.04)) * i.fx.w;
-    alb = lerp(alb, float3(0.42, 0.28, 0.04), saturate(yellow) * (0.35 + 0.6 * noise2(i.uv * 5)));
-
     float puddle = smoothstep(0.64 - wet * 0.22, 0.74 - wet * 0.18, fbm(i.uv * float2(0.55, 0.32) + 3.1)) * wet;
-    float3 nt = tex2D(NormalS, i.uv * 0.33).xyz * 2 - 1;
+    float3 nt = (tex2D(NormalS, i.uv * 0.33).xyz * 2 - 1) * (1 - 0.6 * gloss);
     float fine = saturate(1.4 - dist * 0.05);
     float2 bump = nt.xy * 0.10 * (1 - puddle * 0.93) * fine + (ripple(i.uv * 3.1) + ripple(i.uv * 4.7 + 9)) * 0.05 * wet * fine;
     bump += (float2(noise2(i.uv * 0.9), noise2(i.uv * 0.9 + 17)) - 0.5) * 0.05;
@@ -87,4 +78,29 @@ POut RoadPS(VOut i)
     return o;
 }
 
+POut RoadPS(VOut i)
+{
+    float3 n = normalize(i.n);
+    float3 alb = toLinear(tex2D(TexS, i.uv * 0.33).rgb) * i.tint.rgb;
+    float wet = saturate(Wetness * i.fx.x);
+
+    // Double yellow lines at the kerb, worn away in patches.
+    float edge = i.fx.y - abs(i.uv.x);
+    float yellow = (smoothstep(0.02, 0.0, abs(edge - 0.22) - 0.04) + smoothstep(0.02, 0.0, abs(edge - 0.40) - 0.04)) * i.fx.w;
+    alb = lerp(alb, float3(0.42, 0.28, 0.04), saturate(yellow) * (0.35 + 0.6 * noise2(i.uv * 5)));
+
+    return Shade(i, alb, wet, n, 0);
+}
+
+// Road paint: a stencil cut from the markings atlas, slightly glossier than the asphalt and scuffed by tyres.
+POut PaintPS(VOut i)
+{
+    float mask = tex2D(TexS, i.uv).r;
+    float worn = fbm(i.wp.xz * 3.1) * 0.6 + noise2(i.wp.xz * 23) * 0.4;
+    clip(mask * (1.25 - worn * 0.9) - 0.42);
+    i.uv = i.wp.xz;
+    return Shade(i, i.tint.rgb * (0.75 + 0.35 * worn), saturate(Wetness * i.fx.x), normalize(i.n), 1);
+}
+
 technique Road { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 RoadPS(); } }
+technique Paint { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 PaintPS(); } }

@@ -1,0 +1,18 @@
+{
+  "id": "signal_main",
+  "size": [
+    0.6,
+    3.62,
+    0.52
+  ],
+  "triangles": 336,
+  "type": "prop",
+  "tags": [
+    "junction"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

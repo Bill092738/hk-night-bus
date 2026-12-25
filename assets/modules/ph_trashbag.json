@@ -1,0 +1,18 @@
+{
+  "id": "ph_trashbag",
+  "size": [
+    0.52,
+    0.57,
+    0.47
+  ],
+  "triangles": 450,
+  "type": "prop",
+  "tags": [
+    "street"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

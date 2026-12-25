@@ -9,6 +9,7 @@ float WindowIntensity;
 float3 Ambient;
 float3 HeadPos;          // bus headlights
 float3 HeadDir;
+float SignalOn[8];        // NightBus.Core.Lens order
 
 float hash1(float n) { return frac(sin(n * 127.1) * 43758.5453); }
 float hash2(float2 p) { p = frac(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x * 7.13 + p.y); }

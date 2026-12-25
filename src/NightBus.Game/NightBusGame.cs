@@ -70,12 +70,13 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         _fonts.AddFont(File.ReadAllBytes(_assets.Path("fonts/LXGWWenKaiTC-Bold.ttf")));
         _seats = Seat.Load(_assets.Path("seats.json"));
         _seat = _seats.Find(s => s.Id == _o.Seat) ?? throw new ArgumentException($"no seat {_o.Seat}");
-        foreach (string n in (string[])["oldtown", "walled"]) _presets[n] = Preset.Load(_assets.Path($"presets/{n}.json"));
+        foreach (string n in (string[])["seafront", "oldtown", "walled"]) _presets[n] = Preset.Load(_assets.Path($"presets/{n}.json"));
         if (_hold != null && !_presets.ContainsKey(_hold)) throw new ArgumentException($"no preset {_hold}");
         ResizeTargets();
         NewStreet(_o.Seed);
         if (_o.S is { } s) _ride.Start(s);
-        if (_o.Unattended && _o.S == null) _ride.Start(125);
+        if (_o.Unattended && _o.S == null) _ride.Start(150);
+        if (_o.Signal is { } t) _ride.SetSignal(t);
     }
 
     private void ResizeTargets()
@@ -92,11 +93,12 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         var sw = Stopwatch.StartNew();
         _layout = new(seed);
         _street = new(GraphicsDevice, _layout, _assets);
-        _ride = new();
+        _ride = new(_layout.SignalOffset);
         Console.WriteLine($"seed {seed}: {_street.Triangles:N0} triangles, {_street.Emitters.Count} lights, built in {sw.ElapsedMilliseconds} ms");
     }
 
-    private Preset Current => _hold != null ? _presets[_hold] : Preset.Lerp(_presets["oldtown"], _presets["walled"], StreetLayout.WalledBlend(_ride.S));
+    private Preset Current => _hold != null ? _presets[_hold] : 
+        Preset.Lerp(Preset.Lerp(_presets["oldtown"], _presets["walled"], StreetLayout.WalledBlend(_ride.S)), _presets["seafront"], StreetLayout.SeafrontBlend(_ride.S));
 
     private BusPose Pose()
     {
@@ -110,6 +112,46 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         var right = Vector3.Normalize(Vector3.Cross(fwd, Vector3.UnitY) + Vector3.UnitY * roll);
         var up = Vector3.Cross(right, fwd);
         return new((a.Pos + b.Pos) / 2 + up * bounce, right, up, fwd, _ride.S, _ride.Speed);
+    }
+
+    private readonly float[] _signals = new float[8];
+    private readonly List<Vehicle> _traffic = [];
+
+    /// <summary>People on the crossing, and two taxis on the side street: they pull up at the red, wait, and drive across when it turns green.</summary>
+    private void MoveTraffic(float phase)
+    {
+        _traffic.Clear();
+        _street.Moving.Clear();
+        const float Far = 57, Wait = 12.2f, Arrive = 4, Settle = 15, Go = Signals.SideFrom + .8f;
+        foreach (var j in StreetLayout.Junctions.Where(j => j.Signals))
+        {
+            for (int i = 0; i < Signals.Walkers; i++)
+            {
+                float at = Signals.WalkerAt(_ride.Clock, _layout.SignalOffset, i), before = Signals.WalkerAt(_ride.Clock - .05f, _layout.SignalOffset, i);
+                bool walking = at != before;
+                var f = _layout.Path.At(j.NearCrossing + .45f + i * .38f);
+                float x = (at - .5f) * Signals.WalkDistance;
+                // Step up at the kerb, sway a little with each stride.
+                float kerb = Math.Clamp((Math.Abs(x) - StreetLayout.RoadHalf(j.S) + .1f) / .2f, 0, 1) * StreetLayout.KerbHeight;
+                float bob = walking ? MathF.Abs(MathF.Sin(_ride.Clock * 6 + i)) * .035f : 0;
+                var d = f.Right * (walking ? MathF.Sign(at - before) : at < .5f ? 1 : -1);
+                _traffic.Add(new(i % 3 == 0 ? "ped" : "ped_umbrella", new(f.At(x, kerb + bob), Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, j.S, 0), 0));
+            }
+            foreach (int dir in (int[])[1, -1])
+            {
+                float t = phase - (dir > 0 ? 0 : 2.5f), x;
+                if (t < Arrive) continue;
+                if (t < Settle) { float u = 1 - (t - Arrive) / (Settle - Arrive); x = -Wait - (Far - Wait) * u * u; }
+                else if (t < Go) x = -Wait;
+                else { float g = t - Go; x = -Wait + (g < 5 ? .8f * g * g : 20 + 8 * (g - 5)); }
+                if (x > Far) continue;
+                var f = _layout.Path.At(j.S);
+                Vector3 d = f.Right * dir, pos = f.At(x * dir, 0, 1.75f * dir);
+                _traffic.Add(new("taxi", new(pos, Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, j.S, 0), 0));
+                _street.Moving.Add(new(pos + d * 2.5f + Vector3.UnitY * .65f, d, new Vector3(1, .9f, .7f) * 2.4f, 0, .3f, j.S));
+                _street.Moving.Add(new(pos - d * 2.5f + Vector3.UnitY * .72f, -d, new Vector3(1, .05f, .03f) * .9f, 0, .3f, j.S));
+            }
+        }
     }
 
     private Vector3 EyeInBus()
@@ -137,6 +179,12 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
     private View Camera(BusPose b)
     {
         Vector3 World(Vector3 p) => b.Pos + b.Right * p.X + b.Up * p.Y + b.Forward * p.Z;
+        if (_o.Eye is { } stand)
+        {
+            var f = _layout.Path.At(stand[0]);
+            var ahead = Vector3.Normalize(f.Forward * MathF.Cos(_yaw) + f.Right * MathF.Sin(_yaw)) * MathF.Cos(_pitch) + Vector3.UnitY * MathF.Sin(_pitch);
+            return new(f.At(stand[1], stand[2]), ahead, Vector3.UnitY, 62 * MathF.PI / 180, false);
+        }
         if (_outside)
         {
             float s = Math.Max(_ride.S + 17, 2);
@@ -218,7 +266,10 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
     {
         if (_o.Bench > 0) { GraphicsDevice.SetRenderTarget(null); _bench.Restart(); }
         var pose = Pose();
-        _renderer.Draw(_street, Current, Camera(pose), pose, _time, _o.Unattended ? 1 : _ride.Fade);
+        float phase = _ride.SignalPhase;
+        for (int i = 0; i < _signals.Length; i++) _signals[i] = Signals.On((Lens)i, phase) ? 1 : 0;
+        MoveTraffic(phase);
+        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals), _traffic, _time, _o.Unattended ? 1 : _ride.Fade);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);
         if (_hud) Hud(output.Width, output.Height);
@@ -255,6 +306,12 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
             Text(font, "香港夜間巴士　樣片", h * .80f, a);
             Text(small, "滑鼠 轉頭　1–5 座位　E 坐下　C 車外　空白鍵 停車　N 新街道　Tab 調參　F12 截圖　H 隱藏文字", h * .85f, a * .9f);
         }
+        if (_ride.Clock > 8 || _ride.NextStop > 0)
+        {
+            var stop = StreetLayout.Stops[_ride.NextStop];
+            if (_ride.Phase == RidePhase.DoorsOpen) Text(font, stop.Name, h * .82f, .9f);
+            else if (_ride.NextStop > 0 && _ride.S - StreetLayout.Stops[_ride.NextStop - 1].S is > 4 and < 38) Text(font, "下一站　" + stop.Name, h * .82f, .9f);
+        }
         if (_looking != null) Text(small, $"E　坐到 {_looking.Id}", h * .56f, .9f);
         if (_time < _messageUntil) Text(small, _message, h * .92f, .9f);
         _batch.End();
@@ -266,7 +323,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         ImGui.SetNextWindowPos(new(16, 16), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowSize(new Vector2(400, 640) * ImGui.GetIO().FontGlobalScale, ImGuiCond.FirstUseEver);
         ImGui.Begin("Look (Tab to close)");
-        string region = _hold ?? (StreetLayout.WalledBlend(_ride.S) < .5f ? "oldtown" : "walled");
+        string region = _hold ?? (StreetLayout.SeafrontBlend(_ride.S) > .5f ? "seafront" : StreetLayout.WalledBlend(_ride.S) < .5f ? "oldtown" : "walled");
         ImGui.Text($"{ImGui.GetIO().Framerate:F0} fps   seed {_seed}   {_ride.S / 1000:F3} km   {_ride.Speed * 3.6f:F0} km/h");
         ImGui.Text($"Editing preset: {region}");
         bool hold = _hold != null;
@@ -297,6 +354,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         F("bloomAmount", x => x.BloomAmount, (x, v) => x.BloomAmount = v, 0, 2);
         ImGui.SeparatorText("Wet road and glass");
         F("wetness", x => x.Wetness, (x, v) => x.Wetness = v, 0, 1);
+        F("waterReflection", x => x.WaterReflection, (x, v) => x.WaterReflection = v, 0, 3);
         F("streakLength", x => x.StreakLength, (x, v) => x.StreakLength = v, .1f, 3);
         F("rainAmount", x => x.RainAmount, (x, v) => x.RainAmount = v, 0, 1);
         F("dropSize", x => x.DropSize, (x, v) => x.DropSize = v, .4f, 2.5f);

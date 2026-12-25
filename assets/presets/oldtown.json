@@ -15,6 +15,7 @@
   "bloomAmount": 0.6,
   "wetness": 0.85,
   "streakLength": 1,
+  "waterReflection": 1,
   "rainAmount": 0.55,
   "dropSize": 1,
   "cabinLight": 0.12,

@@ -42,12 +42,11 @@ for s in (-1, 1):
             if s < 0 and y0 == LOW[0] and any(d0 < zc < d1 for d0, d1 in DOORS): continue
             panel(z0, z1, y0, y1, "bus_black")
         g = s * (X - .035)
-        m.quad([(g, y0, -Z), (g, y0, Z), (g, y1, Z), (g, y1, -Z)], "glass", [(-Z, y0), (Z, y0), (Z, y1), (-Z, y1)])
+        for g0, g1 in (spans if y0 == LOW[0] else [(-Z, Z)]):           # the doorways stay open: door leaves are a separate module
+            m.quad([(g, y0, g0), (g, y0, g1), (g, y1, g1), (g, y1, g0)], "glass", [(g0, y0), (g1, y0), (g1, y1), (g0, y1)])
     if s < 0:
         for d0, d1 in DOORS:
-            g = -(X - .035)
-            m.quad([(g, .35, d0), (g, .35, d1), (g, LOW[0], d1), (g, LOW[0], d0)], "glass", [(d0, .35), (d1, .35), (d1, LOW[0]), (d0, LOW[0])])
-            for zc in (d0, (d0 + d1) / 2, d1): m.box(-X, -X + T, .32, LOW[1], zc - .04, zc + .04, "bus_black")
+            for zc in (d0, d1): m.box(-X, -X + T, .32, LOW[1], zc - .04, zc + .04, "bus_black")
 
 # ends
 for zc, front in ((Z, True), (-Z, False)):
@@ -85,6 +84,9 @@ for s in (-1, 1):
     for zc in (-4.2, -1.8, 1.0, 3.6 if s < 0 else 4.0):
         for y0, y1 in ((.35, 2.3), (2.42, 4.28)):
             if not (y0 < 1 and zc > 3.4): m.tube((s * .27, y0, zc), (s * .27, y1, zc), .017, "rail", 6)
+for w, y0, y1, zc in ((.36, 4.13, 4.27, 5.55), (.42, 2.15, 2.29, 5.2)):        # next-stop display, facing the seats
+    m.box(-w - .03, w + .03, y0 - .02, y1 + .02, zc, zc + .06, "bus_black")
+    m.quad([(w, y0, zc - .004), (-w, y0, zc - .004), (-w, y1, zc - .004), (w, y1, zc - .004)], "led", [(1, 1), (0, 1), (0, 0), (1, 0)])
 m.tube((-1.15, 2.98, 5.74), (1.15, 2.98, 5.74), .018, "rail", 6)          # rail across the upper front window
 m.box(-1.19, 1.19, 2.42, 2.86, 5.70, 5.94, "cabin_wall", "d"); m.box(.2, 1.19, .35, 1.0, 5.1, 5.9, "bus_black")
 m.box(.18, .22, .35, 1.9, 4.1, 5.2, "cabin_wall"); m.ball((.7, 1.45, 4.6), .24, .42, .15, "silhouette", 8, 6); m.ball((.7, 1.98, 4.62), .10, .13, .12, "silhouette", 8, 6)
@@ -103,3 +105,11 @@ for s in SEATS:
         m.ball((x, y + .80, z - .03), .21, .36, .14, "silhouette", 8, 6); m.ball((x, y + 1.27, z), .095, .125, .11, "silhouette", 8, 6)
 assert m.tris() <= 30000, m.tris()
 export(m, "bus", ASSETS / "modules", {"type": "vehicle", "tags": ["bus"], "tier": "A", "faces": ["all"], "weight": 1.0})
+
+# One door leaf, hinged at the origin and reaching 0.6 m towards the front.
+m = Bus()
+for z0, z1 in ((.0, .05), (.55, .6)): m.box(-.02, .02, .36, 2.02, z0, z1, "bus_black")
+for y0, y1 in ((.36, .46), (1.05, 1.10), (1.94, 2.02)): m.box(-.02, .02, y0, y1, .05, .55, "bus_black")
+m.quad([(0, .46, .05), (0, .46, .55), (0, 1.94, .55), (0, 1.94, .05)], "glass", [(0, .46), (.5, .46), (.5, 1.94), (0, 1.94)])
+m.tube((.05, .8, .5), (.05, 1.5, .5), .014, "rail", 5)
+export(m, "bus_door", ASSETS / "modules", {"type": "vehicle", "tags": ["bus"], "tier": "A", "faces": ["all"], "weight": 1.0})
