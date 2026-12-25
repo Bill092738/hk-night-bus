@@ -58,6 +58,8 @@ public sealed record Story
     public Dictionary<string, Scene> Scenes { get; init; } = [];
     [JsonIgnore] public string Id { get; private set; } = "";
     [JsonIgnore] public Script Script { get; private set; } = null!;
+    /// <summary>script.txt, whatever language Script is in. Both have the same steps.</summary>
+    [JsonIgnore] public Script Original { get; private set; } = null!;
     [JsonIgnore] public string Folder { get; private set; } = "";
     /// <summary>Every line as it is spoken, by language and then in the order of the script.</summary>
     [JsonIgnore] public IReadOnlyDictionary<VoiceLanguage, IReadOnlyList<Spoken>> Spoken { get; private set; } = new Dictionary<VoiceLanguage, IReadOnlyList<Spoken>>();
@@ -101,7 +103,7 @@ public sealed record Story
             string path = Path.Combine(folder, name);
             return File.Exists(path) ? Script.Parse(File.ReadAllLines(path), $"{id}/{name}", s.Scenes, seats, looks) : throw new StoryException($"{id}: no {name}");
         }
-        s.Script = Read("script.txt");
+        s.Script = s.Original = Read("script.txt");
         var original = s.Script.Lines;
         List<Spoken> Speaks(Script x) => [.. x.Lines.Select((l, i) => new Spoken(original[i].Speaker ?? Core.Spoken.Narrator, l.Text))];
         var spoken = new Dictionary<VoiceLanguage, IReadOnlyList<Spoken>> { [VoiceLanguage.Mandarin] = Speaks(s.Script) };

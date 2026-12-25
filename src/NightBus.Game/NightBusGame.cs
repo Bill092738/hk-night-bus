@@ -95,6 +95,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         foreach (string n in (string[])["seafront", "oldtown", "walled"]) _presets[n] = Preset.Load(Path.Combine(root, $"presets/{n}.json"));
         if (_hold != null && !_presets.ContainsKey(_hold)) throw new ArgumentException($"no preset {_hold}");
         FindStories();
+        if (!_o.Unattended) _saves = new(Path.Combine(Settings.Folder, "saves"));
         _eye = _o.Eye;
         // Without a window there is no menu, unless its picture is wanted.
         _atTitle = _o.Page is "title" or "stories" or "settings" or "picture" || _o.Page == null && !_o.Direct && !_o.Unattended;
@@ -119,10 +120,13 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private double _longestGap;
     private float _loadAge, _leaving;
     private bool _signalSet;
+    private Save? _putBack;
 
     /// <summary>Build a street in the background. Until it is there, only the loading picture is drawn.</summary>
-    private void Open(Scene scene)
+    /// <param name="from">Afterwards put everything where it was in this save.</param>
+    private void Open(Scene scene, Save? from = null)
     {
+        _putBack = from;
         (_scene, _seed) = (scene, scene.Seed);
         _street?.Dispose();
         _street = null!;
@@ -159,6 +163,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_story != null) (_hold, _outside, _eye, _yaw, _pitch, _turn, _shown, _shownTo, _shownRate) = (_scene.Preset, false, null, 0, 0, null, _o.Unattended ? 1 : 0, 1, 1 / StoryPlayer.DefaultFade);
         else (_shown, _shownTo) = (1, 1);
         (_focused, _titleAge) = (false, 0);
+        if (_putBack is { } save) { _putBack = null; PutBack(save); }
         Console.WriteLine($"seed {_seed}: {_street.Triangles:N0} triangles, {_street.Emitters.Count} lights, built in {_loading.ElapsedMilliseconds} ms" + (_o.Unattended ? "" : $", longest gap between frames {_longestGap:F0} ms"));
     }
 
@@ -292,6 +297,8 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         return new(World(EyeInBus()), dir, b.Up, 68 * MathF.PI / 180, true);
     }
 
+    protected override void OnExiting(object sender, Microsoft.Xna.Framework.ExitingEventArgs e) { KeepRide(); base.OnExiting(sender, e); }
+
     private bool Hit(Keys key) => _pressed.Contains(key);
 
     protected override void Update(GameTime gt)
@@ -327,6 +334,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_move < 1) _move = Math.Min(1, _move + dt / (_from?.Deck == _seat.Deck ? MoveSeconds : MoveSeconds * 1.8f));
         if (_story == null && _ride.Ended > Ride.FadeSeconds) FreeRide();
         if (_loader == null) StoryUpdate(dt);
+        KeepNow(dt);
         if (!_o.Unattended && _loader == null) Input();
     }
 

@@ -20,9 +20,17 @@ public interface IStage
     void Fade(bool visible, float seconds);
     /// <summary>Say a line of the script aloud, counting from 0. Returns how many seconds it takes, 0 if it is not to be heard.</summary>
     float Speak(int line) => 0;
+    /// <summary>The story could be taken up again from here: the stage as it is now, and this step next.</summary>
+    void Mark(Bookmark mark) { }
     bool Speaking => false;
     void Hush() { }
 }
+
+/// <summary>One thing the player has read, or, with an option, chosen. Steps count from 0 and are the same in every language.</summary>
+public readonly record struct Passed(int Step, int? Option = null);
+
+/// <summary>A place in a story: the scene, the step to run next, and everything that led there.</summary>
+public sealed record Bookmark(string Scene, int Step, IReadOnlyDictionary<string, int> Counters, IReadOnlyList<Passed> History);
 
 /// <summary>Runs a script against a stage. What to draw is in Line, Shown, Choice and Title; the player's keys come in through Next, Move and Pick.</summary>
 public sealed class StoryPlayer(Story story, IStage stage)
@@ -51,10 +59,34 @@ public sealed class StoryPlayer(Story story, IStage stage)
     public IReadOnlySet<int> Seen => _seen;
 
     private readonly Dictionary<string, int> _counters = [];
+    private readonly List<Passed> _history = [];
+    private string _scene = "";
+    private int _question;
     private readonly HashSet<int> _seen = [];
     private int _next;
     private float _typed, _idle, _wait;
     private Func<bool>? _until;
+
+    /// <summary>Everything read and chosen so far.</summary>
+    public IReadOnlyList<Passed> History => _history;
+
+    /// <summary>Take a story up again. The scene must be on the stage, or on its way there. What was said is written into the log in the language of this script.</summary>
+    public void Resume(Bookmark b)
+    {
+        (_scene, _next) = (b.Scene, b.Step);
+        foreach (var (k, v) in b.Counters) _counters[k] = v;
+        foreach (var p in b.History)
+        {
+            if (p.Step < 0 || p.Step >= story.Script.Steps.Count) continue;
+            if (story.Script.Steps[p.Step] is Say s && p.Option == null) Log.Add((s.Speaker, s.Text));
+            else if (story.Script.Steps[p.Step] is Choose c && p.Option is { } o && o >= 0 && o < c.Options.Count) Log.Add((null, "▶ " + c.Options[o].Text));
+            else continue;
+            _history.Add(p);
+            _seen.Add(p.Step);
+        }
+    }
+
+    private void Mark(int step) => stage.Mark(new(_scene, step, new Dictionary<string, int>(_counters), [.. _history]));
 
     public void Update(float dt)
     {
@@ -103,6 +135,8 @@ public sealed class StoryPlayer(Story story, IStage stage)
         (Choice, Line) = (null, null);
         stage.Hush();
         if (label != null) _next = story.Script.Labels[label];
+        _history.Add(new(_question, option));
+        Mark(_next);
         Run();
     }
 
@@ -117,7 +151,7 @@ public sealed class StoryPlayer(Story story, IStage stage)
         if (_next < story.Script.Steps.Count && story.Script.Steps[_next] is Choose c) Offer(c);
     }
 
-    private void Offer(Choose c) { _seen.Add(_next++); (Choice, Selected) = (c, 0); }
+    private void Offer(Choose c) { _question = _next; _seen.Add(_next++); (Choice, Selected) = (c, 0); }
 
     /// <summary>Carry on until something takes time.</summary>
     private void Run()
@@ -127,13 +161,15 @@ public sealed class StoryPlayer(Story story, IStage stage)
             if (spent > 10000) throw new StoryException($"{story.Id}/script.txt: line {At}: goes round and round without anything happening");
             if (_next >= story.Script.Steps.Count) { Finished = true; return; }
             var step = story.Script.Steps[_next];
-            if (step is Choose c) { Offer(c); return; }
+            if (step is Choose c) { Mark(_next); Offer(c); return; }
             _seen.Add(_next++);
             switch (step)
             {
                 case Say s:
                     (Line, Shown, _typed, _heard) = (s, 0, 0, false);
                     Log.Add((s.Speaker, s.Text));
+                    Mark(_next - 1);
+                    _history.Add(new(_next - 1));
                     // Written at the speed it is spoken, ending a little before the voice.
                     float seconds = stage.Speak(_number[s.Line]);
                     _pace = seconds > 0 ? Math.Clamp(s.Text.Sum(Weight) / (seconds * .9f), 1.5f, 60) : LettersPerSecond;
@@ -156,7 +192,7 @@ public sealed class StoryPlayer(Story story, IStage stage)
         switch (d.Name)
         {
             case "end": Finished = true; return true;
-            case "scene": stage.Load(story.Scenes[first]); return true;
+            case "scene": _scene = first; stage.Load(story.Scenes[first]); return true;
             case "title": (Title, TitleAge) = (first, 0); return true;
             case "weather": stage.SetWeather(Enum.Parse<WeatherMode>(first, true)); break;
             case "rain": stage.SetRain(d.Number(0)); break;

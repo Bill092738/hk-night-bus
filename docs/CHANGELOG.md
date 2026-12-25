@@ -11,7 +11,6 @@ Roughly in this order. Nothing here is promised, and the order may change.
 
 - **More sound.** Tyres on wet tarmac, wipers, passing taxis, the harbour,
   a radio.
-- **Saved stories.** Leave a story and carry on later.
 - **People who act.** Passengers and passers-by who turn, walk or get on when
   a script says so. Riders are part of the baked bus model today.
 - **Getting off.** Leave the bus at a stop, walk into the shops, take the
@@ -19,6 +18,18 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **More city.** Turning at junctions, other districts.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
+
+## 2026-12-25 · Saves
+
+### Added
+
+- **The game saves by itself**: a story at every line and every choice, a
+  free ride every few seconds. **Continue** in the main menu goes on from
+  there, with the same street, seat, weather and view, and the log of what
+  was said. A story remembers each ending and the choices that led to it.
+- Saves are readable JSON next to the settings, described in
+  [saves.md](saves.md). They work across languages, and survive changes to
+  the script as far as they can.
 
 ## 2026-12-25 · Voices and sound
 

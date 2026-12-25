@@ -51,6 +51,7 @@ Checked ones work today.
 - [x] **Light.** Path traced light inside the bus, shadows that sweep through it as lamps and neon pass, and the cabin mirrored in its own windows.
 - [x] **A dark night.** The picture is dim and warm on purpose. A brightness page on the first start fits it to your screen.
 - [x] **Stories.** A story is a folder with two text files: its own route, scenes, weather, dialogue, choices and camera. No code needed. See [docs/stories.md](docs/stories.md).
+- [x] **Saves.** By itself, at every line and choice, as readable JSON. See [docs/saves.md](docs/saves.md).
 - [x] **Menu and settings.** Picture quality, frame rate, language and more, changed while you look at the street.
 - [x] **Voices.** The story and the stop announcements are spoken in Cantonese, Mandarin or English, whatever language the text is in. The voices are computer-generated.
 - [x] **Sound.** Rain, engine, doors, bell, crossing, thunder. Upstairs you hear the roof, downstairs the engine.
@@ -190,7 +191,7 @@ python3 scripts/make_sounds.py DIR2
 
 - **Windows is untested.** The package builds, but nobody has run it yet.
 - **A new street takes 4 to 7 seconds to load**, most of it spent on light and shadow.
-- **Stories cannot be saved** half way, and passengers in the bus do not act.
+- **Passengers in the bus do not act.**
 - **You cannot leave the bus.** The shops can only be looked into from outside, or with `--eye`.
 - **Passengers never get on or off.**
 - **No macOS build.**
@@ -202,6 +203,7 @@ python3 scripts/make_sounds.py DIR2
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed, and what is planned |
 | [docs/architecture.md](docs/architecture.md) | Diagrams of the modules, a rendered frame and the ride |
 | [docs/stories.md](docs/stories.md) | How to write a story and lay out a route |
+| [docs/saves.md](docs/saves.md) | Where progress and settings are kept, and the format |
 | [docs/design.xml](docs/design.xml) | The design document (Chinese) |
 | [docs/references.md](docs/references.md) | Real-world dimensions behind the junctions, stops and terminus |
 | [THIRD_PARTY.md](THIRD_PARTY.md) | Every asset and library, its source and its licence |

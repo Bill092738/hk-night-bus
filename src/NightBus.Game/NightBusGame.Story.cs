@@ -52,17 +52,26 @@ public sealed partial class NightBusGame : IStage
     }
 
     /// <summary>Read afresh every time, so a story can be edited while the game is open.</summary>
-    private void Tell(string id)
+    /// <param name="save">Go on from this save instead of beginning.</param>
+    private void Tell(string id, Save? save = null)
     {
         try
         {
             string folder = Path.Combine(Assets.Stories, id);
             if (!Directory.Exists(folder)) throw new StoryException($"no story {id} in {Path.GetFullPath(Assets.Stories)}");
-            _story = new(Story.Load(folder, Assets.FindRoot(), _settings.English), this) { Auto = _o.Unattended };
+            var story = Story.Load(folder, Assets.FindRoot(), _settings.English);
+            _endings = _saves?.Load(SaveFolder.NameOf(new() { Story = id }), Complain)?.Endings ?? [];
+            _story = new(story, this) { Auto = _o.Unattended };
             (_page, _atTitle, _log, _panel, _hold) = (Page.None, false, false, false, null);
             _sound.Hush();
             _sound.StoryVoices = Path.Combine(_story.Story.Folder, "voice");
-            _story.Update(0);
+            if (save?.Find(story) is { } mark)
+            {
+                _story.Resume(mark);
+                // A save from an older script knows the place, but not what the picture looked like there.
+                Open(story.Scenes[mark.Scene], save.Progress!.Script == story.Original.Fingerprint || mark.Step == save.Progress.Step ? save : save with { Stage = save.Stage! with { Dark = false } });
+            }
+            else _story.Update(0);
         }
         catch (StoryException e) when (!_o.Unattended) { Broken(e); }
     }
@@ -78,6 +87,7 @@ public sealed partial class NightBusGame : IStage
 
     private void FreeRide()
     {
+        KeepRide();
         (_story, _page, _atTitle, _hold) = (null, Page.None, false, _o.Preset);
         Open(Free(_seed + 1, _weather.Mode, _weather.Fixed, _seat.Id));
     }
@@ -96,6 +106,7 @@ public sealed partial class NightBusGame : IStage
         catch (StoryException e) when (!_o.Unattended) { Broken(e); return; }
         if (_o.Unattended && _story.Choice != null && (_choiceAge += dt) > 2.4f) { _choiceAge = 0; _story.Pick(0); }
         if (!_story.Finished || _o.Unattended) return;
+        KeepEnding();
         ToTitle();
     }
     private float _choiceAge;

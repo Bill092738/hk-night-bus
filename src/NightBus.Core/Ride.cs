@@ -46,6 +46,28 @@ public sealed class Ride(Route route, float signalOffset = 0)
         Clock = Math.Max(Clock, FadeSeconds);
     }
 
+    public RideState State => new(S, Speed, Clock, Phase, NextStop, Doors, _dwell, Paused, _committed);
+
+    /// <summary>Go on from a saved moment. A state that no longer fits the route is moved to the nearest place that does.</summary>
+    public void Restore(RideState r)
+    {
+        static float Real(float x, float lo, float hi) => float.IsFinite(x) ? Math.Clamp(x, lo, hi) : lo;
+        S = Real(r.S, route.Stops[0].S, route.Stops[^1].S);
+        NextStop = Math.Clamp(r.NextStop, 0, route.Stops.Count - 1);
+        Clock = Real(r.Clock, FadeSeconds, 1e6f);
+        bool here = Math.Abs(route.Stops[NextStop].S - S) < .5f;
+        if (r.Phase == RidePhase.DoorsOpen && here) (S, Speed, Phase, Doors, _dwell) = (route.Stops[NextStop].S, 0, RidePhase.DoorsOpen, Real(r.Doors, 0, 1), Real(r.Dwell, 0, DwellSeconds));
+        else
+        {
+            while (NextStop < route.Stops.Count - 1 && route.Stops[NextStop].S <= S) NextStop++;
+            while (NextStop > 1 && route.Stops[NextStop - 1].S > S) NextStop--;
+            NextStop = Math.Max(1, NextStop);
+            (Speed, Phase, Doors) = (Real(r.Speed, 0, 8), RidePhase.Driving, 0);
+        }
+        (Paused, _committed, Ended) = (r.Paused, r.Committed, 0);
+        _signal = route.Junctions.FirstOrDefault(x => x.Signals && x.StopLine - LineGap - HalfLength > S - .3f).S;
+    }
+
     /// <summary>Stop waiting for passengers: shut the doors now and pull out.</summary>
     public void Leave() { if (Phase == RidePhase.DoorsOpen) _dwell = Math.Max(_dwell, DwellSeconds - DoorSeconds - .5f); }
 

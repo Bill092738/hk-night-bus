@@ -43,7 +43,9 @@ public sealed class Settings
         set => (Scale, Mirrors, Shadows, Rain) = Levels[value];
     }
 
-    private static string File => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "hk-night-bus", "settings.json");
+    /// <summary>~/.config/hk-night-bus on Linux, %APPDATA%\hk-night-bus on Windows. Saves are in it too.</summary>
+    public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "hk-night-bus");
+    private static string File => Path.Combine(Folder, "settings.json");
 
     /// <summary>Null on the very first start.</summary>
     public static Settings? Load()
@@ -72,7 +74,8 @@ public sealed class Settings
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(File)!);
-            System.IO.File.WriteAllText(File, JsonSerializer.Serialize(this) + "\n");
+            System.IO.File.WriteAllText(File + ".new", JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }) + "\n");
+            System.IO.File.Move(File + ".new", File, true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Console.Error.WriteLine($"settings not saved: {e.Message}"); }
     }

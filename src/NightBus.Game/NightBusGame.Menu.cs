@@ -9,7 +9,7 @@ namespace NightBus.Game;
 /// <summary>The main menu, its pages, the settings, and the line that says what the keys do.</summary>
 public sealed partial class NightBusGame
 {
-    private enum Page { None, Title, Pause, Stories, Settings, Picture }
+    private enum Page { None, Title, Pause, Stories, Chapter, Settings, Picture }
 
     /// <summary>One line of a page. Turn changes its value one step left or right; Go is Enter or a click.</summary>
     private sealed record Row(string Label, string About, Action? Go, string? Value = null, Action<int>? Turn = null);
@@ -56,6 +56,7 @@ public sealed partial class NightBusGame
     private void ToTitle()
     {
         bool story = _story != null;
+        KeepRide();
         _sound.Hush();
         _trail.Clear();
         (_story, _log, _panel, _atTitle, _starting, _titleAge, _hold, _outside, _eye, _turn, _shown, _shownTo) = (null, false, false, true, 0, 0, _o.Preset, false, null, null, 1, 1);
@@ -66,7 +67,7 @@ public sealed partial class NightBusGame
 
     // ---- pages ----
 
-    private void Show(Page page, int row = 0) => (_page, _row, _pointer, _messageUntil) = (page, row, Mouse.GetState().Position, 0);
+    private void Show(Page page, int row = 0) { _keptNow.Clear(); (_page, _row, _pointer, _messageUntil) = (page, row, Mouse.GetState().Position, 0); }
 
     private void Into(Page page) { _trail.Push((_page, _row)); Show(page); }
 
@@ -95,6 +96,7 @@ public sealed partial class NightBusGame
     {
         Page.Title =>
         [
+            .. Latest() is { } last ? (Row[])[new(L("繼續", "Continue"), About(last), () => GoOn(last))] : [],
             new(L("開始乘車", "Take the bus"), L("沒有劇情，坐到哪裡看到哪裡", "No story. Pick a seat and look out of the window"), () => _starting = float.Epsilon),
             .. Common(),
         ],
@@ -104,6 +106,7 @@ public sealed partial class NightBusGame
             .. _story == null ? (Row[])[new(L("換一條街", "Another street"), L("產生一條新的街道，要等幾秒", "Builds a new street; takes a few seconds"), FreeRide)] : [],
             .. Common(),
         ],
+        Page.Chapter => ChapterRows(),
         Page.Stories => [.. _stories.Select(Entry), new(L("返回", "Back"), "", Leave)],
         Page.Settings => SettingRows(),
         Page.Picture => PictureRows(),
@@ -114,7 +117,7 @@ public sealed partial class NightBusGame
     [
         new(L("故事", "Stories"), L("有對白和選擇的短篇", "Short pieces with dialogue and choices"), () => Into(Page.Stories)),
         new(L("設定", "Settings"), L("語言、語音、音量、畫面、按鍵提示", "Language, voices, volume, picture, key hints"), () => Into(Page.Settings)),
-        .. _atTitle ? (Row[])[] : [new(L("回主選單", "Main menu"), _story == null ? "" : L("故事不會存檔", "The story is not saved"), ToTitle)],
+        .. _atTitle ? (Row[])[] : [new(L("回主選單", "Main menu"), L("進度會自動保存", "Your progress is saved"), ToTitle)],
         new(L("離開遊戲", "Quit"), "", Exit),
     ];
 
@@ -122,7 +125,7 @@ public sealed partial class NightBusGame
     {
         if (x.Story is not { } s) return new(x.Id, L("這個故事有錯誤，詳情見終端機", "This story has a mistake; the terminal says where"), null);
         var e = _settings.English ? s.English : null;
-        return new(e?.Title ?? s.Title, e?.About ?? s.About + (_settings.English ? " (Chinese only)" : ""), () => Tell(x.Id));
+        return new(e?.Title ?? s.Title, e?.About ?? s.About + (_settings.English ? " (Chinese only)" : ""), () => { if (Kept(x.Id) is { CanGoOn: true }) { _chapter = x.Id; Into(Page.Chapter); } else Tell(x.Id); }, Mark(x.Id));
     }
 
     private static T Next<T>(T[] all, T now, int by) => all[((Array.IndexOf(all, now) + by) % all.Length + all.Length) % all.Length];
@@ -229,7 +232,7 @@ public sealed partial class NightBusGame
         }
         else
         {
-            _pixels.Text(_page switch { Page.Pause => _story?.Story.Title ?? L("暫停", "Paused"), Page.Stories => L("故事", "Stories"), Page.Picture => L("畫面", "Picture"), _ => L("設定", "Settings") }, x, y - 20, Name);
+            _pixels.Text(_page switch { Page.Pause => _story?.Story.Title ?? L("暫停", "Paused"), Page.Stories => L("故事", "Stories"), Page.Chapter => Title(_chapter), Page.Picture => L("畫面", "Picture"), _ => L("設定", "Settings") }, x, y - 20, Name);
             if (_page == Page.Picture) { string fps = $"{1 / _frameSeconds:F0} fps"; _pixels.Text(fps, x + wide - _pixels.Measure(fps), y - 20, Quiet); }
         }
         _rowAt.Clear();
@@ -245,7 +248,7 @@ public sealed partial class NightBusGame
             if (rows[i].Value is not { } value) continue;
             int mid = x + wide - ValueWidth / 2;
             _pixels.Text(value, mid - _pixels.Measure(value) / 2, ty, ink);
-            for (int j = 0; j < 4 && on; j++)
+            for (int j = 0; j < 4 && on && rows[i].Turn != null; j++)
             {
                 _pixels.Fill(mid - 48 + j, oy + tall / 2 - j, 1, 2 * j + 1, Name);
                 _pixels.Fill(mid + 48 - j, oy + tall / 2 - j, 1, 2 * j + 1, Name);

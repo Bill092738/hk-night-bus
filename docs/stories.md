@@ -136,8 +136,8 @@ Do not use the voice of a real person as a description or a sample. Say somewher
 
 ## In code
 
-`StoryPlayer` runs a script against `IStage` (`src/NightBus.Core/StoryPlayer.cs`). The game implements it in `NightBusGame.Story.cs`; the checker and the tests implement it without graphics. A new direction needs its usage in `Script.cs`, a case in `StoryPlayer.Do`, and usually a method on `IStage`.
+Progress is saved at every line; see [saves.md](saves.md). `StoryPlayer` runs a script against `IStage` (`src/NightBus.Core/StoryPlayer.cs`). The game implements it in `NightBusGame.Story.cs`; the checker and the tests implement it without graphics. A new direction needs its usage in `Script.cs`, a case in `StoryPlayer.Do`, and usually a method on `IStage`.
 
 ## Not possible yet
 
-Getting off the bus and walking, changing who sits in it (riders are part of the baked bus model), people who walk or gesture on cue, sounds or music on cue, and saved games.
+Getting off the bus and walking, changing who sits in it (riders are part of the baked bus model), people who walk or gesture on cue, and sounds or music on cue.

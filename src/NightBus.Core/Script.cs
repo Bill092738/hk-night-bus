@@ -28,7 +28,10 @@ public sealed class Script
     public IReadOnlyList<Step> Steps { get; }
     public IReadOnlyDictionary<string, int> Labels { get; }
 
-    private Script(List<Step> steps, Dictionary<string, int> labels) => (Steps, Labels) = (steps, labels);
+    /// <summary>Changes with anything but comments and empty lines.</summary>
+    public string Fingerprint { get; }
+
+    private Script(List<Step> steps, Dictionary<string, int> labels, string print) => (Steps, Labels, Fingerprint) = (steps, labels, print);
 
     public static Script Parse(string[] lines, string file, IReadOnlyDictionary<string, Scene> scenes, IReadOnlySet<string> seats, IReadOnlySet<string> looks)
     {
@@ -36,12 +39,14 @@ public sealed class Script
         var labels = new Dictionary<string, int>();
         var options = new List<(string, string?)>();
         var wrong = new List<string>();
+        var print = new System.Text.StringBuilder();
         for (int i = 0; i < lines.Length; i++)
         {
             int n = i + 1;
             string s = lines[i].Trim().Trim('\u3000', '\uFEFF');
             void Bad(string what) => wrong.Add($"line {n}: {what}");
             if (s.Length == 0 || s[0] == '#') continue;
+            print.Append(s).Append('\n');
             if (s[0] == '*')
             {
                 string[] p = s[1..].Split("->", 2, StringSplitOptions.TrimEntries);
@@ -119,7 +124,7 @@ public sealed class Script
             if (!scenes.Values.Any(x => StopIndex(x.Route, d.Args[1]) >= 0)) wrong.Add($"line {d.Line}: no stop {d.Args[1]}");
         if (steps.FirstOrDefault() is not Direct { Name: "scene" }) wrong.Add("the first thing in a script must be @scene");
         if (wrong.Count > 0) throw new StoryException($"{file}:\n  {string.Join("\n  ", wrong)}");
-        return new(steps, labels);
+        return new(steps, labels, Spoken.Hash(print.ToString()));
     }
 
     private static int Latin(int size) => (int)(size / TextWrap.Size('a'));

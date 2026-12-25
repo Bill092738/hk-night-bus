@@ -15,14 +15,13 @@ public sealed record Spoken(string Speaker, string Text)
     public static string Code(VoiceLanguage l) => l switch { VoiceLanguage.Cantonese => "yue", VoiceLanguage.Mandarin => "cmn", _ => "en" };
 
     /// <summary>FNV-1a over UTF-8, as 16 hex digits.</summary>
-    public string Key
+    public string Key => Hash($"{Speaker}\n{Text}");
+
+    internal static string Hash(string s)
     {
-        get
-        {
-            ulong h = 14695981039346656037;
-            foreach (byte b in Encoding.UTF8.GetBytes($"{Speaker}\n{Text}")) h = (h ^ b) * 1099511628211;
-            return h.ToString("x16");
-        }
+        ulong h = 14695981039346656037;
+        foreach (byte b in Encoding.UTF8.GetBytes(s)) h = (h ^ b) * 1099511628211;
+        return h.ToString("x16");
     }
 
     /// <summary>Path below a voice folder.</summary>
