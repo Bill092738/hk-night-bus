@@ -1,0 +1,133 @@
+# Reference details · 實物參考細節清單
+
+Long-term bank of real-world details to fold into the game, kept by 圓頭耄耋.
+Period anchor: **around 2005**. Every entry notes what is correct for that
+year and what would be an anachronism. Check an item off when it lands in
+the game; add new finds under the matching heading with a source link.
+
+Sources are real-world references only (operator records, government
+publications, enthusiast archives) — no model or texture sites.
+
+## Long-term sources
+
+- **香港巴士大典 (hkbus.fandom.com)** — stop flags, termini, vehicles and
+  saloon equipment, all with dated timelines. The single best source for
+  "what did this look like in 2005".
+- **KMB annual reports and press releases** (archived on irasia.com,
+  2001–2002 era) — facility specifications written in unusual detail:
+  seat dimensions, information displays, the digital bus stop.
+- **Government press releases** (Transport Department / Transport and
+  Logistics Bureau) — official counts and dates for terminus refurbishment
+  and shelter programmes; good for checking what existed by a given year.
+- **Transport Department Traffic Aids Drawings** — official geometry for
+  signs, railings, tactile paving, road studs, yellow boxes and crossings.
+  A cleaned copy of the dataset is published as `milleleaf/hk-roads` on
+  Hugging Face.
+
+## Terminus platforms
+
+The harbour terminus prototype is the 'Star' Ferry Bus Terminus,
+Tsim Sha Tsui: traditional parallel single-row bays, several 20–55 m
+bus stands with passenger platforms, a 55 m taxi stand, and a public
+road through it.
+
+- [ ] **Rectangular terminus signs on the shelter roof**, one at each end
+  of the platform canopy: white panel with route number on the left,
+  yellow panel with destination in the middle, white panel listing the
+  main streets served on the right. Correct for 2005; through the 2000s
+  these were progressively removed and replaced by ordinary pole flags,
+  so a mix of both is the most truthful 2005 look.
+  Source: https://hkbus.fandom.com/wiki/%E7%AB%99%E7%89%8C
+- [ ] **Queue railings** along each bay — part of the post-2000 terminus
+  refurbishment programme (38 termini refurbished from 2000, covering
+  queue railings, shelters and regulators' offices).
+  Source: https://www.tlb.gov.hk/eng/psp/pressreleases/transport/land/2003/200304091.htm
+- [ ] **Regulator's office** (站長室) — the small staff hut that marks a
+  terminus as distinct from an ordinary stop; lit window, timetable
+  boards, a parked inspector's bicycle outside would not be wrong.
+- [ ] **Central LED / plasma information panel** showing destinations,
+  departure times and fares, with PA speakers and CCTV cameras feeding
+  the regulator's office. In KMB's 2001 annual report for major termini.
+  Source: https://www.hkexnews.hk/listedco/listconews/sehk/2002/0404/0062/f110.pdf
+- [ ] **The 2002 "digital interactive bus stop"** at the 5C bay of the
+  Star Ferry terminus: three LCDs, the lowest a touch screen for route
+  enquiries, tactile lettering and trilingual audio for visually
+  impaired passengers, a webcam for the control room. Still present in
+  2005; a perfect period anchor object.
+  Source: https://hkbus.fandom.com/wiki/%E5%B0%96%E6%B2%99%E5%92%80%E7%A2%BC%E9%A0%AD%E7%B8%BD%E7%AB%99
+- [ ] **Terminus layout plan board** — a posted map of the terminus
+  showing every route's queuing bay (part of the 2002 customer
+  information station at Star Ferry).
+
+## Stop flags and poles
+
+- [ ] **KMB "lollipop" (波板糖) flag**: round red flag, white rectangle
+  in the middle with route numbers, 「巴士站」 (mid-route) or 「終站/總站」
+  (terminus) written at the sides. From 1999–2001 every stop was named
+  and given a pole number, with a bilingual stop-name plate added below
+  the flag — so 2005 = lollipop + name plate. Do **not** use the merged
+  flag design introduced in 2011.
+  Source: https://hkbus.fandom.com/wiki/%E7%AB%99%E7%89%8C
+- [ ] **All-yellow round flag** marking a compulsory stop (必停站).
+- [ ] **Temporary stop**: movable flag on a weighted base, used where the
+  pavement is narrow or full of underground utilities; route changes
+  were covered with a paper notice or a plastic bag printed 「暫停使用」
+  until the change took effect.
+- [ ] **Two generations of shelter**: old concrete shelters with a round
+  flag on a separate pole beside them; post-1990 aluminium shelters with
+  rectangular stop-name and route-number plates hung at both ends of the
+  roof. Mixing both reads as an old street.
+
+## Bus saloon
+
+- [ ] **Pink seats.** From the 1997 super-low-floor double deckers, all
+  new KMB buses had all-pink synthetic leather 2+2 seating; the 2002
+  ergonomic seat is "meteor pink", 440 mm wide, 585 mm back height,
+  105° recline, seat belts where there is no handrail or seat back
+  ahead, folding armrests on raised lower-deck aisle seats. A 2005
+  saloon is pink, not today's blue.
+  Source: http://www.irasia.com/listco/hk/transport/newsflash/n020606.htm
+- [ ] **Stop bell (落車鐘)**: red push buttons; the bus only stops when
+  someone rings. A natural interaction detail — a passenger NPC rings,
+  the bus pulls in.
+- [ ] **Octopus reader and cash box** beside the driver: tap on boarding,
+  exact fare, no change given. No QR codes or contactless bank cards —
+  those are 2020s.
+- [ ] **Destination displays**: flip-dot or early orange LED in 2005;
+  the side panel carries a dotted route diagram with district names.
+- [ ] **Staircase edging and grab poles**: yellow-edged steps, yellow
+  vertical poles and hanging straps in the lower saloon.
+
+## Street furniture and road surface
+
+Hong Kong follows the British system; getting these right is most of
+the "this is Hong Kong" signal from the top deck.
+
+- [ ] **Yellow box junctions** (criss-cross hatching), **zigzag lines**
+  flanking zebra crossings, **single/double yellow kerb lines** (in
+  Hong Kong they prohibit stopping, not just parking), **reflective
+  road studs** (red at the left edge).
+- [ ] **Tactile paving** at crossings and along terminus platform edges;
+  dropped kerbs.
+- [ ] **Pedestrian railings** at junctions and along busy pavements,
+  bollards at pavement corners.
+- [ ] **Tong lau ground floor**: metal scissor gates, arcade (騎樓底)
+  over the pavement, old letter boxes, handwritten price boards, a
+  half-closed gate with light leaking out after hours.
+- [ ] **Neon signs**: the Hong Kong trait is vertical blade signs
+  projecting over the road, layered one above another — not a sky full
+  of tubes.
+- [ ] **Cha chaan teng interior** (next shop after the convenience
+  store / ramen / izakaya): green or orange vinyl booths, mosaic tile
+  floor, ceiling fans, hanging menu boards (水牌).
+- [ ] **Public housing details** if a residential stretch is added:
+  laundry poles (晾衫竹) outside windows, metal grille doors, shoes and
+  potted plants in the corridor, green litter bins.
+
+## Period guardrails (2005)
+
+- No smartphones, QR codes, LED video walls (already in CLAUDE.md).
+- No merged stop-flag design (2011), no crystal bus stop poles (2009),
+  no real-time arrival displays at ordinary stops.
+- Octopus is the way to pay; cash exact fare, no change.
+- Flip-dot / early LED destination blinds; pink saloon seats.
