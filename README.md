@@ -44,6 +44,7 @@ block. The city, the bus company, the route and all shop names are fictional.
 Checked ones work today.
 
 - [x] **A bus ride.** Double-decker with free seats on both decks, modelled inside and out after Hong Kong buses of the time, with an invented operator. You walk from seat to seat, stairs included. It keeps to the left, calls at every stop, opens its doors and waits at red lights.
+- [x] **Getting on.** Walk over the platform of the terminus, open the bus door, tap your card and choose a seat; then the bus leaves.
 - [x] **Generated routes.** Every ride has its own: 6 to 10 stops, crossroads where the bus waits for the green light and turns, and things that happen on the way, from a stalled taxi to a power cut.
 - [x] **Generated streets.** Another seed is another street: buildings, signs, shops, people and traffic. The same seed is always the same street.
 - [x] **Weather.** Clear to rainstorm, or changing by itself. Rain falls, runs down the glass, drips from awnings, fills puddles and dries up again.
@@ -82,7 +83,8 @@ The keys that work are listed along the bottom of the picture; the settings can 
 | --- | --- |
 | Mouse | Look around |
 | 1–5 | Walk to a seat: three upstairs, two downstairs |
-| E / click | Walk to the free seat the dot is on; Space sits down at once |
+| W A S D | Walk, at the terminus; Shift hurries, Space goes straight to a seat |
+| E / click | Use what the dot is on: the bus door, the stairs, a seat. Space while walking sits down at once |
 | C | Watch from the street |
 | Space | Stop or start the bus |
 | R | Weather: automatic, clear, light, moderate, heavy, storm |
@@ -193,7 +195,7 @@ python3 scripts/make_sounds.py DIR2
 - **Windows is untested.** The package builds, but nobody has run it yet.
 - **A new street takes 4 to 7 seconds to load**, most of it spent on light and shadow.
 - **Passengers in the bus do not act.**
-- **You cannot leave the bus.** The shops can only be looked into from outside, or with `--eye`.
+- **You cannot get off** once the bus has left. The shops can only be looked into from outside, or with `--eye`.
 - **Passengers never get on or off.**
 - **No macOS build.**
 

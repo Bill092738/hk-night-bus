@@ -45,7 +45,7 @@ public sealed partial class NightBusGame
     private void KeepRide()
     {
         _sinceKept = 0;
-        if (_saves == null || _loader != null || _street == null || _story != null || _atTitle || _o.Direct || _ride.Ended > 0) return;
+        if (_saves == null || _loader != null || _street == null || _story != null || _atTitle || _o.Direct || _ride.Ended > 0 || _ride.Waiting != null) return;
         _saves.Store(new() { Saved = DateTimeOffset.Now, Seed = _seed, Stage = Stage(), Ride = _ride.State }, Complain);
     }
 
@@ -67,6 +67,7 @@ public sealed partial class NightBusGame
         _weather.Fixed = g.Rain is { } r ? Math.Clamp(r, 0, 1) : null;
         _weather.Settle();
         if (_seats.Find(x => x.Id == g.Seat && !x.Occupied) is { } seat) (_seat, _walk) = (seat, null);
+        LeaveFoot();
         _hold = g.Preset != null && _presets.ContainsKey(g.Preset) ? g.Preset : null;
         const float Rad = MathF.PI / 180;
         (_outside, _eye, _yaw, _pitch) = (g.Outside, g.Street, g.LookRight * Rad, Math.Clamp(g.LookUp, -69, 69) * Rad);

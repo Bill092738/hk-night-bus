@@ -19,6 +19,26 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
 
+## 2026-12-25 · Getting on
+
+### Added
+
+- **A free ride begins on foot** at the terminus. Walk about with WASD, Shift
+  to hurry; rails, shelters, people and buses are in the way. The bus waits
+  with its doors shut. Point the dot at the front door and press **E**: the
+  doors open, you step in, hold your card to the reader and stand in the
+  aisle.
+- Point at a seat to sit down, or at the stairs to go up. The bus leaves once
+  you sit.
+- **Space** skips all that and sits you down at once.
+- `--platform` begins there from the command line; `--board` gets on by
+  itself, for clips.
+
+### Changed
+
+- The queue rail at the terminus is open at the bus door.
+- A free ride is saved from the moment you sit.
+
 ## 2026-12-25 · The bus from outside
 
 ### Changed

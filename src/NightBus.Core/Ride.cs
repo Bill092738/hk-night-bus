@@ -20,6 +20,16 @@ public sealed class Ride(Route route, float signalOffset = 0)
     /// <summary>Stand at the last stop with the doors open instead of fading out.</summary>
     public bool WaitAtEnd { get; set; }
     public float Ended { get; private set; }
+    /// <summary>At the terminus the driver waits for the player: false with the doors shut, true with them open. Null lets the bus go.</summary>
+    public bool? Waiting
+    {
+        get;
+        set
+        {
+            if (field != null && value == null) _dwell = DwellSeconds - DoorSeconds - 1.2f;
+            field = value;
+        }
+    }
     public RidePhase Phase { get; private set; } = RidePhase.DoorsOpen;
     /// <summary>0 shut, 1 fully open.</summary>
     public float Doors { get; private set; } = 1;
@@ -66,9 +76,13 @@ public sealed class Ride(Route route, float signalOffset = 0)
         return v;
     }
 
+    /// <summary>Stand at the terminus with the doors shut until somebody comes.</summary>
+    public void WaitForPlayer() => (Waiting, Doors) = (false, 0);
+
     /// <summary>Jump to a point already at cruising speed, for screenshots and clips.</summary>
     public void Start(float s)
     {
+        Waiting = null;
         S = Math.Clamp(s, route.Stops[0].S, route.Stops[^1].S);
         NextStop = route.Stops.TakeWhile(b => b.S < S - .01f).Count();
         bool here = Math.Abs(route.Stops[NextStop].S - S) < .5f;
@@ -84,6 +98,7 @@ public sealed class Ride(Route route, float signalOffset = 0)
     public void Restore(RideState r)
     {
         static float Real(float x, float lo, float hi) => float.IsFinite(x) ? Math.Clamp(x, lo, hi) : lo;
+        Waiting = null;
         S = Real(r.S, route.Stops[0].S, route.Stops[^1].S);
         NextStop = Math.Clamp(r.NextStop, 0, route.Stops.Count - 1);
         Clock = Real(r.Clock, FadeSeconds, 1e6f);
@@ -113,6 +128,7 @@ public sealed class Ride(Route route, float signalOffset = 0)
         if (Phase == RidePhase.Ended) { Ended += dt; return; }
         if (Phase == RidePhase.DoorsOpen)
         {
+            if (Waiting is { } open) { Doors = Math.Clamp(Doors + (open ? dt : -dt) / DoorSeconds, 0, 1); return; }
             bool last = NextStop == route.Stops.Count - 1;
             if ((Paused || last && WaitAtEnd) && _dwell > DoorSeconds) return;
             _dwell += dt;

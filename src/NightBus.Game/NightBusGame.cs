@@ -106,7 +106,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_atTitle && _page != Page.Title) _trail.Push((Page.Title, 0));
         _sound = new(Path.Combine(root, "sounds"), Path.Combine(root, "voice"), silent: _o.Unattended);
         if (_o.Story != null) Tell(_o.Story);
-        else Open(new Scene { Seed = _o.Seed, Route = Way(_o.Seed), At = _o.S ?? (_o.Unattended && !_atTitle ? 150 : null), Seat = _o.Seat, Weather = _o.Weather, Rain = _o.Rain, Preset = _hold, Roam = true });
+        else Open(new Scene { Seed = _o.Seed, Route = Way(_o.Seed), At = _o.S ?? (_o.Unattended && !_atTitle && !_o.Platform ? 150 : null), Seat = _o.Seat, Weather = _o.Weather, Rain = _o.Rain, Preset = _hold, Roam = true });
     }
 
     private void ResizeTargets()
@@ -163,10 +163,12 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _weather = new(_seed, _scene.Weather) { Fixed = _scene.Rain };
         _weather.Settle();
         (_seat, _walk) = (_seats.Find(s => s.Id == _scene.Seat)!, null);
+        LeaveFoot();
         if (_story != null) (_hold, _outside, _eye, _yaw, _pitch, _turn, _shown, _shownTo, _shownRate) = (_scene.Preset, false, null, 0, 0, null, _o.Unattended ? 1 : 0, 1, 1 / StoryPlayer.DefaultFade);
         else (_shown, _shownTo) = (1, 1);
         (_focused, _titleAge) = (false, 0);
-        if (_o.Walk != null && _story == null) Sit(_seats.Find(x => x.Id == _o.Walk && !x.Occupied) ?? throw new ArgumentException($"no free seat {_o.Walk}"));
+        if (_story == null && !_atTitle && _putBack == null && _scene.At == null && (_o.Platform || !_o.Direct && !_o.Unattended)) StartOnPlatform();
+        if (_o.Walk != null && _story == null && !_o.Platform) Sit(_seats.Find(x => x.Id == _o.Walk && !x.Occupied) ?? throw new ArgumentException($"no free seat {_o.Walk}"));
         if (_putBack is { } save) { _putBack = null; PutBack(save); }
         Console.WriteLine($"seed {_seed}: {_street.Triangles:N0} triangles, {_street.Emitters.Count} lights, built in {_loading.ElapsedMilliseconds} ms" + (_o.Unattended ? "" : $", longest gap between frames {_longestGap:F0} ms"));
     }
@@ -300,7 +302,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
 
     private float Bobbing => _settings.Bobbing ? 1 : 0;
 
-    private Vector3 EyeInBus() => _walk?.Look(Bobbing).Eye ?? _seat.Eye;
+    private Vector3 EyeInBus() => _walk?.Look(Bobbing).Eye ?? _stand ?? _seat.Eye;
 
     private View Camera(BusPose b)
     {
@@ -312,6 +314,14 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             var ahead = Vector3.Normalize(f.Forward * MathF.Cos(_yaw) + f.Right * MathF.Sin(_yaw)) * MathF.Cos(_pitch) + Vector3.UnitY * MathF.Sin(_pitch);
             return new(f.At(stand[1], stand[2]), ahead, Vector3.UnitY, 62 * MathF.PI / 180, false);
         }
+        if (_stroll != null)
+        {
+            var (feet, lean, dip) = _stroll.Look(Bobbing, _yaw);
+            var o = _yard!.Origin;
+            float up = Math.Clamp(_pitch + dip, -1.3f, 1.3f);
+            var gaze = (o.Right * MathF.Sin(_yaw) + o.Forward * MathF.Cos(_yaw)) * MathF.Cos(up) + Vector3.UnitY * MathF.Sin(up);
+            return new(o.At(feet.X, feet.Y, feet.Z), gaze, Vector3.Transform(Vector3.UnitY, Quaternion.CreateFromAxisAngle(gaze, lean)), 68 * MathF.PI / 180, false);
+        }
         if (_outside)
         {
             float s = Math.Max(_ride.S + 17, 2);
@@ -322,10 +332,10 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             return new(eye, Vector3.Transform(to, turn), Vector3.UnitY, 62 * MathF.PI / 180, false);
         }
         // Someone walking looks where they go; the mouse turns the head from there.
-        var (at, roll, nod) = _walk?.Look(Bobbing) ?? (_seat.Eye, 0, 0);
+        var (at, roll, nod) = _walk?.Look(Bobbing) ?? (_stand ?? _seat.Eye, 0, 0);
         float yaw = _yaw + (_walk?.Heading ?? 0), pitch = Math.Clamp(_pitch + (_walk?.Pitch ?? 0) + nod, -1.3f, 1.3f), cp = MathF.Cos(pitch);
         var dir = b.Right * (MathF.Sin(yaw) * cp) + b.Up * MathF.Sin(pitch) + b.Forward * (MathF.Cos(yaw) * cp);
-        return new(World(at), dir, Vector3.Transform(b.Up, Quaternion.CreateFromAxisAngle(dir, roll)), 68 * MathF.PI / 180, true);
+        return new(World(at), dir, Vector3.Transform(b.Up, Quaternion.CreateFromAxisAngle(dir, roll)), 68 * MathF.PI / 180, at.X > -1.2f);        // still on the step outside until past the glass
     }
 
     protected override void OnExiting(object sender, Microsoft.Xna.Framework.ExitingEventArgs e) { KeepRide(); base.OnExiting(sender, e); }
@@ -344,8 +354,8 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private void Listen(GameTime gt)
     {
         float dt = _o.Unattended ? _frames > 0 || _loader != null ? 1f / _o.Fps : 0 : (float)gt.ElapsedGameTime.TotalSeconds;
-        bool there = _loader == null && _street != null, inside = !_atTitle && !_outside && _eye == null;
-        float eyes = _atTitle ? 14 : _outside ? 17 : _eye != null ? Math.Abs(_eye[0] - _ride.S) : 0, at = _eye != null && !_atTitle ? _eye[0] : _ride.S;
+        bool there = _loader == null && _street != null, inside = !_atTitle && !_outside && _eye == null && _stroll == null && EyeInBus().X > -1.2f;
+        float eyes = _atTitle ? 14 : _outside ? 17 : _eye != null ? Math.Abs(_eye[0] - _ride.S) : _stroll != null ? Vector2.Distance(_stroll.At, new(-1.3f, Math.Clamp(_stroll.At.Y, Yard.BusAt - 6, Yard.BusAt + 5))) : 0, at = _eye != null && !_atTitle ? _eye[0] : _stroll?.At.Y ?? _ride.S;
         _sound.Update(_settings, dt, !there ? null : new(inside, inside && EyeInBus().Y > 2.4f, _weather.Rain, _weather.Wet, _ride.Speed, _ride.Doors, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f),
             _ride, _scene.Route, _seed, eyes, at, _page != Page.None && !_atTitle || _brightness, _story is { } y && (y.Line != null || y.Choice != null), _atTitle ? TitleFade : _story != null ? .25f + .75f * _shown : 1);
     }
@@ -362,7 +372,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_atTitle) TitleUpdate(dt);
         if (_page != Page.None && !_o.Unattended || _atTitle) { if (!_o.Unattended) Input(); return; }
         if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Update(dt); _weather.Update(dt, _ride.Speed); }
-        if (_walk != null) WalkOn(dt);
+        if (_stroll != null && (!_o.Unattended || _frames > 0)) StrollOn(dt);
+        if (_walk != null && (!_o.Unattended || _frames > 0)) WalkOn(dt);
+        if (_o.Board && _stand is { } aisle && _walk == null) GoFrom(aisle, _seats.Find(x => x.Id == (_o.Walk ?? _scene.Seat)));
         if (_story == null && _ride.Ended > Ride.FadeSeconds) FreeRide();
         if (_loader == null) StoryUpdate(dt);
         KeepNow(dt);
@@ -383,17 +395,18 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (MenuInput(Hit, click, wheel, mouse) || StoryInput(Hit, click, wheel) || _loader != null) { (_mouse, _focused) = (mouse, false); IsMouseVisible = true; return; }
         _mouse = mouse;
         if (Hit(Keys.Tab)) { _panel = !_panel; _focused = false; }
-        if (Hit(Keys.C) && !inStory) { _outside = !_outside; _yaw = _pitch = 0; }
-        if (_walk != null && (Hit(Keys.Space) || Hit(Keys.Enter))) _walk.Skip();
+        if (Hit(Keys.C) && !inStory && !OnFoot && _ride.Waiting == null) { _outside = !_outside; _yaw = _pitch = 0; }
+        if (OnFoot && !inStory && Hit(Keys.Space)) SitAtOnce();
+        else if (_walk != null && (Hit(Keys.Space) || Hit(Keys.Enter))) _walk.Skip();
         else if (Hit(Keys.Space) && !inStory) _ride.Paused = !_ride.Paused;
         if (Hit(Keys.N) && !inStory) { FreeRide(); return; }
         if (Hit(Keys.R) && roam) { _weather.Mode = (WeatherMode)(((int)_weather.Mode + 1) % 6); Say(L("天氣　", "Weather: ") + (_settings.English ? WeatherNamesEnglish : WeatherNames)[(int)_weather.Mode]); }
         if (Hit(Keys.B)) { _brightness = true; _focused = false; }
         if (Hit(Keys.H) && !(_hud = !_hud)) Say(L("文字已隱藏，再按 H 顯示", "Text hidden. Press H to bring it back"));
-        for (int i = 0; i < Quick.Length && roam && _walk == null; i++) if (Hit(Keys.D1 + i)) Sit(_seats.Find(s => s.Id == Quick[i])!);
+        for (int i = 0; i < Quick.Length && roam && _walk == null && _stroll == null; i++) if (Hit(Keys.D1 + i)) Sit(_seats.Find(s => s.Id == Quick[i])!);
 
         Aim(roam);
-        if (_looking != null && (Hit(Keys.E) || click)) Sit(_looking);
+        if (_use is { } use && (Hit(Keys.E) || click)) use.Do();
 
         bool capture = IsActive && !_panel;
         IsMouseVisible = !capture;
@@ -403,23 +416,13 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             var m = Mouse.GetState();
             if (_focused && _turn == null)
             {
-                float limit = _seat.YawLimit * MathF.PI / 180;
-                _yaw = Math.Clamp(_yaw + (m.X - cx) * LookSpeed, -limit, limit);
+                float limit = _seat.YawLimit * MathF.PI / 180, turned = _yaw + (m.X - cx) * LookSpeed;
+                _yaw = TurnsRound ? MathF.IEEERemainder(turned, 2 * MathF.PI) : Math.Clamp(turned, -limit, limit);
                 _pitch = Math.Clamp(_pitch - (m.Y - cy) * LookSpeed, -1.2f, 1.2f);
             }
             Mouse.SetPosition(cx, cy);
         }
         _focused = capture;
-    }
-
-    /// <summary>What the dot is on.</summary>
-    private void Aim(bool roam)
-    {
-        _looking = null;
-        if (!_outside && _eye == null && _walk == null && roam)
-        {
-            _looking = Ray.Looking(_seat.Eye, _yaw, _pitch).Seat(_seats.Where(s => s.Deck == _seat.Deck), _seat);
-        }
     }
 
     private void BrightnessInput(float dt)
@@ -478,6 +481,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private void Sit(Seat s)
     {
         _outside = false;
+        if (_stand is { } eye && !s.Occupied) { GoFrom(eye, s); return; }
         if (s == _seat || s.Occupied) return;
         // Whoever changes their mind on the way starts from the seat they were heading for.
         (_walk, _seat, _footfalls) = (new(_seat, s), s, 0);
@@ -489,7 +493,13 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         // Looking about is allowed, but the head comes back to where the feet go.
         if (_turn == null) { float back = MathF.Exp(-dt * 1.1f); _yaw *= back; _pitch *= back; }
         if (_walk.Footfalls != _footfalls) { _footfalls = _walk.Footfalls; _sound.Footstep(_settings, _walk.OnStairs); }
-        if (_walk.Done) _walk = null;
+        if (_walk.Paid && !_paid) { _paid = true; if (_walk.To == null && _ride.Waiting == true) _sound.Tap(_settings); }
+        if (!_walk.Done) return;
+        if (_walk.To != null) { _walk = null; _ride.Waiting = null; return; }        // seated: off we go
+        // Left standing, looking the way the feet point.
+        (_stand, _yaw) = (_walk.EndHeading > 0 && _walk.Look(0).Eye.Y > 3 ? Walk.UpperStand : Walk.LowerStand, MathF.IEEERemainder(_yaw + _walk.EndHeading, 2 * MathF.PI));
+        _walk = null;
+        Say(L("選個座位坐下，巴士就開車", "Take a seat and the bus will leave"));
     }
 
     protected override void Draw(GameTime gt)
@@ -548,7 +558,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     {
         bool boxed = _story != null && (_story.Line != null || _story.Choice != null || _story.Title != null);
         if (!_settings.Dot || !_hud || _page != Page.None || _log || _panel || boxed || _story != null && (_eye != null || _outside) || _o.Unattended && !_o.Dot) return;
-        _aim += Math.Clamp((_looking != null ? 1 : 0) - _aim, -dt * 9, dt * 9);
+        _aim += Math.Clamp((_use != null ? 1 : 0) - _aim, -dt * 9, dt * 9);
         Texture2D Round(Func<float, float> white, Func<float, float> dark)
         {
             const int N = 64;
@@ -580,8 +590,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         string Named(BusStop b) => L(b.Name, b.English);
         if (_eye == null && _ride.Phase == RidePhase.DoorsOpen) _pixels.Centred(Named(stops[_ride.NextStop]), y, Words);
         else if (_eye == null && _ride.NextStop > 0 && _ride.S - stops[_ride.NextStop - 1].S is > 4 and < 38) _pixels.Centred(L("下一站　", "Next stop: ") + Named(stops[_ride.NextStop]), y, Words);
-        if (_looking == null) return;
-        string sit = L("坐這裡", "Sit here");
+        if (_use is not { Name: var sit }) return;
         int x = (w - KeyWidth("E") - 5 - _pixels.Measure(sit)) / 2;
         DrawKey("E", x, h * 56 / 100, 1);
         _pixels.Text(sit, x + KeyWidth("E") + 5, h * 56 / 100 + 2, Words);

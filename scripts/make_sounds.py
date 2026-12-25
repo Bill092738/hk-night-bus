@@ -100,6 +100,14 @@ def main(d):
     for i in range(1, 5):                   # one shoe at a time; the game varies and alternates them
         k = shape(x(f"step{i}"), [(50, -18), (110, 0), (3500, 0), (9000, -14)]); k = k[max(0, np.argmax(np.abs(k) > .08 * np.abs(k).max()) - 150):][:int(.42 * RATE)]
         save(f"step{i}", ends(k, .002, .12), peak=.7)
+    made()
+
+
+def made():
+    """Sounds made from nothing."""
+    # The card reader: two short tones.
+    s = np.arange(int(.30 * RATE)) / RATE; tone = lambda f, a, b: np.sin(2 * np.pi * f * s) * np.clip((s - a) * 300, 0, 1) * np.clip((b - s) * 200, 0, 1)
+    save("tap", tone(1975, .01, .11) + .8 * tone(2637, .125, .26) + .12 * tone(3950, .01, .11), peak=.5)
     # The box at the crossing knocks: ten a second for the green man, five while he flashes, slowly for the red.
     n = int(.045 * RATE); s = np.arange(n) / RATE
     knock = (np.sin(2 * np.pi * 1180 * s) * np.exp(-s * 160) + .5 * np.sin(2 * np.pi * 2630 * s) * np.exp(-s * 260) + .25 * rng.standard_normal(n) * np.exp(-s * 900)) * np.minimum(1, s * 4000)

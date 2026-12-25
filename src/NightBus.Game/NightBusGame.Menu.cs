@@ -50,6 +50,7 @@ public sealed partial class NightBusGame
         (_atTitle, _page, _starting, _outside, _eye, _yaw, _pitch) = (false, Page.None, 0, false, null, 0, 0);
         _ride = new(_scene.Route, _layout.SignalOffset);
         _focused = false;
+        StartOnPlatform();
     }
 
     /// <summary>Back to the terminus. After a free ride the street is still there; after a story another is built.</summary>
@@ -59,6 +60,8 @@ public sealed partial class NightBusGame
         KeepRide();
         _sound.Hush();
         _trail.Clear();
+        LeaveFoot();
+        _walk = null;
         (_story, _log, _panel, _atTitle, _starting, _titleAge, _hold, _outside, _eye, _turn, _shown, _shownTo) = (null, false, false, true, 0, 0, _o.Preset, false, null, null, 1, 1);
         Show(Page.Title);
         if (story) Open(Free(_o.Seed, _o.Weather, _o.Rain, _o.Seat));      // not the weather and seat the story left
@@ -97,7 +100,7 @@ public sealed partial class NightBusGame
         Page.Title =>
         [
             .. Latest() is { } last ? (Row[])[new(L("繼續", "Continue"), About(last), () => GoOn(last))] : [],
-            new(L("開始乘車", "Take the bus"), L("沒有劇情，坐到哪裡看到哪裡", "No story. Pick a seat and look out of the window"), () => _starting = float.Epsilon),
+            new(L("開始乘車", "Take the bus"), L("沒有劇情。從總站上車，坐到哪裡看到哪裡", "No story. Get on at the terminus, pick a seat and look out of the window"), () => _starting = float.Epsilon),
             .. Common(),
         ],
         Page.Pause =>
@@ -291,6 +294,8 @@ public sealed partial class NightBusGame
             return menu;
         }
         if (_log) return [("↑↓", L("翻看", "Scroll")), ("L", L("返回", "Back"))];
+        if (_stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("上車", "Get on")), (space, L("直接坐下", "Sit down now")), ("N", L("換街", "New street")), ("M", L("選單", "Menu"))];
+        if (_stand != null) return [("", L("轉頭", "Look")), ("E", L("坐下／上下樓", "Sit / stairs")), ("1-5", L("座位", "Seats")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];
         if (_walk != null) return [("", L("轉頭", "Look")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];
         (string, string)[] seat = [("1-5", L("座位", "Seats")), ("E", L("坐下", "Sit"))];
         if (_story is { } s)

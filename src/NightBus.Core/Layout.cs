@@ -49,11 +49,13 @@ public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int 
 /// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
 public sealed class StreetLayout
 {
-    public const int GeneratorVersion = 4;
+    public const int GeneratorVersion = 5;
     public const float FlankDepth = 12;
     // Terminus cross-section, metres from the centre of the departure lane. Water starts beyond the quay.
     public const float PlatformWidth = 3, BayLane = 3.5f, PlatformFrom = 14, PlatformTo = 68;
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
+    /// <summary>What else stands in the yard: metres right of the departure lane, and along it.</summary>
+    public static readonly (string Module, float X, float S)[] Waiting = [("bus", -7, 44), ("bus", -7, 30), ("taxi", -16.5f, 64)];
     public const float GroundHeight = 3.6f, BayWidth = 3f, KerbHeight = 0.14f;
     public const float SignClearance = 5.5f;
     public const float BusHalfWidth = 1.25f, BusHeight = 4.4f, BusMargin = 0.35f;
@@ -635,7 +637,8 @@ public sealed class StreetLayout
                 Modules.Add(new("shelter", P(edge - .9f, KerbHeight, s), o.Right, Vector3.One, 0, 0, (int)s));
                 foreach (float back in (float[])[.75f, 1.65f])
                     foreach (float d in (float[])[-1.5f, 1.5f])
-                        if (s + d < PlatformTo - 6) Modules.Add(new("queue_rail", P(edge - back, KerbHeight, s + d), o.Right, Vector3.One, 0, 0, 0));
+                        // The rail is open at the door of the departing bus.
+                        if (s + d < PlatformTo - 6 && !(back < 1 && edge > -3 && Math.Abs(s + d - Stops[0].S - BusStop.FrontDoor) < 2)) Modules.Add(new("queue_rail", P(edge - back, KerbHeight, s + d), o.Right, Vector3.One, 0, 0, 0));
             }
         }
         for (int i = 0; i < 9; i++)

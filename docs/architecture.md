@@ -91,6 +91,10 @@ Nothing here is ray traced while the game runs. What does not move is worked out
 
 `Walk` (Core) takes the eyes from one seat to another along the aisle and the stairs, in fixed steps so that it is the same at any frame rate, and counts the footfalls. `Look` adds the bobbing. The game adds the mouse on top and plays the footsteps.
 
+## On foot
+
+`Yard` (Core) is the terminus as somebody on foot meets it: kerbs, and boxes and circles taken from the modules that stand there. `Stroll` moves the player through it. `Walk.Board` leads from the platform to the aisle, `FromAisle` and `ToOtherDeck` from there. `Ride.Waiting` keeps the bus at the terminus: false with the doors shut, true with them open, null lets it go. `NightBusGame.Foot.cs` ties these together.
+
 ## Sound
 
 `Soundscape` (Core) says how loud, how muffled and how fast everything is for the seat, the doors, the speed and the rain. `Mixer` (Core) adds it all up into 44.1 kHz stereo. `Sound` (Game) reads the OGG files, starts single sounds and voices, and passes the result on: to the sound card in pieces of 1024 samples, or into the clip that `--record` makes. Since the mixer knows no sound card, tests can look at its numbers.

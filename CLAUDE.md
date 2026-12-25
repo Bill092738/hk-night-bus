@@ -22,6 +22,7 @@
 - Words on screen go through `PixelLayer` (pixel font, 360 rows). Graphics calls only on the main thread: in loading code use `Loader.Gpu`.
 - Rain has one source, `Weather`; look at `--weather clear`, `heavy` and `storm`. Look parameters scale it in `Preset`.
 - Body of the bus: `blender/bus_shell.py`, mesh helpers in `bus_mesh.py`, lettering `ext_sheet.png` from `make_cabin_textures.py`. No maker's shape, badge or livery. It is lit by the street, but shares its file with the cabin, so it needs the bake too.
+- On foot at the terminus: `Yard.cs` knows what stands in the way. A new kind of module there needs a shape in it; `YardTests` looks for a way to the door on 80 streets. Look with `--board --record F.mp4`.
 - Cabin: shapes in `blender/build_bus.py` (`face` and `decal` take the side a face is seen from: a wrong one bakes black), textures `cab_*` from `scripts/make_cabin_textures.py`, what it should look like in `docs/references.md`. `build_bus.py -- assets 24` is a rough bake in half a minute. The stairs and the aisle are also in `src/NightBus.Core/Walk.cs`; change both, `WalkTests` walks between all seats.
 - Units are metres, Y up, module origin at bottom centre, front facing +Z. Module budgets: A 2,000 triangles, B 500, bus 60,000 without its riders.
 - Traffic drives on the left; bus doors are on the left. Signs over the road hang above 5.5 m.

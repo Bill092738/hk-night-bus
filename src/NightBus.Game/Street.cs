@@ -223,10 +223,8 @@ public sealed class Street : IDisposable
             var d = fwd(f);
             return new(f.At(x, 0, z), Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, s, 0);
         }
-        float bay = -(_l.Route.RoadHalf(0) + StreetLayout.PlatformWidth + StreetLayout.BayLane / 2);
-        Parked.Add(new("bus", Pose(0, bay, 44, f => f.Forward), .25f));
-        Parked.Add(new("bus", Pose(0, bay, 30, f => f.Forward), .04f));
-        Parked.Add(new("taxi", Pose(0, -16.5f, 64, f => f.Forward), 0));
+        // One of the other buses still has its lights on.
+        foreach (var (what, x, s) in StreetLayout.Waiting) Parked.Add(new(what, Pose(0, x, s, f => f.Forward), what != "bus" ? 0 : s > 40 ? .25f : .04f));
         foreach (var j in _l.Route.Junctions.Where(j => !j.Signals))
             foreach (float x in (float[])[14, 20, 33]) Parked.Add(new("taxi", Pose(j.S, j.Right ? x : -x, j.Right ? -2.55f : 2.55f, f => j.Right ? f.Right : -f.Right), 0));
     }

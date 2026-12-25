@@ -100,6 +100,9 @@ public sealed class Sound : IDisposable
     }
     private int _foot;
 
+    /// <summary>The card reader by the driver.</summary>
+    public void Tap(Settings s) => Once("tap", Loudness(s.SoundVolume) * .5f);
+
     private void Once(string name, float gain, float cut = 20000, float pan = 0) { if (gain > .001f && Effect(name) is { } c) _mixer.Play(new Track { Clip = c, Gain = gain, Cut = cut, Pan = pan }); }
 
     /// <param name="near">Null while a street is loading.</param>
