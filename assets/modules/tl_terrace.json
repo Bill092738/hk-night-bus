@@ -1,0 +1,18 @@
+{
+  "id": "tl_terrace",
+  "size": [
+    3.0,
+    2.0,
+    0.78
+  ],
+  "triangles": 96,
+  "type": "roof",
+  "tags": [
+    "old"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

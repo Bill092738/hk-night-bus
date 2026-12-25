@@ -19,6 +19,30 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
 
+## 2026-12-25 · Fronts that are not flat
+
+### Added
+
+- **Every house has a front of its own.** Bays stand out or step back;
+  open balconies with washing, bay windows, ribbon windows, light wells full
+  of drains, open staircases with a bulb on every landing, steel fire
+  escapes, canopies over the shops, top floors that step back, huts and
+  water tanks on the roofs.
+- **Narrow towers**, two windows wide and up to twenty floors high, between
+  the lower houses and round the terminus.
+- In the walled block every flat is built out as far as somebody dared, or
+  sits back in the wall.
+- The towers behind have arms and notches instead of being boxes.
+- `cityGlow`, a new look parameter: the light of the city thrown back by low
+  cloud. It comes from one side, so the shapes of the fronts show at night.
+  Tune it in the panel.
+
+### Changed
+
+- Street lamps in front of the houses round the terminus.
+- Hanging signs keep clear of balconies.
+- Every seed gives a new street (generator version 6).
+
 ## 2026-12-25 · Getting on
 
 ### Added

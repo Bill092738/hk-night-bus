@@ -6,6 +6,7 @@
 - After editing `assets/shaders`, `blender/` or `scripts/make_*.py`: `scripts/build_assets.sh [shaders|modules|furniture|shops|bus|signs]`. Commit the outputs.
 - Shaders are Shader Model 3 (DesktopGL). `common.fxh` is spliced in by the tool; do not `#include` it.
 - Junctions, stops and signals are laid out from `Route.Junctions`, `Route.Stops` and `Signals`; dimensions and their sources are in `docs/references.md`.
+- House fronts: `Facades.cs` decides per building which module each bay repeats and how far it stands out; modules in `blender/build_modules.py`. A module that reaches over the pavement needs its reach in `Facade.Reach`, or signs hang inside it.
 - Shops with interiors: `blender/build_shops.py` bakes their light; placement is `StreetLayout.PlanShops`; `NightBus.Tools shops SEED` lists them. Look at them from inside with `--eye` too. Interior budget 45,000 triangles with its people.
 - People: `Cast.Street` lists them; `People.cs` poses them in the game and `blender/people.py` does the same sums for the shops, so change both. To change the cast or poses: `scripts/fetch_rocketbox.sh DIR`, `blender/import_people.py`, then `build_assets.sh shops`.
 - The README has no screenshots and follows the layout of the author's other projects (MinePractice).

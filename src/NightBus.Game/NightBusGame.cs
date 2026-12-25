@@ -636,6 +636,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         F("cabinLight", x => x.CabinLight, (x, v) => x.CabinLight = v, 0, 1);
         F("viewDistance", x => x.ViewDistance, (x, v) => x.ViewDistance = v, 20, 400);
         F("cabinWarmth", x => x.CabinWarmth, (x, v) => x.CabinWarmth = v, 0, 1);
+        F("cityGlow", x => x.CityGlow, (x, v) => x.CityGlow = v, 0, 4);
         F("cabinStreetLight", x => x.CabinStreetLight, (x, v) => x.CabinStreetLight = v, 0, 6);
         F("windowReflection", x => x.WindowReflection, (x, v) => x.WindowReflection = v, 0, 3);
         ImGui.SeparatorText("Bloom");

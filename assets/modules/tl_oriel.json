@@ -1,0 +1,18 @@
+{
+  "id": "tl_oriel",
+  "size": [
+    3.0,
+    3.2,
+    1.27
+  ],
+  "triangles": 182,
+  "type": "floor",
+  "tags": [
+    "old"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

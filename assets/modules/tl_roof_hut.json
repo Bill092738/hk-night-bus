@@ -1,0 +1,18 @@
+{
+  "id": "tl_roof_hut",
+  "size": [
+    3.35,
+    4.2,
+    3.36
+  ],
+  "triangles": 108,
+  "type": "roof",
+  "tags": [
+    "old"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

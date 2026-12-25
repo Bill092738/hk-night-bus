@@ -26,9 +26,18 @@ POut Emit(float3 c, float3 wp)
     return o;
 }
 
+float CityGlow; float GroundY;
+// The glow of the whole city: cool from the harbour side and above, warm from the street below.
+float3 city(float3 n, float height)
+{
+    float key = saturate(dot(n, normalize(float3(0.66, 0.34, 0.67))));
+    float below = saturate(0.45 - 0.55 * n.y) * exp(-max(height, 0) / 16);
+    return CityGlow * (float3(0.50, 0.58, 0.78) * key * 0.055 + float3(1.0, 0.60, 0.32) * below * 0.022);
+}
+
 float3 lit(VOut i, float3 n)
 {
-    return Ambient * (0.7 + 0.3 * n.y) + i.light.rgb * NeonIntensity + i.light.w * SodiumColor + headlight(i.wp, n);
+    return city(n, i.wp.y - GroundY) + Ambient * (0.7 + 0.3 * n.y) + i.light.rgb * NeonIntensity + i.light.w * SodiumColor + headlight(i.wp, n);
 }
 
 // fx: x emissive gain, y seed, z flicker, w sodium flag
@@ -53,7 +62,7 @@ POut WindowPS(VOut i)
     float seed = i.fx.y;
     float fres = 0.05 + 0.5 * pow(saturate(1 - dot(n, v)), 3);
     float3 env = i.light.rgb * NeonIntensity + i.light.w * SodiumColor;
-    float3 c = env * fres * 0.5 + Ambient * 0.4;
+    float3 c = env * fres * 0.5 + Ambient * 0.4 + city(n, i.wp.y - GroundY) * 0.25;
     float kind = hash1(seed + 0.3);
     float3 warm = float3(1.0, 0.60, 0.27), tube = float3(0.72, 0.95, 0.86), tv = float3(0.30, 0.45, 1.0);
     float3 col = kind < 0.55 ? warm : kind < 0.88 ? tube : tv * (0.6 + 0.4 * noise2(float2(Time * 5, seed * 90)));
@@ -124,7 +133,7 @@ POut TowerPS(VOut i)
     float pane = step(0.18, f.x) * step(f.x, 0.80) * step(0.28, f.y) * step(f.y, 0.80);
     float3 col = lerp(float3(1, 0.62, 0.3), float3(0.7, 0.95, 1), step(0.86, h));
     float blur = saturate(max(fwidth(g.x), fwidth(g.y)) * 1.3);
-    float3 c = Ambient * 0.5 * i.tint.rgb + col * lerp(on * pane, 0.10, blur) * 0.55 * WindowIntensity * i.fx.x;
+    float3 c = (Ambient * 0.5 + city(normalize(i.n), 30) * 0.8) * i.tint.rgb + col * lerp(on * pane, 0.10, blur) * 0.55 * WindowIntensity * i.fx.x;
     return Emit(c, i.wp);
 }
 

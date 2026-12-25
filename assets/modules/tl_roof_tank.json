@@ -1,0 +1,18 @@
+{
+  "id": "tl_roof_tank",
+  "size": [
+    3.1,
+    4.6,
+    4.36
+  ],
+  "triangles": 110,
+  "type": "roof",
+  "tags": [
+    "old"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

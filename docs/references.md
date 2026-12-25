@@ -12,6 +12,23 @@ Dimensions come mainly from Hong Kong's Transport Department, *Transport Plannin
 | Shelter | 1.2 m module, 90-100 mm posts, at least 0.5 m back from the kerb, queue head at the front door | 6 m long, 95 mm posts at the back, roof edge 0.4 m back at the street stop (the pavement is only 2.5 m wide) |
 | Terminus | Parallel bays 3.5 m wide, platforms at least 38 m | 3.5 m bay, 54 m platforms, open to the harbour like the older ferry-pier termini |
 
+## House fronts
+
+After photographs of tenements (tong lau) and composite buildings of the 1950s to 1970s in Kowloon and on the north shore of the island. None is a copy of a certain building.
+
+| Feature | Seen | In the game |
+|---|---|---|
+| Plots | Narrow, two or three windows wide, very uneven heights | 6 or 9 m wide; 4 to 8 floors, and two-bay towers of 11 to 20 |
+| Balconies | A slab at every floor, solid parapets, many closed in later with windows | Open and closed ones, in all or some bays |
+| Corners | Round, with ribbon windows and bands | The houses on the inside of a turn |
+| Light wells | Deep notches with small bathroom windows and drains | 1.2 to 1.8 m deep |
+| Staircases | Open landings with parapets staggered against the floors | Stair tower with a bulb on every landing |
+| Fire escapes | Mostly inside; steel ones outside on some older buildings | On a few fronts |
+| Roofs | Huts, stair heads, tanks, aerials | Same |
+| Estates behind | Cross-shaped towers | Arms round a core |
+
+Sources: Wikimedia Commons, categories [Tenement houses in Hong Kong](https://commons.wikimedia.org/wiki/Category:Tenement_houses_in_Hong_Kong), [Exterior of Tai On Building](https://commons.wikimedia.org/wiki/Category:Exterior_of_Tai_On_Building) and [Yun Fat Building](https://commons.wikimedia.org/wiki/Category:Yun_Fat_Building,_Hong_Kong_%E6%BD%A4%E7%99%BC%E5%A4%A7%E5%BB%88).
+
 ## Inside the bus
 
 After photographs of air-conditioned double-deckers of the Kowloon Motor Bus and Citybus fleets built between about 1990 and 2002, which were the buses on the road in 2005. They were looked at, not copied: patterns, notices and layout are this project's own, and there are no logos.

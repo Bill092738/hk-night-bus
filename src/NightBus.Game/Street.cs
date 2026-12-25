@@ -577,15 +577,21 @@ public sealed class Street : IDisposable
         var tint = Paints[m.Palette] * .7f;
         var along = Vector3.Normalize(m.B - m.A);
         var back = m.Inward * m.Depth;
-        foreach (var (p, n, open) in ((Vector3, Vector3, bool)[])[(m.A + along * .02f, -along, m.OpenA), (m.B - along * .02f, along, m.OpenB)])
-            for (float y = open ? m.Bottom + 3.4f : m.Bottom - .5f; y < m.Top; y += 3)
+        int way = m.Hollow ? -1 : 1;
+        foreach (var (p, n, open) in ((Vector3, Vector3, bool)[])[(m.A + along * .02f, -along * way, m.OpenA), (m.B - along * .02f, along * way, m.OpenB)])
+            for (float y = open ? m.Bottom + 3.4f : m.Raised ? m.Bottom : m.Bottom - .5f; y < m.Top; y += 3)
             {
                 float y1 = Math.Min(y + 3, m.Top);
                 Quad(list, p with { Y = y }, (p + back) with { Y = y }, (p + back) with { Y = y1 }, p with { Y = y1 }, new(0, y), new(m.Depth, y), new(m.Depth, y1), new(0, y1), n, tint, default, near);
             }
         Vector3 a = m.A with { Y = m.Top }, b = m.B with { Y = m.Top };
         float w = Vector3.Distance(a, b);
-        Quad(list, a, b, b + back, a + back, new(0, 0), new(w, 0), new(w, m.Depth), new(0, m.Depth), Vector3.UnitY, new(.3f), default, near);
+        Quad(list, a, b, b + back, a + back, new(0, 0), new(w, 0), new(w, m.Depth), new(0, m.Depth), Vector3.UnitY * way, new(.3f), default, near);
+        if (!m.Raised) return;
+        // Only as much of the underside as can be seen from the street.
+        a.Y = b.Y = m.Bottom;
+        var under = m.Inward * Math.Min(m.Depth, 2.2f);
+        Quad(list, a, b, b + under, a + under, new(0, 0), new(w, 0), new(w, 2), new(0, 2), -Vector3.UnitY * way, tint, default, near);
     }
 
     private void AlleyWalls(Dictionary<(string, string), List<Vtx>> o, Alley a, Emitter[] near)
@@ -688,11 +694,22 @@ public sealed class Street : IDisposable
             float seed = t.Seed / 10000f;
             (Vector3 N, Vector3 U, float W)[] faces =
                 [(Vector3.UnitX * t.W / 2, Vector3.UnitZ, t.D), (-Vector3.UnitX * t.W / 2, Vector3.UnitZ, t.D), (Vector3.UnitZ * t.D / 2, Vector3.UnitX, t.W), (-Vector3.UnitZ * t.D / 2, Vector3.UnitX, t.W)];
+            // Most estates have flats on arms round a core, some are plain slabs.
+            bool arms = t.Crown == 0 && t.D > 11 && t.Seed % 4 != 0;
             foreach (var (n, u, w) in faces)
-            {
-                Vector3 c = t.Pos + n, h = u * w / 2, y = Vector3.UnitY * t.H;
-                Quad(list, c - h, c + h, c + h + y, c - h + y, new(0, 0), new(w, 0), new(w, t.H), new(0, t.H), Vector3.Normalize(n), new(.4f), new(1, seed, 0, 0), []);
-            }
+                foreach (var (from, to, back) in arms ? (ReadOnlySpan<(float, float, float)>)[(-.5f, -.22f, .22f), (-.22f, .22f, 0), (.22f, .5f, .22f)] : [(-.5f, .5f, 0)])
+                {
+                    Vector3 c = t.Pos + n * (1 - 2 * back), y = Vector3.UnitY * t.H, a = c + u * (w * from), b = c + u * (w * to), front = Vector3.Normalize(n);
+                    Quad(list, a, b, b + y, a + y, new(w * from, 0), new(w * to, 0), new(w * to, t.H), new(w * from, t.H), front, new(.4f), new(1, seed, 0, 0), []);
+                    // The cheeks between an arm and the notch beside it.
+                    if (!arms || back != 0) continue;
+                    foreach (var (e, way) in ((Vector3, int)[])[(a, -1), (b, 1)])
+                    {
+                        var into = -n * .44f;
+                        float deep = into.Length();
+                        Quad(list, e, e + into, e + into + y, e + y, new(0, 0), new(deep, 0), new(deep, t.H), new(0, t.H), u * way, new(.4f), new(1, seed + .37f, 0, 0), []);
+                    }
+                }
             if (t.Crown == 0) continue;
             // Rooftop neon across the water: a plain bar of light is all that survives at 300 m.
             var glow = List(o, "Surface", "plaster");

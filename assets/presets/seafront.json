@@ -11,6 +11,7 @@
   "neonIntensity": 0.62,
   "windowIntensity": 0.42,
   "ambient": 0.9,
+  "cityGlow": 1.7,
   "bloomThreshold": 1.1,
   "bloomAmount": 0.38,
   "wetness": 1,

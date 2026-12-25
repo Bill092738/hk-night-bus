@@ -1,0 +1,18 @@
+{
+  "id": "tl_canopy",
+  "size": [
+    3.0,
+    0.32,
+    1.27
+  ],
+  "triangles": 20,
+  "type": "extra",
+  "tags": [
+    "old"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

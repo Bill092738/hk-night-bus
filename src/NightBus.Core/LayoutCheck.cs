@@ -43,7 +43,7 @@ public static class LayoutCheck
             }
             // No party wall may cross the room.
             var across = Vector3.Cross(Vector3.UnitY, x.Facing);
-            foreach (var m in l.Masses.Where(m => Vector3.Distance(m.A, x.Floor) < 25))
+            foreach (var m in l.Masses.Where(m => !m.Raised && Vector3.Distance(m.A, x.Floor) < 25))
                 foreach (var (w, open) in ((Vector3, bool)[])[(m.A, m.OpenA), (m.B, m.OpenB)])
                     for (float d = 0; d <= 5.4f && !open; d += .6f)
                     {

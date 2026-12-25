@@ -218,7 +218,7 @@ public sealed class Renderer : IDisposable
         _gd.BlendState = BlendState.Opaque; _gd.DepthStencilState = DepthStencilState.Default; _gd.RasterizerState = RasterizerState.CullNone;
         for (int i = 0; i < 2; i++) _gd.SamplerStates[i] = SamplerState.AnisotropicWrap;
         _road.Parameters["LightPos"].SetValue(_lp); _road.Parameters["LightCol"].SetValue(_lc);
-        Set(_world, "WaterReflection", p.WaterReflection);
+        Set(_world, "WaterReflection", p.WaterReflection); Set(_world, "CityGlow", p.CityGlow); Set(_world, "GroundY", bus.Pos.Y);
         Set(_road, "Wetness", p.Wetness * weather.Wet); Set(_road, "Puddles", Math.Min(1, p.Puddles * weather.Puddles));
         Set(_bus, "GlassAmount", weather.Glass * p.RainAmount); Set(_bus, "GlassWater", p.GlassWater); Set(_bus, "GlassFlow", weather.GlassFlow);
         Set(_road, "StreakLength", p.StreakLength); Set(_road, "SkyGlow", V(p.FogColor) + haze * .5f);

@@ -15,6 +15,8 @@ public sealed class Preset
     public float NeonIntensity { get; set; } = 1f;
     public float WindowIntensity { get; set; } = 1f;
     public float Ambient { get; set; } = 1f;
+    /// <summary>The city's own light thrown back by low cloud and haze. It comes from one side, so whatever stands out of a front shows.</summary>
+    public float CityGlow { get; set; } = .5f;
     public float BloomThreshold { get; set; } = 1f;
     public float BloomAmount { get; set; } = 0.6f;
     public float Wetness { get; set; } = 0.8f;
