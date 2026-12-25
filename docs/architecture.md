@@ -12,6 +12,7 @@ flowchart LR
   BL --> AS[("assets/")]
   PY --> AS
   FX --> AS
+  RB["Rocketbox avatars<br/>blender/import_people.py"] --> AS
   subgraph Core["NightBus.Core (no graphics)"]
     SEED(["seed"]) --> LAY["StreetLayout<br/>plots, shops, signs, junctions, stops"]
     LAY --> CHK["LayoutCheck"]
@@ -22,7 +23,9 @@ flowchart LR
     PRE["Preset<br/>look per district"]
   end
   subgraph Game["NightBus.Game (MonoGame)"]
-    ASM["Assets"] --> STR["Street<br/>vertex buffers, baked light, light list"]
+    ASM["Assets"] --> PPL["People<br/>poses the cast"] --> STR
+    PPL -->|walkers, riders| REN
+    ASM --> STR["Street<br/>vertex buffers, baked light, light list"]
     LAY --> STR
     LOOP["NightBusGame<br/>input, seats, camera, traffic, HUD, panel"] --> REN["Renderer + RainRenderer"]
     STR --> REN

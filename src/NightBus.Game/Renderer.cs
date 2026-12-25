@@ -23,7 +23,7 @@ public sealed class Renderer : IDisposable
     private readonly Assets _a;
     private readonly Effect _world, _road, _bus, _glow, _post;
     private readonly RainRenderer _rain;
-    private readonly Dictionary<string, List<(bool Glass, VertexBuffer Vb, int Tris)>> _vehicles = [];
+    private readonly Dictionary<string, List<(bool Glass, VertexBuffer Vb, int Tris, string Tex)>> _vehicles = [];
     private readonly VertexPositionTexture[] _screen =
         [new(new(-1, -1, 0), new(0, 1)), new(new(-1, 3, 0), new(0, -1)), new(new(3, -1, 0), new(2, 1))];
     private readonly GlowVertex[] _glowV = new GlowVertex[6 * 1000];
@@ -54,26 +54,74 @@ public sealed class Renderer : IDisposable
         (_gd, _a) = (gd, a);
         _rain = new(gd, a);
         (_world, _road, _bus, _glow, _post) = (a.Effect("World"), a.Effect("Road"), a.Effect("Bus"), a.Effect("Glow"), a.Effect("Post"));
-        foreach (string v in (string[])["bus", "bus_door", "taxi", "ped", "ped_umbrella"]) _vehicles[v] = BuildVehicle(v);
+        var seats = Seat.Load(a.Path("seats.json"));
+        foreach (string v in (string[])["bus", "bus_door", "taxi"]) _vehicles[v] = BuildVehicle(v, v == "bus" ? [.. a.Modules[v], .. Riders(seats)] : a.Modules[v]);
     }
 
-    private List<(bool, VertexBuffer, int)> BuildVehicle(string name)
+    /// <summary>The driver and the passengers, sitting in the bus's own space (front at -Z).</summary>
+    private IEnumerable<Part> Riders(List<Seat> seats)
     {
-        var parts = new List<(bool Glass, VertexBuffer, int)>();
-        foreach (var group in _a.Modules[name].GroupBy(p => p.Material == "glass"))
+        IEnumerable<Part> Sit(string who, string pose, Vector3 at) => _a.People.Figure(who, pose).Select(p => p with
         {
-            var v = new List<Vtx>();
-            foreach (var p in group)
+            Pos = [.. p.Pos.Select(q => new Vector3(at.X - q.X, at.Y + q.Y, -at.Z - q.Z))], Normal = [.. p.Normal.Select(n => new Vector3(-n.X, n.Y, -n.Z))],
+        });
+        return seats.Where(s => s.Occupied).SelectMany((s, i) => Sit(Cast.Street[(i * 5 + 2) % Cast.Street.Length], "sit", new(s.X, s.Y + .46f, s.Z - .02f))).Concat(Sit(Cast.Driver, "table", new(.7f, 1.0f, 4.5f)));
+    }
+
+    private const int StrideShots = 36;
+    private readonly Dictionary<(int, int, bool), List<(VertexBuffer Vb, IndexBuffer Ib, string Tex)>> _walkers = [];
+
+    /// <summary>Someone on the crossing. Each moment of a stride is built once, when first seen, and kept.</summary>
+    private void DrawWalker(Vehicle v)
+    {
+        string who = Cast.Street[v.Person], pose = v.Metres < 0 ? v.Umbrella ? "umbrella" : "stand" : v.Umbrella ? "walk_umbrella" : "walk";
+        int shot = v.Metres < 0 ? -1 : (int)(v.Metres / _a.People.Stride(who, pose) * StrideShots) % StrideShots;
+        if (!_walkers.TryGetValue((v.Person, shot, v.Umbrella), out var parts))
+            _walkers[(v.Person, shot, v.Umbrella)] = parts = [.. _a.People.Shape(who, pose, Math.Max(shot, 0) / (float)StrideShots, v.Umbrella ? v.Person : -1).Select(x =>
             {
-                bool outside = name is "taxi" or "ped" or "ped_umbrella" || p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest";
-                float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, _ => 0 };
-                var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : 0, 0);
-                for (int i = 0; i < p.Pos.Length; i++)
-                    v.Add(new Vtx { Pos = p.Pos[i], Normal = p.Normal[i], Uv = p.Uv[i], Tint = new Color(p.Color.X, p.Color.Y, p.Color.Z), Fx = fx });
-            }
-            var vb = new VertexBuffer(_gd, Vtx.Declaration, v.Count, BufferUsage.WriteOnly);
-            vb.SetData(v.ToArray());
-            parts.Add((group.Key, vb, v.Count / 3));
+                var verts = Vertices("walker", x.Part).ToArray();
+                var vb = new VertexBuffer(_gd, Vtx.Declaration, verts.Length, BufferUsage.WriteOnly);
+                vb.SetData(verts);
+                var ib = new IndexBuffer(_gd, IndexElementSize.SixteenBits, x.Index.Length, BufferUsage.WriteOnly);
+                ib.SetData(x.Index.Select(i => (ushort)i).ToArray());
+                return (vb, ib, Cloth(x.Part));
+            })];
+        SetWorld(v.Pose, -1);
+        _gd.RasterizerState = RasterizerState.CullNone; _gd.BlendState = BlendState.Opaque; _gd.DepthStencilState = DepthStencilState.Default;
+        foreach (var (vb, ib, tex) in parts)
+        {
+            Set(_bus, "WhoTex", _a.Textures[tex]);
+            Samplers();
+            _bus.CurrentTechnique = _bus.Techniques["Body"];
+            _bus.CurrentTechnique.Passes[0].Apply();
+            _gd.SetVertexBuffer(vb); _gd.Indices = ib;
+            _gd.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, ib.IndexCount / 3);
+        }
+    }
+
+    private void Samplers() { for (int i = 0; i < 6; i++) _gd.SamplerStates[i] = SamplerState.LinearClamp; }
+
+    /// <summary>Which clothes a part needs bound; anything that is not a person takes whatever is there.</summary>
+    private static string Cloth(Part p) => p.Material.StartsWith("who") ? p.Material : "who_" + Cast.Driver;
+
+    private static IEnumerable<Vtx> Vertices(string name, Part p)
+    {
+        bool outside = name is "taxi" or "walker" || p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest";
+        float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, _ => 0 };
+        var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : p.Material.StartsWith("who") ? 3 : 0, 0);
+        for (int i = 0; i < p.Pos.Length; i++)
+            yield return new Vtx { Pos = p.Pos[i], Normal = p.Normal[i], Uv = p.Uv[i], Tint = new Color(p.Color.X, p.Color.Y, p.Color.Z), Fx = fx };
+    }
+
+    private List<(bool, VertexBuffer, int, string)> BuildVehicle(string name, IEnumerable<Part> model)
+    {
+        var parts = new List<(bool Glass, VertexBuffer, int, string)>();
+        foreach (var group in model.GroupBy(p => (Glass: p.Material == "glass", Tex: Cloth(p))))
+        {
+            var v = group.SelectMany(p => Vertices(name, p)).ToArray();
+            var vb = new VertexBuffer(_gd, Vtx.Declaration, v.Length, BufferUsage.WriteOnly);
+            vb.SetData(v);
+            parts.Add((group.Key.Glass, vb, v.Length / 3, group.Key.Tex));
         }
         parts.Sort((x, y) => x.Glass.CompareTo(y.Glass));
         return parts;
@@ -150,6 +198,7 @@ public sealed class Renderer : IDisposable
         {
             if (Vector3.DistanceSquared(v.Pose.Pos, eye) > 130 * 130) continue;
             SetupBus(street, p, v.Pose, sodium, v.Cabin);
+            if (v.Module == "walker") { DrawWalker(v); continue; }
             DrawVehicle(v.Module, v.Pose, "GlassOut", Premultiplied);
             if (v.Module == "bus") DrawDoors(v.Pose, 0, "GlassOut", Premultiplied);
         }
@@ -283,18 +332,23 @@ public sealed class Renderer : IDisposable
 
     private void DrawVehicle(string name, BusPose at, string glass, BlendState glassBlend)
     {
-        // Vehicles face -Z in their own space, like any glTF model; taxis and people were modelled like street furniture, facing +Z.
-        int flip = name is "bus" or "bus_door" ? 1 : -1;
-        Vector3 r = at.Right * flip, u = at.Up, b = -at.Forward * flip, t = at.Pos;
-        Set(_bus, "World", new XMatrix(r.X, r.Y, r.Z, 0, u.X, u.Y, u.Z, 0, b.X, b.Y, b.Z, 0, t.X, t.Y, t.Z, 1));
+        SetWorld(at, name is "bus" or "bus_door" ? 1 : -1);
         _gd.RasterizerState = RasterizerState.CullNone;
-        foreach (var (isGlass, vb, tris) in _vehicles[name])
+        foreach (var (isGlass, vb, tris, tex) in _vehicles[name])
         {
             _gd.BlendState = isGlass ? glassBlend : BlendState.Opaque;
             _gd.DepthStencilState = isGlass ? DepthStencilState.DepthRead : DepthStencilState.Default;
-            for (int i = 0; i < 3; i++) _gd.SamplerStates[i] = SamplerState.LinearClamp;
+            Set(_bus, "WhoTex", _a.Textures[tex]);
+            Samplers();
             DrawBuffer(_bus, isGlass ? glass : "Body", vb, tris);
         }
+    }
+
+    /// <summary>Vehicles face -Z in their own space, like any glTF model; taxis and people were modelled like street furniture, facing +Z (flip -1).</summary>
+    private void SetWorld(BusPose at, int flip)
+    {
+        Vector3 r = at.Right * flip, u = at.Up, b = -at.Forward * flip, t = at.Pos;
+        Set(_bus, "World", new XMatrix(r.X, r.Y, r.Z, 0, u.X, u.Y, u.Z, 0, b.X, b.Y, b.Z, 0, t.X, t.Y, t.Z, 1));
     }
 
     private void DrawBuffer(Effect e, string technique, VertexBuffer vb, int tris)

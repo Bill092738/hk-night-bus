@@ -21,6 +21,7 @@ public sealed class Assets
     public Dictionary<string, List<Part>> Modules { get; } = [];
     public Dictionary<string, ModuleLight[]> Lights { get; } = [];
     public Dictionary<string, Texture2D> Textures { get; } = [];
+    public People People { get; }
     public Dictionary<string, SignInfo[]> Signs { get; }
 
     private readonly GraphicsDevice _gd;
@@ -37,6 +38,8 @@ public sealed class Assets
                 Lights[name] = [.. lights.EnumerateArray().Select(l => l.EnumerateArray().Select(v => v.GetSingle()).ToArray())
                     .Select(v => new ModuleLight(new(v[0], v[1], v[2]), new(v[3], v[4], v[5]), new(v[6], v[7], v[8]), v[9]))];
         }
+        People = new(Path("people"), Modules["umbrella"]);
+        People.AddTo(Modules);
         var files = Directory.GetFiles(Path("textures")).Where(f => f.EndsWith(".jpg") || f.EndsWith(".png")).ToArray();
         var decoded = files.AsParallel().Select(f => (Name: System.IO.Path.GetFileNameWithoutExtension(f), Mips: Decode(f))).ToArray();
         foreach (var (name, mips) in decoded) Textures[name] = Upload(mips);
@@ -94,7 +97,7 @@ public sealed class Assets
                 {
                     int x1 = Math.Min(x * 2 + 1, w - 1), y1 = Math.Min(y * 2 + 1, h - 1);
                     Color a = src[y * 2 * w + x * 2], b = src[y * 2 * w + x1], c = src[y1 * w + x * 2], d = src[y1 * w + x1];
-                    dst[y * nw + x] = new Color((a.R + b.R + c.R + d.R) / 4, (a.G + b.G + c.G + d.G) / 4, (a.B + b.B + c.B + d.B) / 4, 255);
+                    dst[y * nw + x] = new Color((a.R + b.R + c.R + d.R) / 4, (a.G + b.G + c.G + d.G) / 4, (a.B + b.B + c.B + d.B) / 4, (a.A + b.A + c.A + d.A) / 4);
                 }
             mips.Add((nw, nh, dst));
             (w, h) = (nw, nh);

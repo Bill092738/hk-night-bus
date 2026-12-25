@@ -162,10 +162,24 @@ POut WaterPS(VOut i)
     return Emit(c, i.wp);
 }
 
+// People. Hair strands are cut out by the texture's alpha; skin and cloth turn softly out of the light.
+POut PersonPS(VOut i)
+{
+    float4 t = tex2D(TexS, i.uv);
+    clip(t.a - 0.4);
+    float3 n = normalize(i.n);
+    float3 v = normalize(Eye - i.wp);
+    float3 a = toLinear(t.rgb) * i.tint.rgb;
+    float3 l = lit(i, n);
+    return Emit(a * l + l * pow(1 - saturate(abs(dot(n, v))), 4) * 0.05, i.wp);
+}
+
 // Shop interiors: light is baked per vertex in Blender, so this only multiplies. fx.x is the glow of lit parts.
 POut InteriorPS(VOut i)
 {
-    float3 a = toLinear(tex2D(TexS, i.uv).rgb) * i.tint.rgb;
+    float4 t = tex2D(TexS, i.uv);
+    clip(t.a - 0.4);
+    float3 a = toLinear(t.rgb) * i.tint.rgb;
     return Emit(a * (i.fx.x > 0 ? i.fx.x : i.light.rgb) * WindowIntensity, i.wp);
 }
 
@@ -184,6 +198,7 @@ POut PanePS(VOut i)
     return o;
 }
 
+technique Person { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 PersonPS(); } }
 technique Interior { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 InteriorPS(); } }
 technique Pane { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 PanePS(); } }
 technique Water { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 WaterPS(); } }

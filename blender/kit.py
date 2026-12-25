@@ -34,7 +34,7 @@ class Mesh:
         self.v, self.f, self.uv, self.m, self.names = [], [], [], [], []
 
     def _mat(self, name):
-        if name not in MATERIALS: raise KeyError(name)
+        if name not in MATERIALS and not name.startswith("who"): raise KeyError(name)      # who_ID: a person's own texture
         if name not in self.names: self.names.append(name)
         return self.names.index(name)
 
@@ -127,7 +127,7 @@ def export(mesh, name, out, meta, light=None):
     for n in mesh.names:
         m = bpy.data.materials.new(n)
         m.use_nodes = True
-        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*MATERIALS[n], 1)
+        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*MATERIALS.get(n, (1, 1, 1)), 1)
         me.materials.append(m)
     me.polygons.foreach_set("material_index", mesh.m)
     me.update()

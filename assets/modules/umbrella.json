@@ -1,11 +1,11 @@
 {
-  "id": "ped_umbrella",
+  "id": "umbrella",
   "size": [
-    1.12,
-    2.15,
-    1.06
+    1.08,
+    1.17,
+    1.08
   ],
-  "triangles": 300,
+  "triangles": 200,
   "type": "prop",
   "tags": [
     "people"

@@ -1,77 +1,178 @@
-# 香港夜間巴士 · HK Night Bus
+<div align="center">
 
-A quiet 3D ride on the top deck of a fictional Hong Kong night bus, around 2005: rain, fog, sodium light and neon.
-This is the **stage 1 look demo**: one seeded street of about 800 m with four stops: a harbour-front terminus, an old shopping street with a signalled crossroads and a T-junction, then a dense walled block. The bus calls at each stop, opens its doors and waits at red lights; a full ride takes about three minutes. Rain falls, runs down the glass and pools on the road, and a few shops along the way (a convenience store, a ramen bar, an izakaya) have modelled interiors. All shop names, the bus company and the route are fictional.
+# HK Night Bus · 香港夜間巴士
 
-![Heavy rain from the upper deck](docs/images/rain.jpg)
-![Convenience store](docs/images/shop-convenience.jpg)
-![Ramen bar](docs/images/shop-ramen.jpg)
-![Izakaya](docs/images/shop-izakaya.jpg)
-![Harbour terminus](docs/images/terminus.jpg)
-![Waiting at the crossroads](docs/images/junction.jpg)
-![Bus stop](docs/images/stop.jpg)
-![Upper deck, old town](docs/images/oldtown.jpg)
-![Walled block](docs/images/walled.jpg)
-![From the pavement](docs/images/outside.jpg)
+**A quiet ride through a rainy Hong Kong night, around 2005.**
 
-## Run
+![Status](https://img.shields.io/badge/status-look%20demo-orange)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Assets: CC BY 4.0](https://img.shields.io/badge/assets-CC%20BY%204.0-lightgrey.svg)](LICENSE-ASSETS.txt)
+![C#](https://img.shields.io/badge/game-C%23%20%C2%B7%20MonoGame%203.8-512bd4)
+![Blender](https://img.shields.io/badge/models-Python%20%C2%B7%20Blender%205-e87d0d)
+![Platforms](https://img.shields.io/badge/platforms-Linux%20%C2%B7%20Windows-2e7d32)
 
-Needs the .NET 10 SDK.
+</div>
 
-```bash
+HK Night Bus is a small 3D game about sitting on the top deck of a night bus
+and looking out of the window: rain on the glass, sodium lamps, neon, wet
+tarmac, people with umbrellas. There is nothing to win. You pick a seat and
+the bus drives.
+
+Every street is generated from a seed. It starts at a harbour terminus, runs
+through an old shopping street with a crossroads and ends in a dense walled
+block. The city, the bus company, the route and all shop names are fictional.
+
+> **Status: look demo.** One generated street of about 800 m with four stops,
+> a ride of about three minutes. There is no sound, no story and no getting
+> off the bus yet. See [Limitations](#limitations).
+
+## Contents
+
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Controls](#controls)
+- [Command line](#command-line)
+- [Architecture](#architecture)
+- [Rebuilding the assets](#rebuilding-the-assets)
+- [Project structure](#project-structure)
+- [Limitations](#limitations)
+- [Documentation](#documentation)
+- [License](#license)
+
+## Features
+
+Checked ones work today.
+
+- [x] **A bus ride.** Double-decker with free seats on both decks. It keeps to the left, calls at every stop, opens its doors and waits at red lights.
+- [x] **Generated streets.** Another seed is another street: buildings, signs, shops, people and traffic. The same seed is always the same street.
+- [x] **Weather.** Clear to rainstorm, or changing by itself. Rain falls, runs down the glass, drips from awnings, fills puddles and dries up again.
+- [x] **Shops with interiors.** A convenience store, a ramen bar and an izakaya, a few on each street.
+- [x] **People.** Twelve passers-by and a cook, who wait, sit, work and walk over the crossing.
+- [x] **Tuning panel.** Every look parameter is a slider, saved per district.
+- [ ] **Sound.** Rain, engine, stop bell, crossing signals.
+- [ ] **Getting off.** Leave the bus at a stop and walk into the shops.
+- [ ] **More city.** Turning at junctions, other districts, a story.
+
+## Quick start
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a graphics card. All assets are in the repository.
+
+```sh
+git clone https://github.com/Bill092738/hk-night-bus.git
+cd hk-night-bus
 dotnet run --project src/NightBus.Game -c Release
 ```
 
+On a weak graphics card, add `-- --scale 0.75`.
+
+## Controls
+
 | Key | |
-|---|---|
-| Mouse | look around |
-| 1–5 | jump to a preset seat (three upstairs, two downstairs) |
-| E | move to the empty seat you are looking at |
-| C | watch from the street |
-| Space | stop / start the bus |
-| N | new street |
-| R | weather: automatic, clear, light, moderate, heavy, storm |
-| Tab | tuning panel: every look parameter as a slider, saved to `assets/presets/*.json` |
-| F11 / F12 | fullscreen / screenshot into `out/` |
-| H / Esc | hide text / quit |
+| --- | --- |
+| Mouse | Look around |
+| 1–5 | Jump to a seat: three upstairs, two downstairs |
+| E | Move to the free seat you are looking at |
+| C | Watch from the street |
+| Space | Stop or start the bus |
+| R | Weather: automatic, clear, light, moderate, heavy, storm |
+| N | New street |
+| Tab | Tuning panel |
+| F11 / F12 | Fullscreen / save a picture to `out/` |
+| H / Esc | Hide text / quit |
 
-On a weak GPU add `-- --scale 0.75`. `-- --help` lists everything.
+## Command line
 
-## Without a window
+The game can also render without a window:
 
-```bash
+```sh
 G="dotnet run --project src/NightBus.Game -c Release --"
-$G --seed 1234 --km 0.60 --seat U01A --preset walled --screenshot out/a.png --exit
-$G --record out/clip.mp4 --seconds 30        # needs ffmpeg
-$G --km 0.194 --signal 28 --screenshot out/b.png --exit     # pick a moment of the traffic lights
-$G --eye 207,-3.4,1.6 --yaw 80 --screenshot out/c.png --exit  # stand anywhere in the street
-$G --km 0.15 --weather storm --screenshot out/d.png --exit   # or --rain 0.4
+$G --seed 1234 --km 0.60 --seat U01A --screenshot out/a.png --exit
+$G --km 0.15 --weather storm --screenshot out/b.png --exit
+$G --eye 207,-3.4,1.6 --yaw 80 --screenshot out/c.png --exit   # stand anywhere in the street
+$G --record out/clip.mp4 --seconds 30                          # needs ffmpeg
 $G --bench 300
-dotnet run --project src/NightBus.Tools -c Release -- shops 1234   # where the shops with interiors are
-dotnet run --project src/NightBus.Tools -c Release -- check 1000   # layout checks, no graphics
+```
+
+`$G --help` lists everything. `dotnet run --project src/NightBus.Tools -c Release -- shops 1234` tells where the shops of a street are.
+
+## Architecture
+
+```text
+┌───────────────────┐  models, textures  ┌──────────┐      ┌────────────────────┐
+│  blender/         │ ─────────────────▶ │ assets/  │ ───▶ │  NightBus.Game     │ ──▶ window, PNG, video
+│  scripts/         │  compiled shaders  │          │      │  MonoGame renderer │
+└───────────────────┘                    └──────────┘      └─────────▲──────────┘
+                                                                     │ street, ride, signals, weather
+                                                           ┌─────────┴──────────┐
+                                                   seed ──▶│  NightBus.Core     │
+                                                           │  no graphics       │
+                                                           └────────────────────┘
+```
+
+The core decides what is where and what moves; the game only draws it. That
+is why a thousand streets can be checked in about two seconds without a
+graphics card. [architecture.md](docs/architecture.md) has diagrams of the
+modules, one rendered frame and the ride.
+
+| Layer | Technology |
+| --- | --- |
+| Generator and rules | C# on .NET 10, standard library only |
+| Renderer | [MonoGame](https://monogame.net) DesktopGL 3.8, HDR, light baked into vertices |
+| Shaders | HLSL (Shader Model 3), compiled on Linux without Wine by [ShadowDusk](https://kaltinril.github.io/ShadowDusk/) |
+| Models | Python scripts for Blender 5; people adapted from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) |
+
+## Rebuilding the assets
+
+You only need this to change models, textures or shaders. It takes Blender 5 and Python with Pillow and NumPy:
+
+```sh
+scripts/build_assets.sh                  # everything, or name some: signs modules furniture shops bus shaders
+```
+
+Checks and tests:
+
+```sh
+dotnet run --project src/NightBus.Tools -c Release -- check 1000
 dotnet test -c Release
 ```
 
-## Layout
+`scripts/publish.sh` makes self-contained packages for Linux and Windows in `dist/`.
 
-| | |
-|---|---|
-| `src/NightBus.Core` | seeded generator, checks, ride, seats, presets; no graphics dependency |
-| `src/NightBus.Game` | MonoGame DesktopGL renderer, input, tuning panel |
-| `src/NightBus.Tools` | shader compiler front end, batch seed checks |
-| `blender/` | Python scripts that build every module and the bus |
-| `scripts/` | `build_assets.sh` rebuilds generated assets, `publish.sh` packages Linux and Windows |
-| `docs/design.xml` | design document (Chinese) |
-| `docs/architecture.md` | diagrams of the modules, a rendered frame and the ride |
-| `docs/references.md` | real-world dimensions behind the junctions, stops and terminus |
-| `assets/` | generated modules, textures, compiled shaders, presets; sources and licences in `LICENSES.csv` |
+## Project structure
 
-Generated assets are committed, so Blender is only needed to change them. Shaders compile on Linux without Wine, using [ShadowDusk](https://kaltinril.github.io/ShadowDusk/).
+```text
+.
+├── src/
+│   ├── NightBus.Core/     # Street generator, layout checks, ride, signals, weather, seats
+│   ├── NightBus.Game/     # Renderer, input, tuning panel
+│   └── NightBus.Tools/    # Shader compiler front end, seed checks
+├── tests/                 # xunit tests
+├── blender/               # Python scripts that build the models
+├── scripts/               # Textures, asset build, packaging
+├── assets/                # Generated and downloaded assets, look presets
+├── licenses/              # Licence texts shipped with the packages
+└── docs/                  # Design, architecture, real-world references
+```
 
-## Not in the demo yet
+## Limitations
 
-Sound, story, getting off at a stop and walking into the shops, passengers boarding, turning at junctions, and the other districts. 
+- **Windows is untested.** The package builds, but nobody has run it yet.
+- **No sound.**
+- **You cannot leave the bus.** The shops can only be looked into from outside, or with `--eye`.
+- **Passengers never get on or off.**
+- **No macOS build.**
 
-## Licences
+## Documentation
 
-Code is under the [MIT licence](LICENSE). The project's own models and textures are under [CC BY 4.0](LICENSE-ASSETS.txt): use them freely, with credit. Third-party assets and libraries keep their own terms, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+| Document | Contents |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | Diagrams of the modules, a rendered frame and the ride |
+| [docs/design.xml](docs/design.xml) | The design document (Chinese) |
+| [docs/references.md](docs/references.md) | Real-world dimensions behind the junctions, stops and terminus |
+| [THIRD_PARTY.md](THIRD_PARTY.md) | Every asset and library, its source and its licence |
+
+## License
+
+The code is released under the [MIT License](LICENSE) © 2026 Bill092738. The project's own models and textures are under [CC BY 4.0](LICENSE-ASSETS.txt): use them freely, with credit.
+
+Third-party assets and libraries keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md). The people come from the Microsoft Rocketbox avatar library (MIT).

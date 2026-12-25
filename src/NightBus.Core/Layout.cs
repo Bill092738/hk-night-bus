@@ -63,7 +63,7 @@ public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int 
 /// <summary>Harbour terminus, old shopping street with two junctions, walled block: four stops in 800 m.</summary>
 public sealed class StreetLayout
 {
-    public const int GeneratorVersion = 3;
+    public const int GeneratorVersion = 4;
     public const int Length = 800;
     // Street walls are built from 3 m bays, so these all divide the wall into whole bays.
     public const int SeafrontTo = 108, WalledFrom = 420;
@@ -525,7 +525,7 @@ public sealed class StreetLayout
                 var r = Rand.For(Seed, Layer.Prop, (int)b.S, k);
                 var w = Path.At(b.S + BusStop.FrontDoor - .5f - k * 1.05f);
                 Modules.Add(new(b.Shelter || r.Percent(40) ? "ped" : "ped_umbrella", w.At(-(kerb + .95f), KerbHeight),
-                    Vector3.Normalize(w.Right + w.Forward * r.Range(-1.2f, .2f)), Vector3.One, 0, 0, r.Int(0, 9999)));
+                    Vector3.Normalize(w.Right + w.Forward * r.Range(-1.2f, .2f)), Vector3.One, Someone((int)b.S, k), 0, r.Int(0, 9999)));
             }
         }
     }
@@ -550,7 +550,7 @@ public sealed class StreetLayout
             var r = Rand.For(Seed, Layer.Prop, 7000 + i);
             if (!r.Percent(75)) continue;
             Modules.Add(new("ped", P(-RoadHalf(0) - 1.2f, KerbHeight, Stops[0].S + BusStop.FrontDoor - .4f - i * .95f),
-                Vector3.Normalize(o.Right * r.Range(.1f, .8f) + o.Forward), Vector3.One, 0, 0, r.Int(0, 9999)));
+                Vector3.Normalize(o.Right * r.Range(.1f, .8f) + o.Forward), Vector3.One, Someone(0, i), 0, r.Int(0, 9999)));
         }
         // Tall lamps along the promenade and the back of the bus yard.
         foreach (float s in (float[])[-20, 6, 32, 58, 84])
@@ -566,7 +566,7 @@ public sealed class StreetLayout
         {
             var r = Rand.For(Seed, Layer.Prop, 7100 + i);
             Modules.Add(new(r.Percent(50) ? "ped_umbrella" : "ped", P(r.Range(10.4f, 12), KerbHeight, 4 + i * 14 + r.Int(0, 8)),
-                Vector3.Normalize(o.Right * r.Range(-.4f, 1) + o.Forward * r.Range(-1, 1)), Vector3.One, 0, 0, r.Int(0, 9999)));
+                Vector3.Normalize(o.Right * r.Range(-.4f, 1) + o.Forward * r.Range(-1, 1)), Vector3.One, Someone(1, i), 0, r.Int(0, 9999)));
         }
         // Tenements across the waterfront road, behind the yard, and behind the start.
         float x0 = FacadeX(District.OldTown) + FlankDepth;
@@ -612,6 +612,9 @@ public sealed class StreetLayout
         }
     }
 
+    /// <summary>Who stands at place i of a group. Twelve neighbours in a row are twelve different people.</summary>
+    private int Someone(int group, int i) => (Rand.For(Seed, Layer.Person, group).Int(0, Cast.Street.Length - 1) + i * 5) % Cast.Street.Length;
+
     private void BuildPedestrians()
     {
         for (int s = SeafrontTo + 4; s < Length - 20; s += 7)
@@ -625,7 +628,7 @@ public sealed class StreetLayout
             var f = Path.At(s);
             float turn = r.Percent(50) ? 1 : -1;
             Modules.Add(new(r.Percent(65) ? "ped_umbrella" : "ped", f.At(x * side, KerbHeight),
-                Vector3.Normalize(f.Forward * turn + f.Right * r.Range(-0.4f, 0.4f)), Vector3.One, 0, 0, r.Int(0, 9999)));
+                Vector3.Normalize(f.Forward * turn + f.Right * r.Range(-0.4f, 0.4f)), Vector3.One, Someone(2, s / 7), 0, r.Int(0, 9999)));
         }
     }
 

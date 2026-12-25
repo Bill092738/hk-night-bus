@@ -1,5 +1,5 @@
 """Street modules. Run: blender -b --python-exit-code 1 --python blender/build_modules.py -- assets/modules"""
-import pathlib, sys
+import math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from kit import Mesh, export
 
@@ -190,14 +190,16 @@ def lamp():
     return m
 
 
-def person(umbrella):
-    m = Mesh(); s = "silhouette"
-    m.box(-.15, -.02, 0, .85, -.08, .08, s, "d"); m.box(.02, .15, 0, .85, -.02, .14, s, "d")
-    m.ball((0, 1.12, 0), .22, .40, .14, s, 8, 6); m.ball((0, 1.62, .02), .095, .125, .11, s, 8, 6)
-    m.tube((-.22, 1.35, 0), (-.27, .85, .05), .045, s, 5)
-    if umbrella:
-        m.tube((.22, 1.35, 0), (.2, 1.2, .25), .045, s, 5); m.tube((.2, 1.1, .25), (.12, 2.12, .1), .01, "metal", 4)
-        m.ball((.1, 1.85, .1), .56, .30, .56, "umbrella", 10, 3, 1.0, .52)
+def umbrella():
+    """Held at the origin, shaft up +Y: eight ribs, the cloth dipping between them."""
+    m = Mesh(); top, r, n = .98, .54, 8
+    m.tube((0, -.10, 0), (0, top + .05, 0), .008, "metal", 6); m.tube((0, -.14, 0), (0, .04, 0), .016, "metal_dark", 6)
+    def at(k, t):
+        a = math.pi * k / n; rib = k % 2 == 0; R = r * math.sin(t * 1.25) / math.sin(1.25) * (1 if rib else .955)
+        return (R * math.cos(a), top - .25 * (1 - math.cos(t * 1.25)) / (1 - math.cos(1.25)) + (0 if rib else .022 * t), -R * math.sin(a))
+    for k in range(2 * n):
+        for j in range(4): m.quad([at(k, j / 4), at(k, (j + 1) / 4), at(k + 1, (j + 1) / 4), at(k + 1, j / 4)], "umbrella")
+    for k in range(0, 2 * n, 2): m.tube((0, top - .30, 0), tuple(c * .98 if i != 1 else c - .01 for i, c in enumerate(at(k, .55))), .004, "metal", 3)
     return m
 
 
@@ -207,7 +209,7 @@ ALL = {"tl_floor_a": (floor_a, "floor", ["old"]), "tl_floor_b": (floor_b, "floor
        "wl_floor_a": (walled_a, "floor", ["walled"]), "wl_floor_b": (walled_b, "floor", ["walled"]), "wl_floor_c": (walled_c, "floor", ["walled"]),
        "wl_ground_a": (walled_ground_a, "ground", ["walled"]), "wl_ground_b": (walled_ground_b, "ground", ["walled"]),
        "wl_roof": (walled_roof, "roof", ["walled"]), "lamp": (lamp, "prop", ["street"]),
-       "ped": (lambda: person(False), "prop", ["people"]), "ped_umbrella": (lambda: person(True), "prop", ["people"])}
+       "umbrella": (umbrella, "prop", ["people"])}
 
 for name, (fn, kind, tags) in ALL.items():
     mesh = fn()

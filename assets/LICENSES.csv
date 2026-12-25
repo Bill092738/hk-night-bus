@@ -6,7 +6,7 @@ textures/shutter.jpg,https://ambientcg.com/view?id=CorrugatedSteel005,ambientCG,
 fonts/LXGWWenKaiTC-Bold.ttf,https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc,LXGW,OFL-1.1,2026-12-25,license text in fonts/OFL.txt
 textures/signs_v.png;signs_h.png;dest.png,scripts/make_signs.py,this project,CC-BY-4.0,2026-12-25,fictional names; drawn with LXGW WenKai TC and Noto CJK (both OFL-1.1)
 textures/tiles.jpg,scripts/import_textures.py,this project,CC-BY-4.0,2026-12-25,generated
-modules/*.glb,blender/*.py,this project,CC-BY-4.0,2026-12-25,generated; all modules except ph_*
+modules/*.glb,blender/*.py,this project,CC-BY-4.0,2026-12-25,generated; all modules except ph_*; the people inside shop_*.glb are Rocketbox avatars (MIT)
 textures/marks.png;street.png;led.png;paving.jpg,scripts/make_street_textures.py,this project,CC-BY-4.0,2026-12-25,generated; fictional names; lettering in LXGW WenKai TC and Noto CJK (both OFL-1.1)
 modules/ph_metal_trash_can.glb;textures/ph_metal_trash_can.jpg,https://polyhaven.com/a/metal_trash_can,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
 modules/ph_plastic_crate_02.glb;textures/ph_plastic_crate_02.jpg,https://polyhaven.com/a/plastic_crate_02,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
@@ -16,3 +16,4 @@ modules/ph_utility_box_02.glb;textures/ph_utility_box_02.jpg,https://polyhaven.c
 modules/ph_hand_truck.glb;textures/ph_hand_truck.jpg,https://polyhaven.com/a/hand_truck,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
 modules/ph_cardboard_box_01.glb;textures/ph_cardboard_box_01.jpg,https://polyhaven.com/a/cardboard_box_01,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
 textures/shops.png,scripts/make_shop_textures.py,this project,CC-BY-4.0,2026-12-25,generated; fictional names; lettering in LXGW WenKai TC and Noto CJK (both OFL-1.1)
+people/who_*.glb;people/people.json;textures/who_*.jpg;textures/whoh_*.png,https://github.com/microsoft/Microsoft-Rocketbox,Microsoft,MIT,2026-12-25,decimated; re-skinned to 52 bones; textures combined and shrunk; one shirt print removed; by blender/import_people.py

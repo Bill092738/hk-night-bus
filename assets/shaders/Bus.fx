@@ -13,6 +13,7 @@ float DropSize;
 float Speed;
 float LedRow;            // which line of the next-stop display is showing
 texture LedTex; sampler2D LedS = sampler_state { Texture = <LedTex>; };
+texture WhoTex; sampler2D WhoS = sampler_state { Texture = <WhoTex>; };      // clothes and faces
 
 struct VIn { float3 pos : POSITION0; float3 n : NORMAL0; float2 uv : TEXCOORD0; float4 tint : COLOR0; float4 fx : TEXCOORD2; };
 struct VOut { float4 pos : POSITION0; float3 wp : TEXCOORD0; float3 n : TEXCOORD1; float2 uv : TEXCOORD2; float4 tint : COLOR0; float4 fx : TEXCOORD3; float3 lp : TEXCOORD4; float4 clip : TEXCOORD5; };
@@ -30,9 +31,11 @@ VOut VS(VIn i)
     return o;
 }
 
-// fx: x emissive, y = 1 exterior skin, z = 1 destination blind
+// fx: x emissive, y = 1 exterior skin, z = 1 destination blind, 2 next-stop display, 3 a person
 POut BodyPS(VOut i)
 {
+    float4 who = tex2D(WhoS, i.uv);
+    if (i.fx.z > 2.5) { clip(who.a - 0.4); i.tint.rgb = toLinear(who.rgb); }
     float3 n = normalize(i.n);
     float side = dot(n, BusRight);
     float3 street = lerp(StreetLeft, StreetRight, saturate(0.5 + 0.5 * side * (i.fx.y > 0.5 ? 1 : -1)));
@@ -44,8 +47,8 @@ POut BodyPS(VOut i)
     float3 v = normalize(Eye - i.wp);
     c += street * pow(saturate(1 - abs(dot(n, v))), 4) * 0.12 * (i.fx.y > 0.5 ? 2.5 : 1);
     c += i.tint.rgb * i.fx.x * (i.fx.y > 0.5 ? 1 : CabinLight);
-    if (i.fx.z > 1.5) c = toLinear(tex2D(LedS, float2(i.uv.x, (LedRow + i.uv.y) * 0.25)).rgb) * 2.2;
-    else if (i.fx.z > 0.5) c = toLinear(tex2D(TexS, i.uv).rgb) * 3;
+    if (i.fx.z > 1.5 && i.fx.z < 2.5) c = toLinear(tex2D(LedS, float2(i.uv.x, (LedRow + i.uv.y) * 0.25)).rgb) * 2.2;
+    else if (i.fx.z > 0.5 && i.fx.z < 1.5) c = toLinear(tex2D(TexS, i.uv).rgb) * 3;
     POut o;
     o.color = float4(max(c, 0), 1);
     o.depth = float4(length(i.wp - Eye), 0, 0, 1);

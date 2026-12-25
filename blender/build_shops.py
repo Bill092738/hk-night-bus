@@ -6,16 +6,18 @@ import json, math, pathlib, random, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import people
 from kit import Mesh, MATERIALS, export
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 ATLAS = json.loads((pathlib.Path(__file__).parent / "shop_atlas.json").read_text())
-BUDGET, CEIL = 16000, 2.6
+ASSETS = pathlib.Path(ARGS[0]).parent; PEOPLE = json.loads((ASSETS / "people/people.json").read_text())
+BUDGET, CEIL = 45000, 2.6
 
 
 class Shop(Mesh):
     def __init__(self):
-        super().__init__(); self.t = [(0, 0, 0, 0)]; self.lamps = []; self.emit = []; self.rng = random.Random(5)
+        super().__init__(); self.t = [(0, 0, 0, 0)]; self.lamps = []; self.emit = []; self.smooth = {}; self.rng = random.Random(5)
 
     # --- placement -----------------------------------------------------------------------------------
     def at(self, x, y, z, turn=0): self.t.append((x, y, z, math.radians(turn))); return self
@@ -106,18 +108,14 @@ class Shop(Mesh):
     def disc(self, x, y, z, r, mat, n=10):
         self.quad([(x + r * math.cos(2 * math.pi * i / n), y, z - r * math.sin(2 * math.pi * i / n)) for i in range(n)], mat)
 
-    def person(self, x, z, turn, top, seat=0, apron=None, hat=None, reach=.25, floor=0):
-        """Simple figure facing +Z before turning. seat is the height sat on; 0 stands."""
-        with self.at(x, floor, z, turn):
-            hip = seat + .06 if seat else .86
-            leg = "in_navy" if top != "in_navy" else "in_dark"
-            for s in (-1, 1):
-                if seat: self.tube((s * .09, hip + .03, 0), (s * .10, hip + .02, .36), .07, leg, 6); self.tube((s * .10, hip + .02, .36), (s * .10, max(.04, hip - .46), .34), .05, leg, 6); self.box(s * .10 - .045, s * .10 + .045, max(0, hip - .50), max(.07, hip - .43), .28, .50, "in_dark")
-                else: self.tube((s * .09, .05, 0), (s * .09, hip, 0), .072, leg, 6); self.box(s * .09 - .05, s * .09 + .05, 0, .08, -.08, .16, "in_dark")
-                self.tube((s * .178, hip + .50, 0), (s * .23, hip + .24, .10), .048, top, 6); self.tube((s * .23, hip + .24, .10), (s * .12, hip + .30, .10 + reach), .038, "in_skin", 6)
-            self.ball((0, hip + .27, 0), .20, .34, .13, top, 9, 6); self.tube((0, hip + .60, 0), (0, hip + .655, .01), .045, "in_skin", 6)
-            self.ball((0, hip + .74, .015), .085, .115, .10, "in_skin", 9, 6); self.ball((0, hip + .765, -.012), .095, .115, .105, hat or "in_hair", 9, 6, 1.0, .46)
-            if apron: self.box(-.15, .15, hip - .35 if not seat else hip, hip + .40, .115, .14, apron, "b")
+    def guest(self, who, pose, x, y, z, turn):
+        """Somebody from the cast, standing on or sitting at height y, facing +Z before turning."""
+        sex = "f" if "f" in who else "m"; a = math.radians(turn); c, s = math.cos(a), math.sin(a)
+        parts, _ = people.skin(people.load(ASSETS, who), PEOPLE["rigs"][who], PEOPLE["poses"][f"{pose}_{sex}"]["frames"][0], pose in ("sit", "table"))
+        for material, v, n, uv, tris in parts:
+            for t in tris:
+                self.smooth[len(self.f)] = [(n[i][0] * c + n[i][2] * s, n[i][1], n[i][2] * c - n[i][0] * s) for i in t]
+                Mesh.quad(self, [(float(x + v[i][0] * c + v[i][2] * s), float(y + v[i][1]), float(z + v[i][2] * c - v[i][0] * s)) for i in t], material, [tuple(map(float, uv[i])) for i in t])
 
     def ac(self, x, z):
         self.box(x - .42, x + .42, CEIL - .05, CEIL - .001, z - .42, z + .42, "in_white", "u")
@@ -125,7 +123,7 @@ class Shop(Mesh):
 
     # --- baking --------------------------------------------------------------------------------------
     def bake(self, ambient, room):
-        solid = [i for i, m in enumerate(self.m) if not self.names[m].startswith("ine") and self.names[m] != "pane"]
+        solid = [i for i, m in enumerate(self.m) if not self.names[m].startswith("ine") and self.names[m] != "pane" and not self.names[m].startswith("whoh")]
         tree = BVHTree.FromPolygons([Vector(v) for v in self.v], [self.f[i] for i in solid])
         rnd = random.Random(9)
         dirs = []
@@ -142,8 +140,23 @@ class Shop(Mesh):
                 if c > 0 and tree.ray_cast(p, l / d, d - .03)[0] is None: e += power * (c / (d2 + .06))
             return e
         cache = {}
-        for f, m in zip(self.f, self.m):
+        def light(p, n):
+            key = tuple(round(c, 3) for c in (*p, *n))
+            if key not in cache:
+                a = n.orthogonal().normalized(); b = n.cross(a); open_ = Vector((0, 0, 0))
+                for d in dirs:
+                    w = a * d.x + b * d.y + n * d.z
+                    hit, hn, _, dist = tree.ray_cast(p, w, 3.0)
+                    # Nearby surfaces block the room's ambient light but return some of it.
+                    k = 1 if hit is None else .30 + .70 * min(1, dist / 1.6)
+                    open_ += ambient * (k * (.75 + .25 * w.y))
+                cache[key] = direct(p, n) + open_ / len(dirs)
+            return tuple(cache[key])
+        for i, (f, m) in enumerate(zip(self.f, self.m)):
             name = self.names[m]
+            if i in self.smooth:
+                for v, n in zip(f, self.smooth[i]): n = Vector(n).normalized(); out.append(light(Vector(self.v[v]) + n * (.05 if name.startswith("whoh") else .012), n))
+                continue
             if not name.startswith("in") or name.startswith("ine") or name == "inxe": out += [(1, 1, 1)] * len(f); continue
             P = [Vector(self.v[i]) for i in f]; mid = sum(P, Vector()) / len(P)
             if len(P) == 4 and (P[2] - P[3]).length < 1e-4: mid = (P[0] + P[1]) * .4 + P[2] * .2     # pole of a ball
@@ -154,17 +167,7 @@ class Shop(Mesh):
             pull = 1 if max((a - b).length for a in P for b in P) < .16 else .06
             for v in P:
                 p = v + (mid - v) * pull + n * .006
-                key = tuple(round(c, 3) for c in (*p, *n))
-                if key not in cache:
-                    a = n.orthogonal().normalized(); b = n.cross(a); open_ = Vector((0, 0, 0))
-                    for d in dirs:
-                        w = a * d.x + b * d.y + n * d.z
-                        hit, hn, _, dist = tree.ray_cast(p, w, 3.0)
-                        # Nearby surfaces block the room's ambient light but return some of it.
-                        k = 1 if hit is None else .30 + .70 * min(1, dist / 1.6)
-                        open_ += ambient * (k * (.75 + .25 * w.y))
-                    cache[key] = direct(p, n) + open_ / len(dirs)
-                out.append(tuple(cache[key]))
+                out.append(light(p, n))
         return out
 
 
@@ -221,7 +224,7 @@ def convenience():
     with m.at(2.78, 0, -3.0, -90):
         for j in range(4): y = .95 + j * .27; m.box(-1.28, 1.28, y - .02, y, 0, .15, "in_steel", "b"); m.shelf_goods(-1.26, 1.26, y, .14, .21, ["tin", "box", "sake"], .10, .1, .06)
         m.pic([(-1.25, 2.08, .1), (1.25, 2.08, .1), (1.25, 2.5, .1), (-1.25, 2.5, .1)], "menu_conv", True)
-    m.person(2.48, -2.45, -90, "in_teal", apron="in_apron"); m.person(-.42, -4.12, 170, "in_shirt", reach=.32)
+    m.guest("bm06", "work", 2.46, 0, -2.75, -90); m.guest("fa12", "stand", -.42, 0, -4.05, 165)
     # Ice cream chest, umbrellas, bins, a half-unpacked delivery, wet-floor sign.
     m.box(2.0, 2.9, 0, .82, -1.0, -.35, "in_white", "d"); m.box(2.04, 2.86, .82, .85, -.96, -.39, "in_blue"); m.front(2.05, 2.85, .2, .7, -.345, "p_tea", part=(0, .3, 1, .6)); m.pic([(2.0, .2, -.95), (2.0, .2, -.4), (2.0, .7, -.4), (2.0, .7, -.95)], "p_set", part=(0, .25, 1, .7))
     m.tube((.12, 0, -.45), (.12, .5, -.45), .13, "in_steel", 8)
@@ -255,14 +258,15 @@ def ramen():
     m.box(.12, .30, 0, .98, -5.0, -.75, "in_wood_dark", "d"); 
     for i in range(3): z = -.72 - i * 1.44; m.pic([(-.24, 1.0, z), (.32, 1.0, z), (.32, 1.0, z - 1.44), (-.24, 1.0, z - 1.44)], "wood")
     m.box(-.24, .32, .95, .998, -5.04, -.72, "in_wood", "u"); m.box(.32, .52, .95, 1.18, -5.04, -.72, "in_wood"); 
-    for i in range(6): m.stool(-.52, -1.12 - i * .70)
+    for i in range(6): m.stool(-.52, -1.12 - i * .70, .68)
     for i in range(3):
         z = -1.45 - i * 1.4; m.tube((.18, 1.0, z), (.18, 1.13, z), .035, "in_wood_dark", 7)
         for k in range(5): m.tube((.18 + .012 * (k - 2), 1.02, z), (.18 + .022 * (k - 2), 1.23, z + .01 * (k % 3 - 1)), .004, "in_wood", 4)
         m.bottle(.22, 1.0, z - .11, .16, .022, "in_dark"); m.bottle(.17, 1.0, z - .17, .14, .02, "in_red"); m.box(.08, .24, 1.0, 1.07, z - .42, z - .30, "in_white", "d")
         m.tube((.20, 1.0, z + .16), (.20, 1.18, z + .16), .05, "in_steel", 8)
     for z, col in ((-1.12, "in_red"), (-2.52, "in_navy"), (-3.22, "in_red")): m.bowl(-.02, 1.0, z, .105, col); m.disc(.0, 1.068, z - .03, .022, "in_white", 7); m.disc(.0, 1.071, z - .03, .011, "in_yellow", 6); m.box(-.09, -.03, 1.069, 1.073, z + .01, z + .07, "in_skin"); m.tube((.06, 1.08, z + .1), (-.16, 1.09, z + .02), .004, "in_wood", 4)
-    m.person(-.52, -1.12, 90, "in_shirt", .68, reach=.30); m.person(-.52, -2.52, 90, "in_navy", .68, reach=.26); m.person(-.52, -3.22, 90, "in_green", .68, reach=.30)
+    m.tube((.02, .24, -4.95), (.02, .24, -.80), .018, "in_steel", 6)      # foot rail
+    m.guest("ma10", "table", -.52, .74, -1.12, 90); m.guest("bm02", "table", -.52, .74, -2.52, 90); m.guest("fa05", "table", -.44, .74, -3.22, 90)
     # Kitchen: stock pots on the range, noodle boiler, hood, crockery.
     m.box(.98, 1.46, 0, .80, -4.6, -1.0, "in_steel", "d")
     for i, z in enumerate((-1.45, -2.05)):
@@ -274,7 +278,7 @@ def ramen():
     for i in range(6):
         for k in range(4): m.bowl(1.31, 1.23 + k * .045 if i < 3 else 1.58 + k * .045, -3.65 - (i % 3) * .35, .1, ("in_red", "in_navy", "in_white")[i % 3], False)
     m.box(1.0, 1.44, .80, .84, -4.5, -3.35, "in_wood"); m.tube((1.1, .87, -3.7), (1.35, .87, -3.85), .05, "in_skin", 7); m.box(1.12, 1.36, .84, .90, -4.35, -4.05, "in_green")
-    m.person(.76, -2.3, -80, "in_white", apron="in_navy", hat="in_white", reach=.30); m.person(.76, -4.0, 100, "in_white", apron="in_navy", hat="in_white", reach=.30)
+    m.guest("chef", "work", .76, 0, -2.3, -80); m.guest("ma09", "work", .76, 0, -4.0, 80)
     for i, z in enumerate((-1.4, -1.9, -2.4, -2.9)): m.tube((.98, 1.9, z), (.98, 1.55, z), .006, "in_steel", 4); m.ball((.98, 1.52, z), .05, .035, .05, "in_steel", 7, 3, .6)
     with m.at(1.44, 0, -2.6, -90): m.pic([(-1.9, 2.32, .02), (1.9, 2.32, .02), (1.9, 2.58, .02), (-1.9, 2.58, .02)], "menu_ramen")
     # Back wall: fridge, crates, a television and the calendar. Posters over the dado.
@@ -303,7 +307,7 @@ def izakaya():
     m.box(-.80, -.66, 0, 1.0, -4.3, -.7, "in_wood", "d")
     for i in range(3): z = -.66 - i * 1.23; m.pic([(-.86, 1.05, z), (-.36, 1.05, z), (-.36, 1.05, z - 1.23), (-.86, 1.05, z - 1.23)], "wood")
     m.box(-.86, -.36, .99, 1.048, -4.35, -.66, "in_wood", "u")
-    for i in range(5): m.stool(-.10, -1.05 - i * .72, .66, "in_navy")
+    for i in range(5): m.stool(-.10, -1.05 - i * .72, .70, "in_navy")
     m.box(-1.46, -1.12, 0, .85, -4.3, -.7, "in_steel", "d")
     # Charcoal grill with skewers, glowing.
     m.box(-1.44, -1.14, .85, .97, -2.6, -1.5, "in_dark", "d"); m.box(-1.40, -1.18, .965, .972, -2.55, -1.55, "ine_coal", "d"); m.lamp((-1.28, 1.04, -2.05), (.2, .9), (1, .26, .05), .16)
@@ -314,9 +318,10 @@ def izakaya():
         for a, b in ((-1.25, -.72), (-4.3, -2.85)) if y < 1.9 else (): m.box(-1.46, -1.26, y - .03, y, a, b, "in_wood")
         for i in range(11): z = -2.95 - i * .122; m.bottle(-1.36, y, z, .34, .042, ("in_green", "in_wood_dark", "in_blue", "in_cream", "in_dark")[(i * 3 + int(y * 10)) % 5]); m.pic([(-1.317, y + .05, z + .03), (-1.317, y + .05, z - .03), (-1.317, y + .17, z - .03), (-1.317, y + .17, z + .03)], "sake", part=((i % 8) / 8 + .03, .42, (i % 8) / 8 + .095, .88))
         for i in range(4): m.bottle(-1.36, y, -.80 - i * .125, .32, .042, ("in_cream", "in_green", "in_blue", "in_wood_dark")[i])
-    m.person(-1.0, -2.75, 90, "in_navy", apron="in_dark", hat="in_white", reach=.12)
+    m.guest("ma09", "work", -1.0, 0, -2.75, 75)
     # Guests, glasses, small plates.
-    for i, z in enumerate((-1.05, -1.77, -3.21)): m.person(-.10, z, -90, ("in_shirt", "in_dark", "in_green")[i], .72, reach=.30)
+    m.tube((-.62, .27, -4.25), (-.62, .27, -.75), .018, "in_steel", 6)      # foot rail
+    for who, z in (("bm01", -1.05), ("bm02", -1.77), ("ma07", -3.21)): m.guest(who, "table", -.10, .76, z, -90)
     for i, z in enumerate((-1.0, -1.65, -1.95, -3.1, -3.4)):
         m.tube((-.56, 1.05, z), (-.56, 1.20, z), .036, "in_yellow", 8); m.tube((-.56, 1.20, z), (-.56, 1.235, z), .037, "in_white", 8); m.disc(-.56, 1.235, z, .037, "in_white", 8)
         m.box(-.76, -.62, 1.05, 1.065, z - .15, z - .03, "in_white"); [m.box(-.75 + k * .04, -.72 + k * .04, 1.065, 1.095, z - .13, z - .06, "in_soup") for k in range(3)]
@@ -325,7 +330,7 @@ def izakaya():
         m.box(.92, 1.45, .66, .70, z - .32, z + .32, "in_wood"); m.box(1.14, 1.22, 0, .66, z - .04, z + .04, "in_wood_dark", "ud")
         for s in (-1, 1): crate(m, 1.18, 0, z + s * .56, ("in_yellow", "in_red")[i]); crate(m, 1.18, .24, z + s * .56, ("in_yellow", "in_red")[i]); m.box(1.02, 1.34, .48, .53, z + s * .56 - .15, z + s * .56 + .15, "in_navy")
         m.bottle(1.32, .70, z + .1, .27, .034, "in_wood_dark"); m.tube((1.1, .70, z - .1), (1.1, .84, z - .1), .034, "in_yellow", 8); m.disc(1.1, .84, z - .1, .034, "in_white", 8); m.box(.98, 1.2, .70, .715, z + .02, z + .2, "in_white"); m.ball((1.09, .715, z + .11), .06, .05, .05, "in_green", 7, 3, 1, .5); m.tube((1.35, .70, z - .2), (1.35, .78, z - .2), .03, "in_red", 7)
-    m.person(1.18, -1.64, 180, "in_red", .50, reach=.2); m.person(1.18, -2.76, 0, "in_shirt", .50, reach=.2)
+    m.guest("fa03", "sit", 1.18, .53, -1.64, 180); m.guest("ma03", "sit", 1.18, .53, -2.76, 0)
     # Strips of the menu all along the wall, posters, a high television, the way to the back.
     for i in range(2): z = -1.0 - i * 2.05; m.pic([(1.462, 1.62, z - 2.0), (1.462, 1.62, z), (1.462, 2.12, z), (1.462, 2.12, z - 2.0)], "menu_iza")
     for z, c in ((-1.95, "p_beer"), (-3.6, "p_fest"), (-5.0, "p_cal")): m.pic([(1.461, .85, z - .48), (1.461, .85, z), (1.461, 1.55, z), (1.461, 1.55, z - .48)], c)

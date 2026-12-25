@@ -223,8 +223,28 @@ public class CoreTests
     [Fact]
     public void EveryModuleTheGeneratorAsksForExists()
     {
-        var names = Enumerable.Range(0, 50).SelectMany(i => new StreetLayout((ulong)i).Modules).Select(m => m.Module).Distinct();
+        var names = Enumerable.Range(0, 50).SelectMany(i => new StreetLayout((ulong)i).Modules).Select(m => m.Module).Where(m => m is not ("ped" or "ped_umbrella")).Append("umbrella").Distinct();
         Assert.All(names, n => Assert.True(File.Exists(Path.Combine(Assets, "modules", n + ".glb")), n));
+    }
+
+    [Fact]
+    public void TheCastIsCompleteAndNeighboursDiffer()
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "people/people.json")));
+        var rigs = doc.RootElement.GetProperty("rigs");
+        var poses = doc.RootElement.GetProperty("poses");
+        Assert.All(Cast.Street.Append(Cast.Driver), who =>
+        {
+            Assert.True(File.Exists(Path.Combine(Assets, $"people/who_{who}.glb")) && File.Exists(Path.Combine(Assets, $"textures/who_{who}.jpg")), who);
+            Assert.True(rigs.TryGetProperty(who, out _), who);
+            foreach (string pose in (string[])["stand", "wait", "umbrella", "walk", "walk_umbrella", "sit", "table"]) Assert.True(poses.TryGetProperty($"{pose}_{Cast.Sex(who)}", out _), pose);
+        });
+        foreach (var l in Enumerable.Range(1, 40).Select(i => new StreetLayout((ulong)i)))
+        {
+            var people = l.Modules.Where(m => m.Module is "ped" or "ped_umbrella").ToList();
+            Assert.All(people, m => Assert.InRange(m.Palette, 0, Cast.Street.Length - 1));
+            foreach (var a in people) Assert.DoesNotContain(people, b => a != b && a.Palette == b.Palette && Vector3.Distance(a.Pos, b.Pos) < 4);
+        }
     }
 
     [Fact]

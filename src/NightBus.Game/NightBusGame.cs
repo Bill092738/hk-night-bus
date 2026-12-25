@@ -134,11 +134,11 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
                 bool walking = at != before;
                 var f = _layout.Path.At(j.NearCrossing + .45f + i * .38f);
                 float x = (at - .5f) * Signals.WalkDistance;
-                // Step up at the kerb, sway a little with each stride.
+                // Step up at the kerb.
                 float kerb = Math.Clamp((Math.Abs(x) - StreetLayout.RoadHalf(j.S) + .1f) / .2f, 0, 1) * StreetLayout.KerbHeight;
-                float bob = walking ? MathF.Abs(MathF.Sin(_ride.Clock * 6 + i)) * .035f : 0;
                 var d = f.Right * (walking ? MathF.Sign(at - before) : at < .5f ? 1 : -1);
-                _traffic.Add(new(i % 3 == 0 ? "ped" : "ped_umbrella", new(f.At(x, kerb + bob), Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, j.S, 0), 0));
+                _traffic.Add(new("walker", new(f.At(x, kerb), Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, j.S, 0), 0,
+                    (i * 5 + 2) % Cast.Street.Length, !walking ? -1 : (at > before ? at : 1 - at) * Signals.WalkDistance + i * .3f, i % 3 != 0));
             }
             foreach (int dir in (int[])[1, -1])
             {

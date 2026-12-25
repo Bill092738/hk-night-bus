@@ -30,7 +30,8 @@ public struct Vtx : IVertexType
 public readonly record struct Emitter(Vector3 Pos, Vector3 Normal, Vector3 Neon, float Sodium, float Size, float S, int Signal = -1);
 
 /// <summary>A drawn vehicle other than the player's own bus.</summary>
-public readonly record struct Vehicle(string Module, BusPose Pose, float Cabin);
+/// <summary>Anything that moves or is lit like the bus. For Module "walker", Person is an index into Cast.Street and Metres how far they have walked, or -1 standing.</summary>
+public readonly record struct Vehicle(string Module, BusPose Pose, float Cabin, int Person = 0, float Metres = -1, bool Umbrella = false);
 
 public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, int Triangles);
 
@@ -66,6 +67,7 @@ public sealed class Street : IDisposable
         "wall" => ("Surface", "plaster"),
         "tile" => ("Surface", "tiles"),
         "shutter" => ("Surface", "shutter"),
+        _ when mat.StartsWith("who") => ("Person", mat),
         "pane" => ("Pane", "plaster"),
         _ when mat.StartsWith("in") => ("Interior", "shops"),
         "flag" or "ad" or "plate" => ("Sign", "street"),
@@ -221,6 +223,9 @@ public sealed class Street : IDisposable
         return new HalfVector4(rgb.X * .42f, rgb.Y * .42f, rgb.Z * .42f, sodium);
     }
 
+    /// <summary>On a person some of the light falling on the wet ground comes back up, so a face under a lamp is not black.</summary>
+    private static HalfVector4 Lit(Vector3 p, Vector3 n, Emitter[] near) => new(Bake(p, n, near).ToVector4() + Bake(p, Vector3.UnitY, near).ToVector4() * (.30f - .10f * n.Y));
+
     private static HalfVector4 Baked(Vector3 l) => new(l.X, l.Y, l.Z, 0);
 
     private static Color Tint(Vector3 c) => new(c.X, c.Y, c.Z);
@@ -231,9 +236,10 @@ public sealed class Street : IDisposable
     private void Module(Dictionary<(string, string), List<Vtx>> o, Placement m, Emitter[] near)
     {
         var across = Vector3.Cross(Vector3.UnitY, m.Facing);
-        foreach (var part in _a.Modules[m.Module])
+        foreach (var part in _a.Modules[m.Module is "ped" or "ped_umbrella" ? $"{m.Module}_{m.Palette}" : m.Module])
         {
             var (tech, tex) = Shade(part.Material);
+            if (part.Light != null && tech == "Person") tech = "Interior";      // people in a shop are lit by its baked light
             var list = List(o, tech, tex);
             var color = part.Material is "wall" or "tile" ? Paints[m.Palette] : part.Color;
             ulong h = Hash.Mix((ulong)m.Seed * 31 + (ulong)part.Material.Length);
@@ -269,7 +275,7 @@ public sealed class Street : IDisposable
                 Vector3 q = part.Pos[i] * m.Scale, n = part.Normal[i];
                 var p = m.Pos + across * q.X + Vector3.UnitY * q.Y + m.Facing * q.Z;
                 var wn = across * n.X + Vector3.UnitY * n.Y + m.Facing * n.Z;
-                list.Add(new Vtx { Pos = p, Normal = wn, Uv = Uv(part.Uv[i]), Tint = Tint(color), Light = tech == "Interior" ? Baked(part.Light![i]) : Bake(p, wn, near), Fx = new HalfVector4(fx.X, fx.Y, fx.Z, fx.W) });
+                list.Add(new Vtx { Pos = p, Normal = wn, Uv = Uv(part.Uv[i]), Tint = Tint(color), Light = tech == "Interior" ? Baked(part.Light![i]) : tech == "Person" ? Lit(p, wn, near) : Bake(p, wn, near), Fx = new HalfVector4(fx.X, fx.Y, fx.Z, fx.W) });
             }
         }
     }

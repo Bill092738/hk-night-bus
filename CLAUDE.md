@@ -6,7 +6,9 @@
 - After editing `assets/shaders`, `blender/` or `scripts/make_*.py`: `scripts/build_assets.sh [shaders|modules|furniture|shops|bus|signs]`. Commit the outputs.
 - Shaders are Shader Model 3 (DesktopGL). `common.fxh` is spliced in by the tool; do not `#include` it.
 - Junctions, stops and signals are laid out from `StreetLayout.Junctions`, `.Stops` and `Signals`; dimensions and their sources are in `docs/references.md`.
-- Shops with interiors: `blender/build_shops.py` bakes their light; placement is `StreetLayout.PlanShops`; `NightBus.Tools shops SEED` lists them. Look at them from inside with `--eye` too. Interior budget 16,000 triangles.
+- Shops with interiors: `blender/build_shops.py` bakes their light; placement is `StreetLayout.PlanShops`; `NightBus.Tools shops SEED` lists them. Look at them from inside with `--eye` too. Interior budget 45,000 triangles with its people.
+- People: `Cast.Street` lists them; `People.cs` poses them in the game and `blender/people.py` does the same sums for the shops, so change both. To change the cast or poses: `scripts/fetch_rocketbox.sh DIR`, `blender/import_people.py`, then `build_assets.sh shops`.
+- The README has no screenshots and follows the layout of the author's other projects (MinePractice).
 - Rain has one source, `Weather`; look at `--weather clear`, `heavy` and `storm`. Look parameters scale it in `Preset`.
 - Units are metres, Y up, module origin at bottom centre, front facing +Z. Module budgets: A 2,000 triangles, B 500, bus 30,000.
 - Traffic drives on the left; bus doors are on the left. Signs over the road hang above 5.5 m.

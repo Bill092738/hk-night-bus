@@ -89,7 +89,7 @@ for w, y0, y1, zc in ((.36, 4.13, 4.27, 5.55), (.42, 2.15, 2.29, 5.2)):        #
     m.quad([(w, y0, zc - .004), (-w, y0, zc - .004), (-w, y1, zc - .004), (w, y1, zc - .004)], "led", [(1, 1), (0, 1), (0, 0), (1, 0)])
 m.tube((-1.15, 2.98, 5.74), (1.15, 2.98, 5.74), .018, "rail", 6)          # rail across the upper front window
 m.box(-1.19, 1.19, 2.42, 2.86, 5.70, 5.94, "cabin_wall", "d"); m.box(.2, 1.19, .35, 1.0, 5.1, 5.9, "bus_black")
-m.box(.18, .22, .35, 1.9, 4.1, 5.2, "cabin_wall"); m.ball((.7, 1.45, 4.6), .24, .42, .15, "silhouette", 8, 6); m.ball((.7, 1.98, 4.62), .10, .13, .12, "silhouette", 8, 6)
+m.box(.18, .22, .35, 1.9, 4.1, 5.2, "cabin_wall");                # the driver and passengers are added by the game, see Renderer.Riders
 for zc in (3.7, -3.6):                                                     # wheels
     for s in (-1, 1):
         for k in range(12):
@@ -101,8 +101,6 @@ for s in SEATS:
     m.box(x - .21, x + .21, y + .36, y + .46, z - .2, z + .24, "seat"); m.box(x - .05, x + .05, y, y + .36, z - .08, z + .08, "metal_dark", "ud")
     m.box(x - .21, x + .21, y + .46, y + 1.02, z - .26, z - .19, "seat"); m.box(x - .2, x + .2, y + .5, y + 1.0, z - .275, z - .26, "seat_back", "f")
     m.tube((x - .17, y + 1.05, z - .23), (x + .17, y + 1.05, z - .23), .014, "rail", 5)
-    if s["occupied"]:
-        m.ball((x, y + .80, z - .03), .21, .36, .14, "silhouette", 8, 6); m.ball((x, y + 1.27, z), .095, .125, .11, "silhouette", 8, 6)
 assert m.tris() <= 30000, m.tris()
 export(m, "bus", ASSETS / "modules", {"type": "vehicle", "tags": ["bus"], "tier": "A", "faces": ["all"], "weight": 1.0})
 
