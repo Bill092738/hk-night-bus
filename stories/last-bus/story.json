@@ -3,6 +3,12 @@
   "about": "示範故事，約三分鐘。一個人在找一個已經取消的車站。",
   "author": "HK Night Bus",
   "english": { "title": "The Last Bus", "about": "A sample story of about three minutes. A man is looking for a stop that is no longer there." },
+  "voices": {
+    "旁白": "三十多岁的女性，声音低而轻，像深夜电台的主持人，语速偏慢，平静克制。",
+    "司機": "五十岁左右的男性，声音低沉沙哑，语气平淡疲惫。",
+    "鄰座男人": "六十多岁的男性，声音温和，略带沙哑，语速慢，带一点犹豫。",
+    "撐傘的人": "七十岁左右的老年女性，声音苍老沙哑，带着一点笑意，语速慢。"
+  },
   "scenes": {
     "night": {
       "seed": 61,

@@ -81,6 +81,12 @@ Nothing here is ray traced while the game runs. What does not move is worked out
 
 `NightBusGame.Menu.cs` holds the pages, the settings and the key hints. A page is a list of `Row`s; `Hints()` returns the keys that work at the moment. `Settings` is what belongs to the player's computer and is saved; `Preset` is the look and belongs to the author. `Renderer.Resize` rebuilds its targets between frames, so the render scale can change at any time.
 
+## Sound
+
+`Soundscape` (Core) says how loud, how muffled and how fast everything is for the seat, the doors, the speed and the rain. `Mixer` (Core) adds it all up into 44.1 kHz stereo. `Sound` (Game) reads the OGG files, starts single sounds and voices, and passes the result on: to the sound card in pieces of 1024 samples, or into the clip that `--record` makes. Since the mixer knows no sound card, tests can look at its numbers.
+
+`Spoken` names a recording after its speaker and words. `StoryPlayer` asks the stage to `Speak` line *n* and paces the letters to the length it gets back.
+
 ## Ride states
 
 ```mermaid

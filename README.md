@@ -23,8 +23,8 @@ through an old shopping street with a crossroads and ends in a dense walled
 block. The city, the bus company, the route and all shop names are fictional.
 
 > **Status: look demo.** One generated street of about 800 m with four stops,
-> a ride of about three minutes, and one short sample story. There is no sound
-> and no getting off the bus yet. See [Limitations](#limitations).
+> a ride of about three minutes, and one short sample story. You cannot
+> get off the bus yet. See [Limitations](#limitations).
 
 ## Contents
 
@@ -52,9 +52,10 @@ Checked ones work today.
 - [x] **A dark night.** The picture is dim and warm on purpose. A brightness page on the first start fits it to your screen.
 - [x] **Stories.** A story is a folder with two text files: its own route, scenes, weather, dialogue, choices and camera. No code needed. See [docs/stories.md](docs/stories.md).
 - [x] **Menu and settings.** Picture quality, frame rate, language and more, changed while you look at the street.
+- [x] **Voices.** The story and the stop announcements are spoken in Cantonese, Mandarin or English, whatever language the text is in. The voices are computer-generated.
+- [x] **Sound.** Rain, engine, doors, bell, crossing, thunder. Upstairs you hear the roof, downstairs the engine.
 - [x] **Chinese and English.** Menus, key hints and stories. The signs in the street stay Chinese.
 - [x] **Tuning panel.** Every look parameter is a slider, saved per district.
-- [ ] **Sound.** Rain, engine, stop bell, crossing signals.
 - [ ] **Getting off.** Leave the bus at a stop and walk into the shops.
 - [ ] **More city.** Turning at junctions, other districts.
 
@@ -115,6 +116,8 @@ $G --bench 300
 
 `$G --help` lists everything. `dotnet run --project src/NightBus.Tools -c Release -- shops 1234` tells where the shops of a street are; `-- story stories/last-bus` checks a story.
 
+Clips have sound. `--voice yue`, `cmn`, `en` or `off` chooses the voices.
+
 ## Architecture
 
 ```text
@@ -158,17 +161,25 @@ dotnet test -c Release
 
 `scripts/publish.sh` makes self-contained packages for Linux and Windows in `dist/`.
 
+Voices and sounds are made by two scripts of their own. Voices need an NVIDIA card with 6 GB and about 12 GB of disk space:
+
+```sh
+scripts/setup_voices.sh DIR                                      # once
+DIR/env/bin/python scripts/make_voices.py DIR stories/last-bus   # records only what has changed
+python3 scripts/make_sounds.py DIR2
+```
+
 ## Project structure
 
 ```text
 .
 ├── src/
 │   ├── NightBus.Core/     # Street generator, layout checks, ride, signals, weather, stories
-│   ├── NightBus.Game/     # Renderer, input, menus, dialogue, tuning panel
+│   ├── NightBus.Game/     # Renderer, input, menus, dialogue, sound, tuning panel
 │   └── NightBus.Tools/    # Shader compiler front end, seed checks
 ├── tests/                 # xunit tests
 ├── blender/               # Python scripts that build the models
-├── scripts/               # Textures, asset build, packaging
+├── scripts/               # Textures, voices, sounds, asset build, packaging
 ├── stories/               # One folder per story
 ├── assets/                # Generated and downloaded assets, look presets
 ├── licenses/              # Licence texts shipped with the packages
@@ -180,7 +191,6 @@ dotnet test -c Release
 - **Windows is untested.** The package builds, but nobody has run it yet.
 - **A new street takes 4 to 7 seconds to load**, most of it spent on light and shadow.
 - **Stories cannot be saved** half way, and passengers in the bus do not act.
-- **No sound.**
 - **You cannot leave the bus.** The shops can only be looked into from outside, or with `--eye`.
 - **Passengers never get on or off.**
 - **No macOS build.**

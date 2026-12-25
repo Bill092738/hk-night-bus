@@ -53,9 +53,14 @@ public sealed record Story
     public string Author { get; init; } = "";
     /// <summary>Set if the story can also be played in English.</summary>
     public Translation? English { get; init; }
+    /// <summary>What each speaker sounds like, for scripts/make_voices.py. 旁白 is the narrator.</summary>
+    public Dictionary<string, string> Voices { get; init; } = [];
     public Dictionary<string, Scene> Scenes { get; init; } = [];
     [JsonIgnore] public string Id { get; private set; } = "";
     [JsonIgnore] public Script Script { get; private set; } = null!;
+    [JsonIgnore] public string Folder { get; private set; } = "";
+    /// <summary>Every line as it is spoken, by language and then in the order of the script.</summary>
+    [JsonIgnore] public IReadOnlyDictionary<VoiceLanguage, IReadOnlyList<Spoken>> Spoken { get; private set; } = new Dictionary<VoiceLanguage, IReadOnlyList<Spoken>>();
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -72,7 +77,7 @@ public sealed record Story
         try { s = JsonSerializer.Deserialize<Story>(File.ReadAllText(file), Json) ?? throw new StoryException($"{id}/story.json is empty"); }
         catch (JsonException e) { throw new StoryException($"{id}/story.json: {e.Message}"); }
         catch (IOException e) { throw new StoryException($"{id}: {e.Message}"); }
-        s.Id = id;
+        (s.Id, s.Folder) = (id, folder);
         var seats = Seat.Load(Path.Combine(assets, "seats.json")).Where(x => !x.Occupied).Select(x => x.Id).ToHashSet();
         var looks = Directory.GetFiles(Path.Combine(assets, "presets"), "*.json").Select(x => Path.GetFileNameWithoutExtension(x)!).ToHashSet();
         var wrong = new List<string>();
@@ -97,9 +102,20 @@ public sealed record Story
             return File.Exists(path) ? Script.Parse(File.ReadAllLines(path), $"{id}/{name}", s.Scenes, seats, looks) : throw new StoryException($"{id}: no {name}");
         }
         s.Script = Read("script.txt");
+        var original = s.Script.Lines;
+        List<Spoken> Speaks(Script x) => [.. x.Lines.Select((l, i) => new Spoken(original[i].Speaker ?? Core.Spoken.Narrator, l.Text))];
+        var spoken = new Dictionary<VoiceLanguage, IReadOnlyList<Spoken>> { [VoiceLanguage.Mandarin] = Speaks(s.Script) };
+        s.Spoken = spoken;
+        if (File.Exists(Path.Combine(folder, "script.yue.txt")))
+        {
+            var cantonese = Read("script.yue.txt");
+            if (Script.Difference(s.Script, cantonese, true) is { } y) throw new StoryException($"{id}/script.yue.txt: {y}");
+            spoken[VoiceLanguage.Cantonese] = Speaks(cantonese);
+        }
         if (s.English is not { } e2) return File.Exists(Path.Combine(folder, "script.en.txt")) ? throw new StoryException($"{id}: script.en.txt needs \"english\": {{ \"title\": ... }} in story.json") : s;
         var translated = Read("script.en.txt");
         if (Script.Difference(s.Script, translated) is { } d) throw new StoryException($"{id}/script.en.txt: {d}");
+        spoken[VoiceLanguage.English] = Speaks(translated);
         return english ? s with { Title = e2.Title, About = e2.About, Script = translated } : s;
     }
 }

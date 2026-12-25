@@ -142,11 +142,13 @@ public class StoryTests
     public void ATranslationMustDoTheSameAsTheOriginal()
     {
         Script a = Parse("@scene a\n@title 一\n阿婆：早晨。\n* 好 -> x\n* 不好\n@look 1 2\n== x ==\n完");
-        Assert.Null(Script.Difference(a, Parse("@scene a\n@title One\nOld Woman: Good morning.\nShe smiles.\n* Yes -> x\n* No\n@look 1 2\n== x ==\nThe end")));
-        Assert.Contains("@look 1 3", Script.Difference(a, Parse("@scene a\n@title One\n* Yes -> x\n* No\n@look 1 3\n== x ==\nEnd")));
-        Assert.Contains("2 choices", Script.Difference(a, Parse("@scene a\n@title One\n* Yes -> x\n@look 1 2\n== x ==\nEnd")));
+        Assert.Null(Script.Difference(a, Parse("@scene a\n@title One\nOld Woman: Good morning.\n* Yes -> x\n* No\n@look 1 2\n== x ==\nThe end")));
+        Assert.Contains("@look 1 3", Script.Difference(a, Parse("@scene a\n@title One\nA: Hi\n* Yes -> x\n* No\n@look 1 3\n== x ==\nEnd")));
+        Assert.Contains("2 choices", Script.Difference(a, Parse("@scene a\n@title One\nA: Hi\n* Yes -> x\n@look 1 2\n== x ==\nEnd")));
         Assert.Contains("missing at the end", Script.Difference(a, Parse("@scene a\n@title One")));
-        Assert.Contains("== x ==", Script.Difference(a, Parse("@scene a\n@title One\n* Yes -> x\n* No\n== x ==\n@look 1 2\nEnd")));
+        Assert.Contains("== x ==", Script.Difference(a, Parse("@scene a\n@title One\nA: Hi\n* Yes -> x\n* No\n== x ==\n@look 1 2\nEnd")));
+        Assert.Contains("narration", Script.Difference(a, Parse("@scene a\n@title One\nGood morning.")));
+        Assert.Contains("a line of 阿公", Script.Difference(a, Parse("@scene a\n@title 一\n阿公：早晨。"), true));
     }
 
     [Fact]
@@ -160,6 +162,10 @@ public class StoryTests
 
     private sealed class Stage : IStage
     {
+        public float Voice { get; set; }            // seconds of the line being spoken
+        public float Speak(int line) { Did.Add($"speak {line}"); return Voice; }
+        public bool Speaking => Voice > 0;
+        public void Hush() => Voice = 0;
         public bool Loading { get; set; }
         public Ride Ride { get; } = new(Route.Default);
         public Scene Scene { get; private set; } = new();
@@ -185,7 +191,7 @@ public class StoryTests
         Assert.Null(p.Line);                    // nothing is said to a loading screen
         stage.Loading = false;
         p.Update(.1f);
-        Assert.Equal(["load", "look 10 -5 1.2", "camera street 3"], stage.Did);
+        Assert.Equal(["load", "look 10 -5 1.2", "camera street 3", "speak 0"], stage.Did);
         Assert.True(p.Typing && p.Choice == null);
         p.Next();                               // first press only finishes the typing
         Assert.Equal("甲", p.Line!.Speaker);
@@ -202,6 +208,35 @@ public class StoryTests
         p.Next(); p.Next();
         Assert.True(p.Finished);
         Assert.Equal(["一二三四", "▶ 右", "對", "完"], p.Log.Select(x => x.Text));
+    }
+
+    [Fact]
+    public void WordsAppearAtThePaceOfTheVoiceAndWaitForItsEnd()
+    {
+        var stage = new Stage { Voice = 6 };
+        var p = new StoryPlayer(Write(Plain, "@scene a\n甲：一二三四五六七八九十\n第二句"), stage) { Auto = true };
+        p.Update(.1f);
+        stage.Loading = false;
+        p.Update(.1f);
+        Assert.Contains("speak 0", stage.Did);
+        for (int i = 0; i < 27; i++) p.Update(.1f);     // half of the 5.4 seconds
+        Assert.InRange(p.Shown, 4, 6);
+        for (int i = 0; i < 60; i++) p.Update(.1f);
+        Assert.Equal("甲", p.Line!.Speaker);            // all there, but still being spoken
+        stage.Voice = 0;
+        for (int i = 0; i < 12; i++) p.Update(.1f);
+        Assert.Equal("第二句", p.Line!.Text);
+        Assert.Contains("speak 1", stage.Did);
+    }
+
+    [Fact]
+    public void EveryLanguageHasALineForEveryLine()
+    {
+        var s = Story.Load(Path.Combine(Root, "stories", "last-bus"), Assets);
+        Assert.Equal(3, s.Spoken.Count);
+        Assert.All(s.Spoken.Values, l => Assert.Equal(s.Script.Lines.Count, l.Count));
+        Assert.Equal(s.Spoken[VoiceLanguage.Mandarin].Select(l => l.Speaker), s.Spoken[VoiceLanguage.Cantonese].Select(l => l.Speaker));
+        Assert.Contains("唔好意思", s.Spoken[VoiceLanguage.Cantonese][3].Text);
     }
 
     [Fact]

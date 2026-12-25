@@ -38,6 +38,11 @@ public sealed partial class NightBusGame : IStage
     void IStage.Hold(string? preset) => _hold = preset;
     void IStage.Fade(bool visible, float seconds) => (_shownTo, _shownRate) = (visible ? 1 : 0, 1 / Math.Max(seconds, .01f));
 
+    float IStage.Speak(int line) => _story != null && _settings.Voice != VoiceLanguage.Off && _story.Story.Spoken.TryGetValue(_settings.Voice, out var lines)
+        ? _sound.Say(Path.Combine(_story.Story.Folder, "voice", lines[line].File(_settings.Voice))) : 0;
+    bool IStage.Speaking => _sound.Speaking;
+    void IStage.Hush() => _sound.Hush();
+
     private void FindStories()
     {
         if (!Directory.Exists(Assets.Stories)) return;
@@ -55,6 +60,8 @@ public sealed partial class NightBusGame : IStage
             if (!Directory.Exists(folder)) throw new StoryException($"no story {id} in {Path.GetFullPath(Assets.Stories)}");
             _story = new(Story.Load(folder, Assets.FindRoot(), _settings.English), this) { Auto = _o.Unattended };
             (_page, _atTitle, _log, _panel, _hold) = (Page.None, false, false, false, null);
+            _sound.Hush();
+            _sound.StoryVoices = Path.Combine(_story.Story.Folder, "voice");
             _story.Update(0);
         }
         catch (StoryException e) when (!_o.Unattended) { Broken(e); }

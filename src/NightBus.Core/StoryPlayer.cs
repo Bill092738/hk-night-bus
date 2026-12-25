@@ -18,6 +18,10 @@ public interface IStage
     /// <summary>Null goes back to blending by district.</summary>
     void Hold(string? preset);
     void Fade(bool visible, float seconds);
+    /// <summary>Say a line of the script aloud, counting from 0. Returns how many seconds it takes, 0 if it is not to be heard.</summary>
+    float Speak(int line) => 0;
+    bool Speaking => false;
+    void Hush() { }
 }
 
 /// <summary>Runs a script against a stage. What to draw is in Line, Shown, Choice and Title; the player's keys come in through Next, Move and Pick.</summary>
@@ -25,6 +29,8 @@ public sealed class StoryPlayer(Story story, IStage stage)
 {
     public const float TitleSeconds = 4.5f, DefaultFade = 1.5f;
     private const float LettersPerSecond = 22;
+    private readonly Dictionary<int, int> _number = story.Script.Lines.Select((l, i) => (l.Line, i)).ToDictionary(x => x.Line, x => x.i);
+    private float _pace = LettersPerSecond;
 
     public Story Story => story;
     public Say? Line { get; private set; }
@@ -59,14 +65,14 @@ public sealed class StoryPlayer(Story story, IStage stage)
         {
             if (Typing)
             {
-                _typed += dt * LettersPerSecond;
-                // Breathe at the commas and full stops.
-                while (Typing && _typed >= 1) _typed -= Line.Text[Shown++] switch { '。' or '！' or '？' or '…' or '—' or '.' or '!' or '?' => 5, '，' or '、' or '；' or '：' or ',' => 3, var c => TextWrap.Size(c) };
+                _typed += dt * _pace;
+                while (Typing && _typed >= 1) _typed -= Weight(Line.Text[Shown++]);
                 if (!Typing) Typed();
                 return;
             }
+            if (stage.Speaking) { _heard = true; return; }
             _idle += dt;
-            if (Auto && Choice == null && _idle > 1.4f + TextWrap.Size(Line.Text) * .07f) Next();
+            if (Auto && Choice == null && _idle > (_heard ? .9f : 1.4f + TextWrap.Size(Line.Text) * .07f)) Next();
             return;
         }
         if (Choice != null) return;
@@ -83,6 +89,7 @@ public sealed class StoryPlayer(Story story, IStage stage)
         if (Choice != null) { Pick(Selected); return; }
         if (Line == null) return;
         Line = null;
+        stage.Hush();
         if (!Finished) Run();
     }
 
@@ -94,9 +101,15 @@ public sealed class StoryPlayer(Story story, IStage stage)
         var (text, label) = Choice.Options[option];
         Log.Add((null, "▶ " + text));
         (Choice, Line) = (null, null);
+        stage.Hush();
         if (label != null) _next = story.Script.Labels[label];
         Run();
     }
+
+    private bool _heard;
+
+    /// <summary>Breathe at the commas and full stops.</summary>
+    private static float Weight(char c) => c switch { '。' or '！' or '？' or '…' or '—' or '.' or '!' or '?' => 5, '，' or '、' or '；' or '：' or ',' => 3, _ => TextWrap.Size(c) };
 
     private void Typed()
     {
@@ -118,7 +131,13 @@ public sealed class StoryPlayer(Story story, IStage stage)
             _seen.Add(_next++);
             switch (step)
             {
-                case Say s: (Line, Shown, _typed) = (s, 0, 0); Log.Add((s.Speaker, s.Text)); return;
+                case Say s:
+                    (Line, Shown, _typed, _heard) = (s, 0, 0, false);
+                    Log.Add((s.Speaker, s.Text));
+                    // Written at the speed it is spoken, ending a little before the voice.
+                    float seconds = stage.Speak(_number[s.Line]);
+                    _pace = seconds > 0 ? Math.Clamp(s.Text.Sum(Weight) / (seconds * .9f), 1.5f, 60) : LettersPerSecond;
+                    return;
                 case Goto g: _next = story.Script.Labels[g.Label]; break;
                 case Assign a: _counters[a.Name] = a.Value + (a.Add ? _counters.GetValueOrDefault(a.Name) : 0); break;
                 case If f:

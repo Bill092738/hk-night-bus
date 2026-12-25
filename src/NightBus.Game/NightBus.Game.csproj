@@ -8,6 +8,7 @@
     <PackageReference Include="FontStashSharp.MonoGame" Version="1.6.2" />
     <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
+    <PackageReference Include="NVorbis" Version="0.10.4" />
     <PackageReference Include="SharpGLTF.Core" Version="1.0.7" />
   </ItemGroup>
 
@@ -23,8 +24,8 @@
 
   <!-- Published builds carry their assets; during development the repo's own folder is used. -->
   <ItemGroup>
-    <Content Include="../../assets/**" Exclude="../../assets/shaders/*.fx*" LinkBase="assets" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../../stories/**" LinkBase="stories" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../assets/**" Exclude="../../assets/shaders/*.fx*;../../assets/voice/cast/**" LinkBase="assets" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../stories/**" Exclude="../../stories/*/voice/cast/**" LinkBase="stories" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

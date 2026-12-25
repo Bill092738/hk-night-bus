@@ -7,7 +7,8 @@ public enum Lens { MainRed, MainAmber, MainGreen, SideRed, SideAmber, SideGreen,
 public static class Signals
 {
     public const float Cycle = 48, MainGreen = 20, Amber = 3, AllRed = 2, SideFrom = 25, SideTo = 41, RedAmberFrom = 46;
-    private const float PedTo = 35, PedFlashTo = 41;
+    public const float PedFlashFrom = 35;
+    private const float PedTo = PedFlashFrom, PedFlashTo = 41;
 
     public static float Phase(float clock, float offset) => ((clock + offset) % Cycle + Cycle) % Cycle;
 

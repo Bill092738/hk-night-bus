@@ -9,8 +9,8 @@ releases or version numbers yet, so each entry is one update pushed to
 
 Roughly in this order. Nothing here is promised, and the order may change.
 
-- **Sound.** Rain on the roof, engine, doors, stop bell, crossing signals, and
-  a volume page in the settings.
+- **More sound.** Tyres on wet tarmac, wipers, passing taxis, the harbour,
+  a radio.
 - **Saved stories.** Leave a story and carry on later.
 - **People who act.** Passengers and passers-by who turn, walk or get on when
   a script says so. Riders are part of the baked bus model today.
@@ -19,6 +19,36 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **More city.** Turning at junctions, other districts.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
+
+## 2026-12-25 · Voices and sound
+
+### Added
+
+- **Voices** in Cantonese, Mandarin and English, chosen in the settings
+  apart from the language of the text. *The Last Bus* is spoken throughout,
+  narrator included, and the bus announces every next stop. The voices are
+  computer-generated, before the game is built, with Ming-3.0-tts; they
+  belong to nobody.
+- Cantonese is spoken the way people talk (唔好意思), from a script of its
+  own, `script.yue.txt`; the subtitles stay in written Chinese (不好意思).
+- **Sound**: rain on the street and on the roof, the engine with its gears,
+  doors, the bell, the knocking of the crossing, thunder, the city at night.
+  It depends on the seat: the roof is loud upstairs, the engine downstairs,
+  and the street comes in when the doors open.
+- Volume for the voices and for everything else.
+- Lines appear at the pace they are spoken, and automatic play waits for the
+  voice.
+- Clips made with `--record` have sound.
+- `scripts/make_voices.py` records what a story says and checks every line
+  with speech recognition; `scripts/make_sounds.py` rebuilds the sounds.
+- `--voice` on the command line.
+
+### Changed
+
+- The settings have two pages: text, voices and volume on the first, the
+  picture on the second.
+- A translation must have a line for every line, so that text and voice can
+  be in different languages.
 
 ## 2026-12-25 · Main menu, settings, key hints, English
 

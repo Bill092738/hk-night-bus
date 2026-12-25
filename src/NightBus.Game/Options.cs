@@ -16,6 +16,7 @@ public sealed class Options
     public float? Scale;
     public int? Level;
     public bool? English;
+    public Core.VoiceLanguage? Voice;
     public HintPlace? Hints;
     public int Width = 1920, Height = 1080, Fps = 60, Bench;
     public bool Outside, Exit, Panel, Hud = true, Fullscreen, Brightness;
@@ -45,8 +46,9 @@ public sealed class Options
           --size WxH          output size (default 1920x1080)
           --scale X           pixels drawn per pixel shown, each way (default as saved, or 1.5)
           --story ID          play a story from the stories folder
-          --page NAME         open title, stories, settings or pause
+          --page NAME         open title, stories, settings, picture or pause
           --lang zh|en        language of the menus, hints and stories
+          --voice yue|cmn|en|off  language of the voices
           --hints PLACE       key hints at the bottom, top or off (off without a window)
           --brightness        start on the brightness page; --gamma X sets it for this run (default 1, or as saved)
           --panel --no-hud --fullscreen --exit
@@ -90,9 +92,10 @@ public sealed class Options
                     case "--story": o.Story = Next(); o.Direct = true; break;
                     case "--page":
                         o.Page = Next();
-                        if (o.Page is not ("title" or "stories" or "settings" or "pause")) throw new FormatException($"no page {o.Page}");
+                        if (o.Page is not ("title" or "stories" or "settings" or "picture" or "pause")) throw new FormatException($"no page {o.Page}");
                         break;
                     case "--lang": o.English = Next() switch { "en" => true, "zh" => false, var x => throw new FormatException($"no language {x}") }; break;
+                    case "--voice": o.Voice = Next() switch { "yue" => Core.VoiceLanguage.Cantonese, "cmn" => Core.VoiceLanguage.Mandarin, "en" => Core.VoiceLanguage.English, "off" => Core.VoiceLanguage.Off, var x => throw new FormatException($"no voice {x}") }; break;
                     case "--level": o.Level = Math.Clamp(int.Parse(Next()), 0, 3); break;
                     case "--hints": o.Hints = Enum.TryParse<HintPlace>(Next(), true, out var hp) && Enum.IsDefined(hp) ? hp : throw new FormatException($"no place {a[i]}"); break;
                     case "--brightness": o.Brightness = true; break;

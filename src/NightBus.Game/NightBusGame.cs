@@ -45,6 +45,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private readonly HashSet<Keys> _held = [], _pressed = [];     // pressed since the last update, so that a tap between two slow frames is not lost
     private Process? _ffmpeg;
     private byte[] _frame = [];
+    private string _silent = "";
     private int _frames;
     private readonly Stopwatch _bench = new();
     private readonly List<double> _frameMs = [];
@@ -61,6 +62,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (o.Level is { } level) _settings.Level = level;
         if (o.Scale is { } scale) _settings.Scale = scale;
         if (o.English is { } english) _settings.English = english;
+        if (o.Voice is { } voice) _settings.Voice = voice;
         _settings.Hints = o.Hints ?? (o.Unattended ? HintPlace.Off : _settings.Hints);
         if (o.Fullscreen) _settings.Fullscreen = true;
         _gdm = new(this)
@@ -95,9 +97,10 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         FindStories();
         _eye = _o.Eye;
         // Without a window there is no menu, unless its picture is wanted.
-        _atTitle = _o.Page is "title" or "stories" or "settings" || _o.Page == null && !_o.Direct && !_o.Unattended;
-        _page = _o.Page switch { "stories" => Page.Stories, "settings" => Page.Settings, "pause" => Page.Pause, _ => _atTitle ? Page.Title : Page.None };
-        _back = _atTitle ? Page.Title : Page.None;
+        _atTitle = _o.Page is "title" or "stories" or "settings" or "picture" || _o.Page == null && !_o.Direct && !_o.Unattended;
+        _page = _o.Page switch { "stories" => Page.Stories, "settings" => Page.Settings, "picture" => Page.Picture, "pause" => Page.Pause, _ => _atTitle ? Page.Title : Page.None };
+        if (_atTitle && _page != Page.Title) _trail.Push((Page.Title, 0));
+        _sound = new(Path.Combine(root, "sounds"), Path.Combine(root, "voice"), silent: _o.Unattended);
         if (_o.Story != null) Tell(_o.Story);
         else Open(new Scene { Seed = _o.Seed, At = _o.S ?? (_o.Unattended && !_atTitle ? 150 : null), Seat = _o.Seat, Weather = _o.Weather, Rain = _o.Rain, Preset = _hold, Roam = true });
     }
@@ -202,6 +205,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     }
 
     private Weather _weather = null!;
+    private Sound _sound = null!;
     private readonly float[] _signals = new float[8];
     private readonly List<Vehicle> _traffic = [];
 
@@ -293,8 +297,19 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     protected override void Update(GameTime gt)
     {
         Advance(gt);
+        Listen(gt);
         _pressed.Clear();
         base.Update(gt);
+    }
+
+    /// <summary>Tell the sound what there is to hear now.</summary>
+    private void Listen(GameTime gt)
+    {
+        float dt = _o.Unattended ? _frames > 0 || _loader != null ? 1f / _o.Fps : 0 : (float)gt.ElapsedGameTime.TotalSeconds;
+        bool there = _loader == null && _street != null, inside = !_atTitle && !_outside && _eye == null;
+        float eyes = _atTitle ? 14 : _outside ? 17 : _eye != null ? Math.Abs(_eye[0] - _ride.S) : 0, at = _eye != null && !_atTitle ? _eye[0] : _ride.S;
+        _sound.Update(_settings, dt, !there ? null : new(inside, inside && EyeInBus().Y > 2.4f, _weather.Rain, _weather.Wet, _ride.Speed, _ride.Doors, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f),
+            _ride, _scene.Route, _seed, eyes, at, _page != Page.None && !_atTitle || _brightness, _story is { } y && (y.Line != null || y.Choice != null), _atTitle ? TitleFade : _story != null ? .25f + .75f * _shown : 1);
     }
 
     private void Advance(GameTime gt)
@@ -571,7 +586,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_o.Record!))!);
             var psi = new ProcessStartInfo("ffmpeg") { RedirectStandardInput = true };
             foreach (string a in (string[])["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", $"{w}x{h}", "-r", $"{_o.Fps}", "-i", "-",
-                "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", _o.Record!]) psi.ArgumentList.Add(a);
+                "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", _silent = Path.Combine(Path.GetTempPath(), $"nightbus_{Environment.ProcessId}.mp4")]) psi.ArgumentList.Add(a);
             _ffmpeg = Process.Start(psi)!;
             _frame = new byte[w * h * 4];
         }
@@ -581,6 +596,19 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _ffmpeg.StandardInput.Close();
         _ffmpeg.WaitForExit();
         Failed = _ffmpeg.ExitCode != 0;
+        if (!Failed)
+        {
+            // Picture and sound were made separately, in step.
+            string wav = Path.ChangeExtension(_silent, ".wav");
+            _sound.Save(wav);
+            var join = new ProcessStartInfo("ffmpeg");
+            foreach (string a in (string[])["-y", "-loglevel", "error", "-i", _silent, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", _o.Record!]) join.ArgumentList.Add(a);
+            using var p = Process.Start(join)!;
+            p.WaitForExit();
+            Failed = p.ExitCode != 0;
+            File.Delete(wav);
+        }
+        File.Delete(_silent);
         Console.WriteLine(Failed ? "ffmpeg failed" : $"recorded {_o.Record}: {_frames} frames");
         Exit();
     }

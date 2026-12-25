@@ -9,13 +9,14 @@ namespace NightBus.Game;
 /// <summary>The main menu, its pages, the settings, and the line that says what the keys do.</summary>
 public sealed partial class NightBusGame
 {
-    private enum Page { None, Title, Pause, Stories, Settings }
+    private enum Page { None, Title, Pause, Stories, Settings, Picture }
 
     /// <summary>One line of a page. Turn changes its value one step left or right; Go is Enter or a click.</summary>
     private sealed record Row(string Label, string About, Action? Go, string? Value = null, Action<int>? Turn = null);
 
-    private Page _page, _back;
-    private int _row, _backRow;
+    private Page _page;
+    private int _row;
+    private readonly Stack<(Page Page, int Row)> _trail = [];     // the pages behind this one
     private bool _atTitle;                  // the bus waits at its stop and the street is seen from outside
     private float _titleAge, _starting;
     private int _floor;                     // words over the picture stay above this row
@@ -55,6 +56,8 @@ public sealed partial class NightBusGame
     private void ToTitle()
     {
         bool story = _story != null;
+        _sound.Hush();
+        _trail.Clear();
         (_story, _log, _panel, _atTitle, _starting, _titleAge, _hold, _outside, _eye, _turn, _shown, _shownTo) = (null, false, false, true, 0, 0, _o.Preset, false, null, null, 1, 1);
         Show(Page.Title);
         if (story) Open(Free(_o.Seed, _o.Weather, _o.Rain, _o.Seat));      // not the weather and seat the story left
@@ -65,12 +68,12 @@ public sealed partial class NightBusGame
 
     private void Show(Page page, int row = 0) => (_page, _row, _pointer, _messageUntil) = (page, row, Mouse.GetState().Position, 0);
 
-    private void Into(Page page) { (_back, _backRow) = (_page, _row); Show(page); }
+    private void Into(Page page) { _trail.Push((_page, _row)); Show(page); }
 
     private void Leave()
     {
-        if (_page is Page.Stories or Page.Settings) Show(_back, _backRow);
-        else if (_page == Page.Pause) Show(Page.None);
+        if (_trail.TryPop(out var back)) Show(back.Page, back.Row);
+        else if (!_atTitle) Show(Page.None);
     }
 
     /// <summary>Change a setting now and for the next start.</summary>
@@ -103,13 +106,14 @@ public sealed partial class NightBusGame
         ],
         Page.Stories => [.. _stories.Select(Entry), new(L("返回", "Back"), "", Leave)],
         Page.Settings => SettingRows(),
+        Page.Picture => PictureRows(),
         _ => [],
     };
 
     private Row[] Common() =>
     [
         new(L("故事", "Stories"), L("有對白和選擇的短篇", "Short pieces with dialogue and choices"), () => Into(Page.Stories)),
-        new(L("設定", "Settings"), L("語言、畫質、亮度、按鍵提示", "Language, picture quality, brightness, key hints"), () => Into(Page.Settings)),
+        new(L("設定", "Settings"), L("語言、語音、音量、畫面、按鍵提示", "Language, voices, volume, picture, key hints"), () => Into(Page.Settings)),
         .. _atTitle ? (Row[])[] : [new(L("回主選單", "Main menu"), _story == null ? "" : L("故事不會存檔", "The story is not saved"), ToTitle)],
         new(L("離開遊戲", "Quit"), "", Exit),
     ];
@@ -123,7 +127,28 @@ public sealed partial class NightBusGame
 
     private static T Next<T>(T[] all, T now, int by) => all[((Array.IndexOf(all, now) + by) % all.Length + all.Length) % all.Length];
 
+    private static Row Pick(string label, string about, string value, Action<int> turn) => new(label, about, null, value, turn);
+
     private List<Row> SettingRows()
+    {
+        var s = _settings;
+        string Volume(int v) => v == 0 ? L("關", "Off") : $"{v * 10}%";
+        return
+        [
+            Pick(L("文字", "Text"), L("選單、提示和故事的文字。街上的招牌一直是中文", "Menus, hints and stories. The signs in the street stay Chinese"), L("中文", "English"), _ => Change((x, v) => x.English = v, !s.English)),
+            Pick(L("語音", "Voices"), L("故事對白和報站的語言，和文字分開選，下一句生效。語音由電腦合成", "For dialogue and stop announcements, from the next line on. The voices are computer-generated"),
+                s.Voice switch { VoiceLanguage.Cantonese => L("粵語", "Cantonese"), VoiceLanguage.Mandarin => L("普通話", "Mandarin"), VoiceLanguage.English => L("英語", "English"), _ => L("關", "Off") },
+                d => Change((x, v) => x.Voice = v, Next([VoiceLanguage.Cantonese, VoiceLanguage.Mandarin, VoiceLanguage.English, VoiceLanguage.Off], s.Voice, d))),
+            Pick(L("語音音量", "Voice volume"), "", Volume(s.VoiceVolume), d => { Change((x, v) => x.VoiceVolume = v, Math.Clamp(s.VoiceVolume + d, 0, 10)); _sound.Sample(s); }),
+            Pick(L("環境音量", "Sound volume"), L("雨、引擎、車門、街上的聲音", "Rain, engine, doors, the street"), Volume(s.SoundVolume), d => Change((x, v) => x.SoundVolume = v, Math.Clamp(s.SoundVolume + d, 0, 10))),
+            Pick(L("按鍵提示", "Key hints"), L("乘車時常駐的按鍵說明", "What the keys do, always there during the ride"), s.Hints switch { HintPlace.Bottom => L("下方", "Bottom"), HintPlace.Top => L("上方", "Top"), _ => L("關", "Off") },
+                d => Change((x, v) => x.Hints = v, Next([HintPlace.Bottom, HintPlace.Top, HintPlace.Off], s.Hints, d))),
+            new(L("畫面…", "Picture..."), L("畫質、幀率、全螢幕、亮度", "Quality, frame rate, fullscreen, brightness"), () => Into(Page.Picture)),
+            new(L("返回", "Back"), "", Leave),
+        ];
+    }
+
+    private List<Row> PictureRows()
     {
         var s = _settings;
         string[] amount = _settings.English ? ["Few", "Some", "Many"] : ["少", "中", "多"], levels = _settings.English ? ["Low", "Medium", "High", "Highest"] : ["低", "中", "高", "最高"];
@@ -131,10 +156,8 @@ public sealed partial class NightBusGame
         var shown = _renderer?.Output;
         // From a scale of one's own, the first step goes to the nearest on the list.
         float Scale(int by) => by > 0 ? Settings.Scales.Append(2).First(x => x > s.Scale + .001f || x >= 2) : Settings.Scales.Reverse().Append(.5f).First(x => x < s.Scale - .001f || x <= .5f);
-        Row Pick(string label, string about, string value, Action<int> turn) => new(label, about, null, value, turn);
         return
         [
-            Pick(L("語言", "Language"), L("選單、提示和故事的文字。街上的招牌一直是中文", "Menus, hints and stories. The signs in the street stay Chinese"), L("中文", "English"), _ => Change((x, v) => x.English = v, !s.English)),
             Pick(L("畫質", "Quality"), L("一次設好下面四項", "Sets the next four together"), s.Level < 0 ? L("自訂", "Custom") : levels[s.Level],
                 d => Change((x, v) => x.Level = v, s.Level < 0 ? 2 : Math.Clamp(s.Level + d, 0, 3))),
             Pick(L("渲染精度", "Render scale"), shown == null ? "" : L("實際繪製 ", "Draws ") + $"{shown.Width * s.Scale:F0}×{shown.Height * s.Scale:F0}" + L("。最影響速度，顯示卡較弱就調低", ". Matters most for speed; lower it on a weak graphics card"), $"{s.Scale * 100:F0}%",
@@ -145,8 +168,6 @@ public sealed partial class NightBusGame
             Pick(L("雨滴", "Raindrops"), L("空中雨絲的數量，不影響雨勢", "How many are drawn; it rains just as hard"), amount[s.Rain], d => Change((x, v) => x.Rain = v, Next([0, 1, 2], s.Rain, d))),
             Pick(L("幀率", "Frame rate"), L("調低可以省電、降低風扇聲", "Lower saves power and noise"), s.Fps == 0 ? L("跟隨螢幕", "As the screen") : $"{s.Fps}", d => Change((x, v) => x.Fps = v, Next(Settings.Rates, s.Fps, d))),
             Pick(L("全螢幕", "Fullscreen"), L("按 F11 也可以", "F11 does the same"), s.Fullscreen ? on : off, _ => Change((x, v) => x.Fullscreen = v, !s.Fullscreen)),
-            Pick(L("按鍵提示", "Key hints"), L("乘車時常駐的按鍵說明", "What the keys do, always there during the ride"), s.Hints switch { HintPlace.Bottom => L("下方", "Bottom"), HintPlace.Top => L("上方", "Top"), _ => off },
-                d => Change((x, v) => x.Hints = v, Next([HintPlace.Bottom, HintPlace.Top, HintPlace.Off], s.Hints, d))),
             new(L("畫面亮度…", "Brightness..."), L("配合你的螢幕。乘車時按 B 也可以", "To suit your screen. B does the same during the ride"), () => _brightness = true),
             new(L("返回", "Back"), "", Leave),
         ];
@@ -195,7 +216,7 @@ public sealed partial class NightBusGame
         int w = _pixels.Width, h = _pixels.Height;
         var rows = Rows();
         _row = Math.Clamp(_row, 0, rows.Count - 1);
-        bool settings = _page == Page.Settings, title = _page == Page.Title;
+        bool settings = _page is Page.Settings or Page.Picture, title = _page == Page.Title;
         float a = _atTitle ? TitleFade : 1;
         if (!_atTitle) _pixels.Fill(0, 0, w, h, new Color(0, 0, 0, settings ? 40 : 110));
         int wide = Math.Min(w - 40, settings ? 300 : 200), x = Math.Max(20, w / 14), head = title ? 74 : 36, foot = 58;
@@ -208,8 +229,8 @@ public sealed partial class NightBusGame
         }
         else
         {
-            _pixels.Text(_page switch { Page.Pause => _story?.Story.Title ?? L("暫停", "Paused"), Page.Stories => L("故事", "Stories"), _ => L("設定", "Settings") }, x, y - 20, Name);
-            if (settings) { string fps = $"{1 / _frameSeconds:F0} fps"; _pixels.Text(fps, x + wide - _pixels.Measure(fps), y - 20, Quiet); }
+            _pixels.Text(_page switch { Page.Pause => _story?.Story.Title ?? L("暫停", "Paused"), Page.Stories => L("故事", "Stories"), Page.Picture => L("畫面", "Picture"), _ => L("設定", "Settings") }, x, y - 20, Name);
+            if (_page == Page.Picture) { string fps = $"{1 / _frameSeconds:F0} fps"; _pixels.Text(fps, x + wide - _pixels.Measure(fps), y - 20, Quiet); }
         }
         _rowAt.Clear();
         for (int i = 0; i < rows.Count; i++)
@@ -260,7 +281,7 @@ public sealed partial class NightBusGame
         if (_page != Page.None)
         {
             List<(string, string)> menu = [("↑↓", L("選擇", "Choose"))];
-            menu.AddRange(_page == Page.Settings ? [("←→", L("調整", "Change")), ("Enter", L("確定", "OK"))] : [("Enter", L("確定", "OK"))]);
+            menu.AddRange(_page is Page.Settings or Page.Picture ? [("←→", L("調整", "Change")), ("Enter", L("確定", "OK"))] : [("Enter", L("確定", "OK"))]);
             if (_page != Page.Title) menu.Add(("Esc", L("返回", "Back")));
             return menu;
         }

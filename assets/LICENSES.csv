@@ -19,3 +19,14 @@ modules/ph_hand_truck.glb;textures/ph_hand_truck.jpg,https://polyhaven.com/a/han
 modules/ph_cardboard_box_01.glb;textures/ph_cardboard_box_01.jpg,https://polyhaven.com/a/cardboard_box_01,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
 textures/shops.png,scripts/make_shop_textures.py,this project,CC-BY-4.0,2026-12-25,generated; fictional names; lettering in LXGW WenKai TC and Noto CJK (both OFL-1.1)
 people/who_*.glb;people/people.json;textures/who_*.jpg;textures/whoh_*.png,https://github.com/microsoft/Microsoft-Rocketbox,Microsoft,MIT,2026-12-25,decimated; re-skinned to 52 bones; textures combined and shrunk; one shirt print removed; by blender/import_people.py
+sounds/rain_street.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,eaglechopper; BonnyOrbit,CC0-1.0,2026-12-25,freesound 238016 rain 4; 380153 Heavy rain.wav; cut and equalised by scripts/make_sounds.py
+sounds/rain_roof.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,blewis20,CC0-1.0,2026-12-25,freesound 369492 Rain from Inside a Car; cut and equalised by scripts/make_sounds.py
+sounds/engine_inside.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,13FPanska_Sychra_Petr,CC0-1.0,2026-12-25,freesound 379379 bus_engine_running_inside.wav; cut and equalised by scripts/make_sounds.py
+sounds/engine_outside.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,13FPanska_Sychra_Petr,CC0-1.0,2026-12-25,freesound 379383 bus_engine_running_outside.wav; cut and equalised by scripts/make_sounds.py
+sounds/door_open.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,13FPanska_Sychra_Petr,CC0-1.0,2026-12-25,freesound 379372 bus_door_opening.wav; 379368 bus_air bleed.wav; cut and equalised by scripts/make_sounds.py
+sounds/door_close.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,13FPanska_Sychra_Petr,CC0-1.0,2026-12-25,freesound 379374 bus_door_closing.wav; 379368 bus_air bleed.wav; cut and equalised by scripts/make_sounds.py
+sounds/bell.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,Dr. Macak,CC0-1.0,2026-12-25,freesound 434627 ding.wav; cut and equalised by scripts/make_sounds.py
+sounds/thunder.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,ragamuffin,CC0-1.0,2026-12-25,freesound 197738 thunder-rain-middle-distance.wav; cut and equalised by scripts/make_sounds.py
+sounds/city.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,kmyers1316,CC0-1.0,2026-12-25,freesound 344573 City_Ambience_Cars_Night.wav; cut and equalised by scripts/make_sounds.py
+sounds/knock_green.ogg;knock_flash.ogg;knock_red.ogg,scripts/make_sounds.py,this project,CC-BY-4.0,2026-12-25,generated
+voice/*;../stories/last-bus/voice/*,scripts/make_voices.py,this project,CC-BY-4.0,2026-12-25,computer-generated speech; invented voices; made with Ming-3.0-tts-0.5B (MIT)

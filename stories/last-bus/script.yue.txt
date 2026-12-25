@@ -1,0 +1,72 @@
+# 粵語配音稿：照口語寫，字幕仍然用 script.txt。順序、指令、人名都要跟 script.txt 一樣。
+
+@scene night
+@bus hold
+@title 示範故事｜尾班車
+凌晨一點十分，海旁總站。
+雨落咗成晚，玻璃上面全部都係水。
+司機：尾班車。要上車嘅快手啲。
+@bus go
+@wait drive
+@look 36 -4 1.8
+鄰座男人：唔好意思。請問呢班車，仲停唔停光明戲院㗎？
+你望咗望車頭嘅顯示屏。上面冇呢個站名。
+* 嗰個站舊年取消咗 -> honest
+* 應該仲停啩 -> vague
+
+== honest ==
+@add honest 1
+鄰座男人：……原來取消咗喇。
+鄰座男人：都啱。戲院都拆咗，仲留個站做乜嘢。
+@goto ride
+
+== vague ==
+鄰座男人：咁就好。我二十年冇搭過呢條線喇。
+@goto ride
+
+== ride ==
+@look -52 4 2
+@wait stop 望月街口
+@bus hold
+車門開咗。冇人上車，亦都冇人落車。
+鄰座男人：以前呢度一落雨，成條街都係等散場嘅人。
+* 你係嚟等人㗎？
+* （冇出聲）
+鄰座男人：我約咗人，喺戲院門口等。
+@bus go
+@weather storm
+@wait at 300
+@look 30 -4 1.6
+鄰座男人：啲招牌都換晒，條路仲係一樣咁彎。
+@look 0 2 2
+@wait stop 井欄尾
+司機：井欄尾，總站。全部人要落車喇。
+@if honest >= 1 -> knew
+
+鄰座男人：……呢度唔係戲院。
+鄰座男人：唔緊要。原來係我記錯咗路。
+@goto door
+
+== knew ==
+鄰座男人：多謝你頭先講真話。
+鄰座男人：如果唔係，我會一直坐喺度，等佢報站。
+
+== door ==
+@fade out 1.2
+@camera street 491.6 -1.0 1.6
+@look -158 -2 0
+@wait 0.4
+@fade in 1.6
+@wait 1.5
+站牌隔籬，有個人擔住把遮。
+撐傘的人：你遲咗二十年。
+@wait 1
+@fade out 2
+@weather clear
+@scene after
+@title 兩小時後
+雨停咗。
+你一直冇問，佢點解知道要喺呢個站等。
+@wait 3
+@fade out 2
+@end

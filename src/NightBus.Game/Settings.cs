@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using NightBus.Core;
 
 namespace NightBus.Game;
 
@@ -17,6 +18,11 @@ public sealed class Settings
     public static readonly (float Scale, int Mirrors, bool Shadows, int Rain)[] Levels = [(.5f, 0, false, 0), (1, 1, true, 1), (1.5f, 2, true, 2), (2, 2, true, 2)];
 
     public bool English { get; set; }
+    /// <summary>What the people on the bus speak, whatever the language of the text.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<VoiceLanguage>))] public VoiceLanguage Voice { get; set; }
+    /// <summary>Loudness of the voices and of everything else, 0 to 10.</summary>
+    public int VoiceVolume { get; set; } = 8;
+    public int SoundVolume { get; set; } = 7;
     public float Gamma { get; set; } = 1;
     /// <summary>Pixels drawn per pixel shown, each way.</summary>
     public float Scale { get; set; } = 1.5f;
@@ -50,6 +56,8 @@ public sealed class Settings
             s.Gamma = float.IsFinite(s.Gamma) ? Math.Clamp(s.Gamma, Min, Max) : 1;
             s.Scale = float.IsFinite(s.Scale) ? Math.Clamp(s.Scale, .25f, 2) : 1.5f;
             (s.Mirrors, s.Rain) = (Math.Clamp(s.Mirrors, 0, 2), Math.Clamp(s.Rain, 0, 2));
+            (s.VoiceVolume, s.SoundVolume) = (Math.Clamp(s.VoiceVolume, 0, 10), Math.Clamp(s.SoundVolume, 0, 10));
+            if (!Enum.IsDefined(s.Voice)) s.Voice = VoiceLanguage.Cantonese;
             if (!Rates.Contains(s.Fps)) s.Fps = 0;
             if (!Enum.IsDefined(s.Hints)) s.Hints = HintPlace.Bottom;
             return s;

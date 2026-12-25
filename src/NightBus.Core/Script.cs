@@ -127,10 +127,15 @@ public sealed class Script
     /// <summary>Short and without punctuation. A name of several words has a capital on each: Old Man.</summary>
     private static bool IsName(string s) => TextWrap.Size(s) <= LongestName && !s.Any(char.IsPunctuation) && (!s.Any(char.IsWhiteSpace) || s.Split(' ').All(w => w.Length > 0 && char.IsUpper(w[0])));
 
-    /// <summary>A translation may put its words differently, but everything else has to happen in the same order. Null if it does.</summary>
-    public static string? Difference(Script a, Script b)
+    public IReadOnlyList<Say> Lines => [.. Steps.OfType<Say>()];
+
+    /// <summary>
+    /// A translation or a script for the voices must have a line for every line, with everything else in the same order. Null if it has.
+    /// </summary>
+    /// <param name="names">Compare the names of the speakers too.</param>
+    public static string? Difference(Script a, Script b, bool names = false)
     {
-        static List<(int Line, string What)> Shape(Script s)
+        List<(int Line, string What)> Shape(Script s)
         {
             var r = new List<(int, string)>();
             for (int i = 0; i <= s.Steps.Count; i++)
@@ -140,6 +145,7 @@ public sealed class Script
                 if (i == s.Steps.Count) break;
                 switch (s.Steps[i])
                 {
+                    case Say t: r.Add((line, t.Speaker == null ? "narration" : names ? $"a line of {t.Speaker}" : "somebody speaking")); break;
                     case Choose c: r.Add((line, $"{c.Options.Count} choices" + string.Concat(c.Options.Select(o => $" -> {o.Label ?? "(on)"}")))); break;
                     case Goto g: r.Add((line, $"@goto {g.Label}")); break;
                     case If f: r.Add((line, $"@if {f.Name} {f.Op} {f.Value} -> {f.Label}")); break;

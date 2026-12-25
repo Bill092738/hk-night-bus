@@ -15,6 +15,8 @@
 - Routes are data (`Route`). Never hard-code a stop, a junction or a district boundary; ask `layout.Route`.
 - Every push that changes something a player or author can notice gets an entry in `docs/CHANGELOG.md`, which also holds what is planned.
 - Words the player reads are written as `L("中文", "English")`, both at once. A new key goes in `Hints()`. Settings change through `Change`, never by toggling inside it. Look at the pages in both languages: `--page title|stories|settings|pause`, `--lang en`, and `--hints bottom` for the ride.
+- Voices: text for the Cantonese voice is colloquial and lives in `script.yue.txt`; subtitles stay written Chinese. After changing any line of a script or a stop's name run `make_voices.py` (setup in `scripts/setup_voices.sh`), and listen to, or have someone listen to, the lines it lists. Never clone a real voice.
+- Sounds: levels in `Soundscape.cs`, files from `scripts/make_sounds.py`, CC0 only. Check with `--record F.mp4`, which has sound.
 - Words on screen go through `PixelLayer` (pixel font, 360 rows). Graphics calls only on the main thread: in loading code use `Loader.Gpu`.
 - Rain has one source, `Weather`; look at `--weather clear`, `heavy` and `storm`. Look parameters scale it in `Preset`.
 - Units are metres, Y up, module origin at bottom centre, front facing +Z. Module budgets: A 2,000 triangles, B 500, bus 60,000 without its riders.

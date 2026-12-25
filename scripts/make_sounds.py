@@ -1,0 +1,109 @@
+"""Make assets/sounds from CC0 recordings in the FSD50K dataset. Needs ffmpeg and NumPy.
+
+  python3 scripts/make_sounds.py DIR      DIR keeps the downloads, about 15 MB
+
+Every recording here is marked CC0 in the dataset's own list (dev_clips_info_FSD50K.json and eval_...), which this checks.
+The clicks of the crossing are made from nothing. Loops are cut so that they join without a seam.
+"""
+import json, os, subprocess, sys, urllib.request
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/"
+SOURCES = {"heavy_rain": "dev/380153", "patter": "eval/238016", "car_roof": "dev/369492", "bus_inside": "dev/379379", "bus_outside": "dev/379383", "door_open": "dev/379372",
+           "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "city": "eval/344573"}
+RATE = 44100
+rng = np.random.default_rng(28)
+
+
+def fetch(path, to):
+    if os.path.exists(to): return to
+    with urllib.request.urlopen(urllib.request.Request(BASE + path, headers={"User-Agent": "curl"})) as r, open(to + ".part", "wb") as f: f.write(r.read())
+    os.rename(to + ".part", to)
+    return to
+
+
+def load(d, name):
+    part, i = SOURCES[name].split("/")
+    info = json.load(open(fetch(f"metadata/{part}_clips_info_FSD50K.json", os.path.join(d, part + "_info.json"))))[i]
+    assert "publicdomain/zero" in info["license"], f"{i} is not CC0"
+    f = fetch(f"clips/{part}/{i}.wav", os.path.join(d, i + ".wav"))
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"], check=True, capture_output=True).stdout
+    print(f"{name}: {info['title']} by {info['uploader']}, freesound {i}")
+    return np.frombuffer(raw, "<f4").astype(float)
+
+
+def shape(x, points):
+    """Equaliser: (hertz, decibels) pairs, joined up."""
+    f = np.maximum(np.fft.rfftfreq(len(x), 1 / RATE), 1)
+    hz, db = zip(*points)
+    return np.fft.irfft(np.fft.rfft(x) * 10 ** (np.interp(np.log(f), np.log(hz), db) / 20), len(x))
+
+
+def level(x, seconds=2):
+    """Even out slow changes, or a loop would swell every time round."""
+    n = int(seconds * RATE); p = np.concatenate([[0], np.cumsum(np.pad(x ** 2, n, mode="reflect"))])
+    r = np.sqrt((p[2 * n:] - p[:-2 * n])[:len(x)] / (2 * n))
+    return x / np.maximum(r, r.mean() * .2)
+
+
+def loop(x, fade=2.0):
+    n = int(fade * RATE); t = np.linspace(0, np.pi / 2, n)
+    y = x[:-n].copy(); y[:n] = x[:n] * np.sin(t) + x[-n:] * np.cos(t)
+    return y
+
+
+def wide(x):
+    """One recording heard twice, half a loop apart: all round instead of from one point."""
+    return np.stack([x, np.roll(x, len(x) // 2)], 1)
+
+
+def save(name, x, rms=None, peak=None, q=4):
+    x = x * (rms / np.sqrt((x ** 2).mean()) if rms else peak / np.abs(x).max())
+    x = np.clip(x, -.98, .98)
+    out = os.path.join(ROOT, "assets/sounds", name + ".ogg")
+    ch = 1 if x.ndim == 1 else 2
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", str(ch), "-i", "-", "-c:a", "libvorbis", "-q:a", str(q), "-bitexact", "-map_metadata", "-1", out],
+                   input=x.astype("<f4").tobytes(), check=True)
+    print(f"  {name}.ogg {len(x) / RATE:.1f} s, {os.path.getsize(out) // 1024} KB")
+
+
+def ends(x, a=.005, b=.15):
+    x = x.copy(); n, m = int(a * RATE), int(b * RATE)
+    x[:n] *= np.linspace(0, 1, n); x[-m:] *= np.linspace(1, 0, m)
+    return x
+
+
+def main(d):
+    os.makedirs(d, exist_ok=True); os.makedirs(os.path.join(ROOT, "assets/sounds"), exist_ok=True)
+    x = lambda n: load(d, n)
+    # Drops on the ground close by over a steady roar further off. The roar alone sounds like a waterfall.
+    near = loop(level(shape(x("patter"), [(60, -30), (160, -6), (400, 0), (16000, 0)]))); near = np.tile(near / np.sqrt((near ** 2).mean()), 2)
+    far = loop(level(shape(x("heavy_rain"), [(60, -30), (160, -6), (400, 0), (6000, 0), (16000, -6)]))[:len(near) + 2 * RATE]); far = far / np.sqrt((far ** 2).mean())
+    n = min(len(near), len(far)); assert n == len(near)
+    # The near drops are tiled twice, so a quarter turn keeps the two ears apart.
+    save("rain_street", np.stack([near + .5 * far, np.roll(near, n // 4) + .5 * np.roll(far, n // 2)], 1), rms=.09)
+    save("rain_roof", wide(loop(level(shape(x("car_roof"), [(60, -20), (150, 0), (9000, 0), (16000, -4)])))), rms=.08)
+    # Small speakers cannot play the deepest part of the engine; what lies above it is lifted so that they have something.
+    save("engine_inside", loop(level(shape(x("bus_inside"), [(25, -12), (45, 0), (110, 0), (220, 9), (900, 10), (4000, 4)]))), rms=.12)
+    save("engine_outside", loop(level(shape(x("bus_outside"), [(30, -12), (60, 0), (5000, 0), (12000, -6)])), 1.5), rms=.09)
+    save("city", wide(loop(level(shape(x("city"), [(40, -24), (90, 0), (3000, 0), (9000, -12)]), 4), 3)), rms=.05)
+    air = shape(x("air"), [(300, -30), (1500, 0), (20000, -6)]); air = air / np.abs(air).max()
+    for name, src, at in (("door_open", "door_open", .0), ("door_close", "door_close", .25)):
+        y = shape(x(src), [(40, -24), (90, 0), (20000, 0)]); y = y / np.abs(y).max()
+        i = int(at * len(y)); n = min(len(air), len(y) - i); y[i:i + n] += .35 * ends(air, b=.2)[:n]
+        save(name, ends(y), peak=.7)
+    b = x("bell"); b = b[max(0, np.argmax(np.abs(b) > .05 * np.abs(b).max()) - 100):]
+    save("bell", ends(b, .001, .3), peak=.6)
+    t = shape(x("thunder"), [(25, -12), (45, 6), (300, 0), (1200, -8), (4000, -36)])
+    save("thunder", ends(t, 1.5, 5), peak=.8)
+    # The box at the crossing knocks: ten a second for the green man, five while he flashes, slowly for the red.
+    n = int(.045 * RATE); s = np.arange(n) / RATE
+    knock = (np.sin(2 * np.pi * 1180 * s) * np.exp(-s * 160) + .5 * np.sin(2 * np.pi * 2630 * s) * np.exp(-s * 260) + .25 * rng.standard_normal(n) * np.exp(-s * 900)) * np.minimum(1, s * 4000)
+    for name, seconds, count in (("knock_green", 2, 20), ("knock_flash", 2, 10), ("knock_red", 4, 4)):
+        y = np.zeros(seconds * RATE)
+        for i in range(count): j = i * len(y) // count + 200; y[j:j + n] += knock
+        save(name, y, peak=.6)
+
+
+if __name__ == "__main__": main(sys.argv[1]) if len(sys.argv) == 2 else sys.exit(__doc__)

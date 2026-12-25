@@ -7,6 +7,8 @@ stories/last-bus/
   story.json    title, and the scenes: route, weather, seat, people in the street
   script.txt    what is said and what happens
   script.en.txt the same in English, if you like
+  script.yue.txt what the Cantonese voices say, if there are any
+  voice/        the recordings
 ```
 
 Check one without opening a window. This builds every scene, plays the story 40 times with different choices, and names the line of any mistake:
@@ -102,7 +104,35 @@ Add the title to `story.json` and put the words in `script.en.txt`:
 "english": { "title": "The Last Bus", "about": "One or two lines for the menu." }
 ```
 
-Lines may be split or joined, but directions, labels, choices and counters must follow `script.txt` in the same order, with the same names, so `@wait stop` keeps the Chinese name of the stop. The checker names the first line that differs. Without a translation the story plays in Chinese and the menu says so. Changing the language takes effect when a story is started.
+There must be a line for every line; directions, labels, choices and counters must follow `script.txt` in the same order, with the same names, so `@wait stop` keeps the Chinese name of the stop. The checker names the first line that differs. Without a translation the story plays in Chinese and the menu says so. Changing the language takes effect when a story is started.
+
+## Voices
+
+The language of the voices is a setting of its own. What each one reads:
+
+| Voice | Reads |
+| --- | --- |
+| Mandarin | `script.txt` |
+| English | `script.en.txt` |
+| Cantonese | `script.yue.txt` |
+
+`script.yue.txt` is the same script written the way people talk: 唔好意思 for 不好意思, 喺度 for 在這裡, 落車 for 下車. Written Chinese read out in Cantonese sounds like a newsreader. It is only spoken, never shown, and the names of the speakers must be those of `script.txt`.
+
+Say in `story.json` what everybody sounds like. 旁白 is the narrator. Simplified Chinese works best here; age, sex, tone and pace are what matters:
+
+```json
+"voices": { "旁白": "三十多岁的女性，声音低而轻，语速偏慢。", "司機": "五十岁左右的男性，声音低沉沙哑，语气平淡疲惫。" }
+```
+
+Then record (see the README for setting it up):
+
+```bash
+DIR/env/bin/python scripts/make_voices.py DIR stories/last-bus
+```
+
+Every speaker gets one invented voice, kept in `voice/cast`, and speaks all languages with it. The program reads each line several times, keeps the take that speech recognition understands best, and lists the lines you should listen to. If one is wrong, `--again NAME` makes it anew; so does changing its words. A recording is named after its speaker and words, so a line you have changed is silent until it is recorded again, and moving lines costs nothing. The story checker counts what is missing. The names of the stops on the story's own route are recorded too.
+
+Do not use the voice of a real person as a description or a sample. Say somewhere that the voices are computer-generated; this repository does so in the README and in `THIRD_PARTY.md`.
 
 ## In code
 
@@ -110,4 +140,4 @@ Lines may be split or joined, but directions, labels, choices and counters must 
 
 ## Not possible yet
 
-Getting off the bus and walking, changing who sits in it (riders are part of the baked bus model), people who walk or gesture on cue, sound, and saved games.
+Getting off the bus and walking, changing who sits in it (riders are part of the baked bus model), people who walk or gesture on cue, sounds or music on cue, and saved games.
