@@ -1,0 +1,18 @@
+{
+  "id": "wl_ground_b",
+  "size": [
+    3.0,
+    3.6,
+    0.75
+  ],
+  "triangles": 78,
+  "type": "ground",
+  "tags": [
+    "walled"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

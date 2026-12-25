@@ -1,0 +1,18 @@
+{
+  "id": "wl_roof",
+  "size": [
+    3.4,
+    4.2,
+    2.6
+  ],
+  "triangles": 244,
+  "type": "roof",
+  "tags": [
+    "walled"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

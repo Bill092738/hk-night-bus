@@ -1,0 +1,18 @@
+{
+  "id": "tl_roof",
+  "size": [
+    3.0,
+    3.2,
+    2.46
+  ],
+  "triangles": 92,
+  "type": "roof",
+  "tags": [
+    "old"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

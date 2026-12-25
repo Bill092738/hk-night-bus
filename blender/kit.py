@@ -1,0 +1,122 @@
+"""Tiny mesh kit on top of bpy. Coordinates are glTF's: metres, Y up, a module's front faces +Z."""
+import json, math, pathlib
+import bpy
+
+# name -> base colour. The game picks shader and texture from the material name (see Materials.cs).
+MATERIALS = {
+    "wall": (1, 1, 1), "tile": (1, 1, 1), "concrete": (.55, .54, .52), "metal_green": (.16, .34, .27),
+    "metal": (.36, .37, .38), "metal_dark": (.10, .10, .11), "shutter": (.60, .62, .64), "window": (1, 1, 1),
+    "shop": (1, 1, 1), "awning": (.30, .46, .40), "awning_red": (.50, .14, .11), "ac": (.62, .61, .56),
+    "cloth_a": (.55, .20, .20), "cloth_b": (.75, .75, .70), "cloth_c": (.20, .28, .45), "rust": (.35, .20, .12),
+    "em_sodium": (1, .55, .18), "em_warm": (1, .72, .42), "em_white": (.85, .95, 1), "em_red": (1, .1, .06),
+    "silhouette": (.05, .05, .06), "umbrella": (.09, .10, .15),
+    "bus_paint": (.62, .12, .10), "bus_trim": (.80, .74, .58), "bus_black": (.03, .03, .035), "glass": (1, 1, 1),
+    "cabin_wall": (.62, .62, .58), "cabin_floor": (.20, .21, .23), "seat": (.13, .23, .42), "seat_back": (.35, .37, .40),
+    "rail": (.80, .56, .10), "em_cabin": (1, .94, .82), "em_head": (1, .93, .78), "em_tail": (1, .06, .03), "dest": (1, 1, 1),
+}
+
+
+class Mesh:
+    def __init__(self):
+        self.v, self.f, self.uv, self.m, self.names = [], [], [], [], []
+
+    def _mat(self, name):
+        if name not in MATERIALS: raise KeyError(name)
+        if name not in self.names: self.names.append(name)
+        return self.names.index(name)
+
+    def quad(self, p, mat, uv=None):
+        """Four points counter-clockwise seen from outside. Default UVs are in metres."""
+        n = len(self.v)
+        self.v += p
+        self.f.append(tuple(range(n, n + len(p))))
+        if uv is None:
+            a, b, c = p[0], p[1], p[2]
+            e, g = [b[i] - a[i] for i in range(3)], [c[i] - b[i] for i in range(3)]
+            nx, ny, nz = abs(e[1] * g[2] - e[2] * g[1]), abs(e[2] * g[0] - e[0] * g[2]), abs(e[0] * g[1] - e[1] * g[0])
+            uv = [(q[2], q[1]) if nx >= ny and nx >= nz else (q[0], q[2]) if ny >= nz else (q[0], q[1]) for q in p]
+        self.uv += uv
+        self.m.append(self._mat(mat))
+
+    def rect(self, x0, x1, y0, y1, z, mat, unit=False):
+        """Front-facing (+Z) rectangle; unit=True maps UVs to 0..1 with v down, for windows."""
+        self.quad([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], mat,
+                  [(0, 1), (1, 1), (1, 0), (0, 0)] if unit else None)
+
+    def box(self, x0, x1, y0, y1, z0, z1, mat, skip=""):
+        """skip: faces to leave out, letters from l r d u b f (left right down up back front)."""
+        F = {"l": [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)],
+             "r": [(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)],
+             "d": [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
+             "u": [(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)],
+             "b": [(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)],
+             "f": [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]}
+        for k, p in F.items():
+            if k not in skip: self.quad(p, mat)
+
+    def wall(self, x0, x1, y0, y1, holes, mat, depth=0.18, reveal="concrete"):
+        """Wall at z=0 with rectangular holes, cut into cells of at most ~1 m so baked light has vertices to sit on."""
+        def cuts(a, b, extra):
+            c = sorted({a, b, *[e for e in extra if a < e < b]})
+            out = [c[0]]
+            for q in c[1:]:
+                n = max(1, math.ceil((q - out[-1]) / 1.1))
+                p = out[-1]
+                out += [p + (q - p) * i / n for i in range(1, n + 1)]
+            return out
+        xs = cuts(x0, x1, [v for h in holes for v in h[:2]])
+        ys = cuts(y0, y1, [v for h in holes for v in h[2:]])
+        for i in range(len(xs) - 1):
+            for j in range(len(ys) - 1):
+                cx, cy = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+                if not any(h[0] < cx < h[1] and h[2] < cy < h[3] for h in holes):
+                    self.rect(xs[i], xs[i + 1], ys[j], ys[j + 1], 0, mat)
+        for a, b, c, d in holes:
+            z = -depth
+            self.quad([(a, c, 0), (b, c, 0), (b, c, z), (a, c, z)], reveal)
+            self.quad([(a, d, z), (b, d, z), (b, d, 0), (a, d, 0)], reveal)
+            self.quad([(a, c, 0), (a, c, z), (a, d, z), (a, d, 0)], reveal)
+            self.quad([(b, c, z), (b, c, 0), (b, d, 0), (b, d, z)], reveal)
+
+    def tube(self, a, b, r, mat, n=6):
+        ax = [b[i] - a[i] for i in range(3)]
+        l = math.sqrt(sum(c * c for c in ax)); d = [c / l for c in ax]
+        h = (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0)
+        cr = lambda p, q: (p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0])
+        u = cr(d, h); m = math.sqrt(sum(c * c for c in u)); u = [c / m for c in u]; w = cr(d, u)
+        ring = lambda p: [tuple(p[i] + r * (u[i] * math.cos(t) + w[i] * math.sin(t)) for i in range(3))
+                          for t in (2 * math.pi * k / n for k in range(n))]
+        A, B = ring(a), ring(b)
+        for k in range(n): self.quad([A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]], mat)
+
+    def ball(self, c, rx, ry, rz, mat, n=8, m=5, top=1.0, bottom=0.0):
+        """Ellipsoid between two heights (0..1), so half shells work for umbrellas."""
+        P = lambda i, j: (lambda t, p: (c[0] + rx * math.sin(p) * math.cos(t), c[1] - ry * math.cos(p),
+                                        c[2] - rz * math.sin(p) * math.sin(t)))(
+            2 * math.pi * i / n, math.pi * (bottom + (top - bottom) * j / m))
+        for i in range(n):
+            for j in range(m): self.quad([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], mat)
+
+    def tris(self): return sum(len(f) - 2 for f in self.f)
+
+
+def export(mesh, name, out, meta):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([(x, -z, y) for x, y, z in mesh.v], [], mesh.f)
+    uv = me.uv_layers.new(name="UVMap")
+    uv.data.foreach_set("uv", [c for u, v in mesh.uv for c in (u, 1 - v)])   # exporter flips v back
+    for n in mesh.names:
+        m = bpy.data.materials.new(n)
+        m.use_nodes = True
+        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*MATERIALS[n], 1)
+        me.materials.append(m)
+    me.polygons.foreach_set("material_index", mesh.m)
+    me.update()
+    bpy.context.collection.objects.link(bpy.data.objects.new(name, me))
+    out = pathlib.Path(out)
+    bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), export_format="GLB", export_yup=True)
+    xs, ys, zs = zip(*mesh.v)
+    data = {"id": name, "size": [round(max(a) - min(a), 2) for a in (xs, ys, zs)], "triangles": mesh.tris(), **meta}
+    (out / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    print(f"MODULE {name}: {mesh.tris()} tris {data['size']}")

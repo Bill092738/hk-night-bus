@@ -1,0 +1,96 @@
+using System.Numerics;
+using System.Text.Json;
+using Microsoft.Xna.Framework.Graphics;
+using SharpGLTF.Schema2;
+using Color = Microsoft.Xna.Framework.Color;
+using Texture2D = Microsoft.Xna.Framework.Graphics.Texture2D;
+
+namespace NightBus.Game;
+
+/// <summary>One material's triangles from a GLB, as a flat triangle list.</summary>
+public sealed record Part(string Material, Vector3 Color, Vector3[] Pos, Vector3[] Normal, Vector2[] Uv);
+
+public sealed record SignInfo(string Text, bool Neon, float[] Light);
+
+public sealed class Assets
+{
+    public string Root { get; } = FindRoot();
+    public Dictionary<string, List<Part>> Modules { get; } = [];
+    public Dictionary<string, Texture2D> Textures { get; } = [];
+    public Dictionary<string, SignInfo[]> Signs { get; }
+
+    private readonly GraphicsDevice _gd;
+
+    public Assets(GraphicsDevice gd)
+    {
+        _gd = gd;
+        foreach (string f in Directory.GetFiles(Path("modules"), "*.glb"))
+            Modules[System.IO.Path.GetFileNameWithoutExtension(f)] = LoadGlb(f);
+        var files = Directory.GetFiles(Path("textures")).Where(f => f.EndsWith(".jpg") || f.EndsWith(".png")).ToArray();
+        var decoded = files.AsParallel().Select(f => (Name: System.IO.Path.GetFileNameWithoutExtension(f), Mips: Decode(f))).ToArray();
+        foreach (var (name, mips) in decoded) Textures[name] = Upload(mips);
+        Signs = JsonSerializer.Deserialize<Dictionary<string, SignInfo[]>>(File.ReadAllText(Path("textures/signs.json")),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+    }
+
+    public string Path(string relative) => System.IO.Path.Combine(Root, relative);
+
+    public Effect Effect(string name) => new(_gd, File.ReadAllBytes(Path($"shaders/bin/{name}.mgfx")));
+
+    private static string FindRoot()
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+            if (Directory.Exists(System.IO.Path.Combine(d.FullName, "assets", "modules"))) return System.IO.Path.Combine(d.FullName, "assets");
+        throw new DirectoryNotFoundException("assets folder not found next to the game or above it");
+    }
+
+    private static List<Part> LoadGlb(string file)
+    {
+        var parts = new List<Part>();
+        foreach (var node in ModelRoot.Load(file).LogicalNodes.Where(n => n.Mesh != null))
+            foreach (var prim in node.Mesh.Primitives)
+            {
+                var p = prim.GetVertexAccessor("POSITION").AsVector3Array();
+                var n = prim.GetVertexAccessor("NORMAL").AsVector3Array();
+                var t = prim.GetVertexAccessor("TEXCOORD_0").AsVector2Array();
+                var idx = prim.GetTriangleIndices().SelectMany(x => new[] { x.A, x.B, x.C }).ToArray();
+                var m = node.WorldMatrix;
+                var c = prim.Material.FindChannel("BaseColor")!.Value.Color;
+                parts.Add(new(prim.Material.Name, new(c.X, c.Y, c.Z), [.. idx.Select(i => Vector3.Transform(p[i], m))],
+                    [.. idx.Select(i => Vector3.TransformNormal(n[i], m))], [.. idx.Select(i => t[i])]));
+            }
+        return parts;
+    }
+
+    private static List<(int W, int H, Color[] Px)> Decode(string file)
+    {
+        using var s = File.OpenRead(file);
+        var img = StbImageSharp.ImageResult.FromStream(s, StbImageSharp.ColorComponents.RedGreenBlueAlpha);
+        var px = new Color[img.Width * img.Height];
+        System.Runtime.InteropServices.MemoryMarshal.Cast<byte, Color>(img.Data).CopyTo(px);
+        var mips = new List<(int, int, Color[])> { (img.Width, img.Height, px) };
+        for (int w = img.Width, h = img.Height; w > 1 || h > 1;)
+        {
+            int nw = Math.Max(1, w / 2), nh = Math.Max(1, h / 2);
+            var src = mips[^1].Item3;
+            var dst = new Color[nw * nh];
+            for (int y = 0; y < nh; y++)
+                for (int x = 0; x < nw; x++)
+                {
+                    int x1 = Math.Min(x * 2 + 1, w - 1), y1 = Math.Min(y * 2 + 1, h - 1);
+                    Color a = src[y * 2 * w + x * 2], b = src[y * 2 * w + x1], c = src[y1 * w + x * 2], d = src[y1 * w + x1];
+                    dst[y * nw + x] = new Color((a.R + b.R + c.R + d.R) / 4, (a.G + b.G + c.G + d.G) / 4, (a.B + b.B + c.B + d.B) / 4, 255);
+                }
+            mips.Add((nw, nh, dst));
+            (w, h) = (nw, nh);
+        }
+        return mips;
+    }
+
+    private Texture2D Upload(List<(int W, int H, Color[] Px)> mips)
+    {
+        var t = new Texture2D(_gd, mips[0].W, mips[0].H, true, SurfaceFormat.Color);
+        for (int i = 0; i < mips.Count; i++) t.SetData(i, null, mips[i].Px, 0, mips[i].Px.Length);
+        return t;
+    }
+}

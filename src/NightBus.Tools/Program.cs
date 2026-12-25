@@ -1,0 +1,53 @@
+using System.Diagnostics;
+using NightBus.Core;
+using ShadowDusk.Compiler;
+using ShadowDusk.Core;
+
+return args switch
+{
+    ["shaders", var src, var dst] => Shaders(src, dst),
+    ["check", var n] => Check(int.Parse(n)),
+    _ => Usage(),
+};
+
+static int Usage()
+{
+    Console.Error.WriteLine("usage: NightBus.Tools shaders <src-dir> <out-dir> | check <seed-count>");
+    return 2;
+}
+
+static int Shaders(string src, string dst)
+{
+    Directory.CreateDirectory(dst);
+    string common = File.ReadAllText(Path.Combine(src, "common.fxh"));
+    int failed = 0;
+    foreach (string fx in Directory.GetFiles(src, "*.fx").Order())
+    {
+        // common.fxh is spliced in, with #line so errors point at the real file.
+        string code = common + "\n#line 1\n" + File.ReadAllText(fx);
+        var r = new EffectCompiler().CompileAsync(code, new CompilerOptions { Target = PlatformTarget.OpenGL }).Result;
+        string name = Path.GetFileNameWithoutExtension(fx);
+        if (r.IsSuccess) File.WriteAllBytes(Path.Combine(dst, name + ".mgfx"), r.Value.Data);
+        else { failed++; foreach (var e in r.Error) Console.Error.WriteLine($"{name}.fx: {e}"); }
+        Console.WriteLine($"{name}: {(r.IsSuccess ? r.Value.Data.Length + " bytes" : "FAILED")}");
+    }
+    return failed == 0 ? 0 : 1;
+}
+
+static int Check(int count)
+{
+    var sw = Stopwatch.StartNew();
+    int bad = 0;
+    var prints = new System.Collections.Concurrent.ConcurrentDictionary<ulong, byte>();
+    Parallel.For(1, count + 1, i =>
+    {
+        var l = new StreetLayout((ulong)i);
+        var errors = LayoutCheck.Run(l);
+        if (l.Fingerprint() != new StreetLayout((ulong)i).Fingerprint()) errors.Add("not deterministic");
+        prints.TryAdd(l.Fingerprint(), 0);
+        if (errors.Count == 0) return;
+        if (Interlocked.Increment(ref bad) <= 10) Console.WriteLine($"seed {i}: {errors.Count} problems, e.g. {string.Join("; ", errors.Take(3))}");
+    });
+    Console.WriteLine($"{count - bad}/{count} seeds pass, {prints.Count} distinct streets, {sw.Elapsed.TotalSeconds:F1}s");
+    return bad == 0 && prints.Count == count ? 0 : 1;
+}

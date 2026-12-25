@@ -1,0 +1,18 @@
+{
+  "id": "wl_floor_a",
+  "size": [
+    3.0,
+    3.2,
+    1.03
+  ],
+  "triangles": 316,
+  "type": "floor",
+  "tags": [
+    "walled"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

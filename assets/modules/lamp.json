@@ -1,0 +1,18 @@
+{
+  "id": "lamp",
+  "size": [
+    0.28,
+    7.08,
+    1.65
+  ],
+  "triangles": 66,
+  "type": "prop",
+  "tags": [
+    "street"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

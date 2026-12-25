@@ -1,0 +1,46 @@
+using System.Text.Json;
+
+namespace NightBus.Core;
+
+/// <summary>Every look parameter the author tunes. Saved as JSON, blended between districts.</summary>
+public sealed class Preset
+{
+    public float FogDensity { get; set; } = 0.018f;
+    public float[] FogColor { get; set; } = [0.045f, 0.040f, 0.050f];
+    public float GlowAmount { get; set; } = 1f;
+    public float SodiumWarmth { get; set; } = 0.75f;
+    public float SodiumIntensity { get; set; } = 1f;
+    public float NeonIntensity { get; set; } = 1f;
+    public float WindowIntensity { get; set; } = 1f;
+    public float Ambient { get; set; } = 1f;
+    public float BloomThreshold { get; set; } = 1f;
+    public float BloomAmount { get; set; } = 0.6f;
+    public float Wetness { get; set; } = 0.8f;
+    public float StreakLength { get; set; } = 1f;
+    public float RainAmount { get; set; } = 0.6f;
+    public float DropSize { get; set; } = 1f;
+    public float CabinLight { get; set; } = 0.35f;
+    public float Exposure { get; set; } = 1f;
+    public float Temperature { get; set; }
+    public float Contrast { get; set; } = 1.05f;
+    public float Grain { get; set; } = 0.035f;
+    public float Vignette { get; set; } = 0.35f;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    public static Preset Load(string path) => JsonSerializer.Deserialize<Preset>(File.ReadAllText(path), Json)!;
+    public void Save(string path) => File.WriteAllText(path, JsonSerializer.Serialize(this, Json) + "\n");
+
+    public static Preset Lerp(Preset a, Preset b, float t)
+    {
+        var r = new Preset();
+        foreach (var p in typeof(Preset).GetProperties())
+        {
+            if (p.PropertyType == typeof(float))
+                p.SetValue(r, (float)p.GetValue(a)! + ((float)p.GetValue(b)! - (float)p.GetValue(a)!) * t);
+            else if (p.PropertyType == typeof(float[]))
+                p.SetValue(r, ((float[])p.GetValue(a)!).Zip((float[])p.GetValue(b)!, (x, y) => x + (y - x) * t).ToArray());
+        }
+        return r;
+    }
+}

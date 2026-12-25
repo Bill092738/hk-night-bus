@@ -1,0 +1,360 @@
+using System.Diagnostics;
+using System.Numerics;
+using FontStashSharp;
+using ImGuiNET;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using NightBus.Core;
+using Color = Microsoft.Xna.Framework.Color;
+using GameTime = Microsoft.Xna.Framework.GameTime;
+using Rectangle = Microsoft.Xna.Framework.Rectangle;
+using XV2 = Microsoft.Xna.Framework.Vector2;
+
+namespace NightBus.Game;
+
+public sealed class NightBusGame : Microsoft.Xna.Framework.Game
+{
+    private static readonly string[] Quick = ["U01A", "U01D", "U05A", "L01A", "L09A"];
+    private const float LookSpeed = .0025f, MoveSeconds = 1.6f;
+
+    private readonly Options _o;
+    private readonly Microsoft.Xna.Framework.GraphicsDeviceManager _gdm;
+    private Assets _assets = null!;
+    private Renderer _renderer = null!;
+    private Street _street = null!;
+    private StreetLayout _layout = null!;
+    private ImGuiLayer _imgui = null!;
+    private SpriteBatch _batch = null!;
+    private readonly FontSystem _fonts = new();
+    private List<Seat> _seats = null!;
+    private readonly Dictionary<string, Preset> _presets = [];
+    private Ride _ride = new();
+
+    private ulong _seed;
+    private Seat _seat = null!;
+    private Seat? _from, _looking;
+    private float _move = 1, _yaw, _pitch, _time, _scale;
+    private bool _outside, _panel, _hud, _focused;
+    private string? _hold;
+    private string _message = "";
+    private float _messageUntil;
+    private KeyboardState _keys;
+    private Process? _ffmpeg;
+    private byte[] _frame = [];
+    private int _frames;
+    private readonly Stopwatch _bench = new();
+    private readonly List<double> _frameMs = [];
+    public bool Failed { get; private set; }
+
+    public NightBusGame(Options o)
+    {
+        _o = o;
+        _gdm = new(this)
+        {
+            GraphicsProfile = GraphicsProfile.HiDef, PreferredBackBufferWidth = o.Width, PreferredBackBufferHeight = o.Height,
+            SynchronizeWithVerticalRetrace = !o.Unattended, HardwareModeSwitch = false, IsFullScreen = o.Fullscreen && !o.Unattended,
+        };
+        IsFixedTimeStep = false;
+        Window.Title = "香港夜間巴士 HK Night Bus";
+        Window.AllowUserResizing = true;
+        (_outside, _panel, _hud, _hold, _scale) = (o.Outside, o.Panel, o.Hud, o.Preset, o.Scale);
+        (_yaw, _pitch) = (o.Yaw * MathF.PI / 180, o.Pitch * MathF.PI / 180);
+    }
+
+    protected override void LoadContent()
+    {
+        _assets = new(GraphicsDevice);
+        _renderer = new(GraphicsDevice, _assets);
+        _batch = new(GraphicsDevice);
+        _imgui = new(GraphicsDevice, Math.Max(1, _o.Height / 1080f));
+        _fonts.AddFont(File.ReadAllBytes(_assets.Path("fonts/LXGWWenKaiTC-Bold.ttf")));
+        _seats = Seat.Load(_assets.Path("seats.json"));
+        _seat = _seats.Find(s => s.Id == _o.Seat) ?? throw new ArgumentException($"no seat {_o.Seat}");
+        foreach (string n in (string[])["oldtown", "walled"]) _presets[n] = Preset.Load(_assets.Path($"presets/{n}.json"));
+        if (_hold != null && !_presets.ContainsKey(_hold)) throw new ArgumentException($"no preset {_hold}");
+        ResizeTargets();
+        NewStreet(_o.Seed);
+        if (_o.S is { } s) _ride.Start(s);
+        if (_o.Unattended && _o.S == null) _ride.Start(125);
+    }
+
+    private void ResizeTargets()
+    {
+        var pp = GraphicsDevice.PresentationParameters;
+        int w = _o.Unattended ? _o.Width : pp.BackBufferWidth, h = _o.Unattended ? _o.Height : pp.BackBufferHeight;
+        _renderer.Resize(w, h, _scale);
+    }
+
+    private void NewStreet(ulong seed)
+    {
+        _seed = seed;
+        _street?.Dispose();
+        var sw = Stopwatch.StartNew();
+        _layout = new(seed);
+        _street = new(GraphicsDevice, _layout, _assets);
+        _ride = new();
+        Console.WriteLine($"seed {seed}: {_street.Triangles:N0} triangles, {_street.Emitters.Count} lights, built in {sw.ElapsedMilliseconds} ms");
+    }
+
+    private Preset Current => _hold != null ? _presets[_hold] : Preset.Lerp(_presets["oldtown"], _presets["walled"], StreetLayout.WalledBlend(_ride.S));
+
+    private BusPose Pose()
+    {
+        // Ride height comes from both axles, so the body pitches with the slope.
+        const float Axle = 3.6f;
+        Frame f = _layout.Path.At(_ride.S), a = _layout.Path.At(_ride.S + Axle), b = _layout.Path.At(_ride.S - Axle);
+        float k = Math.Clamp(_ride.Speed / 5, 0, 1);
+        float bounce = (MathF.Sin(_time * 7.3f) * .4f + MathF.Sin(_time * 11.9f + 1)) * .0035f * k;
+        float roll = (MathF.Sin(_time * 1.7f) + MathF.Sin(_time * 2.9f + 2) * .6f) * .0035f * k;
+        var fwd = Vector3.Normalize(a.Pos - b.Pos);
+        var right = Vector3.Normalize(Vector3.Cross(fwd, Vector3.UnitY) + Vector3.UnitY * roll);
+        var up = Vector3.Cross(right, fwd);
+        return new((a.Pos + b.Pos) / 2 + up * bounce, right, up, fwd, _ride.S, _ride.Speed);
+    }
+
+    private Vector3 EyeInBus()
+    {
+        if (_move >= 1 || _from == null) return _seat.Eye;
+        float t = _move * _move * (3 - 2 * _move);
+        Vector3 a = _from.Eye, b = _seat.Eye;
+        // Out to the aisle, along it (by the stairs when changing deck), then into the seat.
+        List<Vector3> path = [a, new(0, a.Y + .25f, a.Z)];
+        if (_from.Deck != _seat.Deck) { path.Add(new(.1f, a.Y + .25f, 2.2f)); path.Add(new(.1f, b.Y + .25f, 2.2f)); }
+        path.Add(new(0, b.Y + .25f, b.Z));
+        path.Add(b);
+        float total = 0;
+        for (int i = 1; i < path.Count; i++) total += Vector3.Distance(path[i - 1], path[i]);
+        float want = t * total;
+        for (int i = 1; i < path.Count; i++)
+        {
+            float d = Vector3.Distance(path[i - 1], path[i]);
+            if (want <= d) return Vector3.Lerp(path[i - 1], path[i], d < 1e-4f ? 1 : want / d);
+            want -= d;
+        }
+        return b;
+    }
+
+    private View Camera(BusPose b)
+    {
+        Vector3 World(Vector3 p) => b.Pos + b.Right * p.X + b.Up * p.Y + b.Forward * p.Z;
+        if (_outside)
+        {
+            float s = Math.Max(_ride.S + 17, 2);
+            var f = _layout.Path.At(s);
+            var eye = f.At(1.5f, 2.0f);
+            var to = Vector3.Normalize(World(new(0, 2.6f, 4)) - eye);
+            var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -_yaw);
+            return new(eye, Vector3.Transform(to, turn), Vector3.UnitY, 62 * MathF.PI / 180, false);
+        }
+        float cp = MathF.Cos(_pitch);
+        var dir = b.Right * (MathF.Sin(_yaw) * cp) + b.Up * MathF.Sin(_pitch) + b.Forward * (MathF.Cos(_yaw) * cp);
+        return new(World(EyeInBus()), dir, b.Up, 68 * MathF.PI / 180, true);
+    }
+
+    protected override void Update(GameTime gt)
+    {
+        float dt = _o.Unattended ? 1f / _o.Fps : Math.Min((float)gt.ElapsedGameTime.TotalSeconds, .1f);
+        // An unattended run advances exactly one step per drawn frame, so recordings are repeatable.
+        if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Update(dt); }
+        if (_move < 1) _move = Math.Min(1, _move + dt / (_from?.Deck == _seat.Deck ? MoveSeconds : MoveSeconds * 1.8f));
+        if (_ride.Ended > Ride.FadeSeconds) NewStreet(_seed + 1);
+        if (!_o.Unattended) Input();
+        base.Update(gt);
+    }
+
+    private void Input()
+    {
+        var pp = GraphicsDevice.PresentationParameters;
+        if (pp.BackBufferWidth != _renderer.Output.Width || pp.BackBufferHeight != _renderer.Output.Height) ResizeTargets();
+        var k = Keyboard.GetState();
+        bool Hit(Keys key) => k.IsKeyDown(key) && _keys.IsKeyUp(key);
+        if (Hit(Keys.Escape)) Exit();
+        if (Hit(Keys.Tab)) { _panel = !_panel; _focused = false; }
+        if (Hit(Keys.C)) { _outside = !_outside; _yaw = _pitch = 0; }
+        if (Hit(Keys.Space)) _ride.Paused = !_ride.Paused;
+        if (Hit(Keys.N)) NewStreet(_seed + 1);
+        if (Hit(Keys.H)) _hud = !_hud;
+        if (Hit(Keys.F11)) _gdm.ToggleFullScreen();
+        if (Hit(Keys.F12)) Screenshot(Path.Combine("out", $"shot_{_seed}_{_ride.S:F0}_{_seat.Id}_{DateTime.Now:HHmmss}.png"));
+        for (int i = 0; i < Quick.Length; i++) if (Hit(Keys.D1 + i)) Sit(_seats.Find(s => s.Id == Quick[i])!);
+
+        _looking = null;
+        if (!_outside && _move >= 1)
+        {
+            float cp = MathF.Cos(_pitch);
+            var dir = new Vector3(MathF.Sin(_yaw) * cp, MathF.Sin(_pitch), MathF.Cos(_yaw) * cp);
+            _looking = _seats.Where(s => !s.Occupied && s != _seat && s.Deck == _seat.Deck)
+                .Select(s => (s, a: Vector3.Dot(Vector3.Normalize(new Vector3(s.X, s.Y + .7f, s.Z) - _seat.Eye), dir)))
+                .Where(x => x.a > .985f).OrderByDescending(x => x.a).Select(x => x.s).FirstOrDefault();
+            if (_looking != null && Hit(Keys.E)) Sit(_looking);
+        }
+        _keys = k;
+
+        bool capture = IsActive && !_panel;
+        IsMouseVisible = !capture;
+        int cx = pp.BackBufferWidth / 2, cy = pp.BackBufferHeight / 2;
+        if (capture)
+        {
+            var m = Mouse.GetState();
+            if (_focused)
+            {
+                float limit = _seat.YawLimit * MathF.PI / 180;
+                _yaw = Math.Clamp(_yaw + (m.X - cx) * LookSpeed, -limit, limit);
+                _pitch = Math.Clamp(_pitch - (m.Y - cy) * LookSpeed, -1.2f, 1.2f);
+            }
+            Mouse.SetPosition(cx, cy);
+        }
+        _focused = capture;
+    }
+
+    private void Sit(Seat s)
+    {
+        _outside = false;
+        if (s == _seat || s.Occupied) return;
+        (_from, _seat, _move) = (_seat, s, 0);
+    }
+
+    protected override void Draw(GameTime gt)
+    {
+        if (_o.Bench > 0) { GraphicsDevice.SetRenderTarget(null); _bench.Restart(); }
+        var pose = Pose();
+        _renderer.Draw(_street, Current, Camera(pose), pose, _time, _o.Unattended ? 1 : _ride.Fade);
+        var output = _renderer.Output;
+        GraphicsDevice.SetRenderTarget(output);
+        if (_hud) Hud(output.Width, output.Height);
+        if (_panel) Panel(output.Width, output.Height, (float)gt.ElapsedGameTime.TotalSeconds);
+        GraphicsDevice.SetRenderTarget(null);
+        if (!_o.Unattended)
+        {
+            _batch.Begin(blendState: BlendState.Opaque);
+            _batch.Draw(output, GraphicsDevice.Viewport.Bounds, Color.White);
+            _batch.End();
+        }
+        _frames++;
+        if (_o.Record != null) RecordFrame();
+        else if (_o.Bench > 0) BenchFrame();
+        else if (_o.Screenshot != null && _frames == (_o.Unattended ? 30 : 3)) { Screenshot(_o.Screenshot); if (_o.Exit) Exit(); }
+        base.Draw(gt);
+    }
+
+    private void Hud(int w, int h)
+    {
+        var font = _fonts.GetFont(h / 40f);
+        var small = _fonts.GetFont(h / 54f);
+        _batch.Begin();
+        void Text(SpriteFontBase f, string s, float y, float alpha)
+        {
+            var size = f.MeasureString(s);
+            var at = new XV2((w - size.X) / 2, y);
+            _batch.DrawString(f, s, at + new XV2(2, 2), Color.Black * alpha * .8f);
+            _batch.DrawString(f, s, at, new Color(240, 232, 214) * alpha);
+        }
+        if (_ride.Clock is > 1 and < 8 && !_o.Unattended)
+        {
+            float a = Math.Clamp(Math.Min(_ride.Clock - 1, 8 - _ride.Clock), 0, 1);
+            Text(font, "香港夜間巴士　樣片", h * .80f, a);
+            Text(small, "滑鼠 轉頭　1–5 座位　E 坐下　C 車外　空白鍵 停車　N 新街道　Tab 調參　F12 截圖　H 隱藏文字", h * .85f, a * .9f);
+        }
+        if (_looking != null) Text(small, $"E　坐到 {_looking.Id}", h * .56f, .9f);
+        if (_time < _messageUntil) Text(small, _message, h * .92f, .9f);
+        _batch.End();
+    }
+
+    private void Panel(int w, int h, float dt)
+    {
+        _imgui.Begin(dt, w, h, Mouse.GetState());
+        ImGui.SetNextWindowPos(new(16, 16), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSize(new Vector2(400, 640) * ImGui.GetIO().FontGlobalScale, ImGuiCond.FirstUseEver);
+        ImGui.Begin("Look (Tab to close)");
+        string region = _hold ?? (StreetLayout.WalledBlend(_ride.S) < .5f ? "oldtown" : "walled");
+        ImGui.Text($"{ImGui.GetIO().Framerate:F0} fps   seed {_seed}   {_ride.S / 1000:F3} km   {_ride.Speed * 3.6f:F0} km/h");
+        ImGui.Text($"Editing preset: {region}");
+        bool hold = _hold != null;
+        if (ImGui.Checkbox("Hold this preset", ref hold)) _hold = hold ? region : null;
+        ImGui.SameLine();
+        bool stop = _ride.Paused;
+        if (ImGui.Checkbox("Stop bus", ref stop)) _ride.Paused = stop;
+        var p = _presets[region];
+        void F(string label, Func<Preset, float> get, Action<Preset, float> set, float min, float max)
+        {
+            float v = get(p);
+            if (ImGui.SliderFloat(label, ref v, min, max)) set(p, v);
+        }
+        ImGui.SeparatorText("Air");
+        F("fogDensity", x => x.FogDensity, (x, v) => x.FogDensity = v, 0, .08f);
+        var fog = new Vector3(p.FogColor[0], p.FogColor[1], p.FogColor[2]) * 5;
+        if (ImGui.ColorEdit3("fogColor (x5)", ref fog)) p.FogColor = [fog.X / 5, fog.Y / 5, fog.Z / 5];
+        F("glowAmount", x => x.GlowAmount, (x, v) => x.GlowAmount = v, 0, 4);
+        ImGui.SeparatorText("Lights");
+        F("sodiumWarmth", x => x.SodiumWarmth, (x, v) => x.SodiumWarmth = v, 0, 1);
+        F("sodiumIntensity", x => x.SodiumIntensity, (x, v) => x.SodiumIntensity = v, 0, 3);
+        F("neonIntensity", x => x.NeonIntensity, (x, v) => x.NeonIntensity = v, 0, 3);
+        F("windowIntensity", x => x.WindowIntensity, (x, v) => x.WindowIntensity = v, 0, 3);
+        F("ambient", x => x.Ambient, (x, v) => x.Ambient = v, 0, 4);
+        F("cabinLight", x => x.CabinLight, (x, v) => x.CabinLight = v, 0, 1);
+        ImGui.SeparatorText("Bloom");
+        F("bloomThreshold", x => x.BloomThreshold, (x, v) => x.BloomThreshold = v, 0, 4);
+        F("bloomAmount", x => x.BloomAmount, (x, v) => x.BloomAmount = v, 0, 2);
+        ImGui.SeparatorText("Wet road and glass");
+        F("wetness", x => x.Wetness, (x, v) => x.Wetness = v, 0, 1);
+        F("streakLength", x => x.StreakLength, (x, v) => x.StreakLength = v, .1f, 3);
+        F("rainAmount", x => x.RainAmount, (x, v) => x.RainAmount = v, 0, 1);
+        F("dropSize", x => x.DropSize, (x, v) => x.DropSize = v, .4f, 2.5f);
+        ImGui.SeparatorText("Grade");
+        F("exposure", x => x.Exposure, (x, v) => x.Exposure = v, .2f, 3);
+        F("temperature", x => x.Temperature, (x, v) => x.Temperature = v, -1, 1);
+        F("contrast", x => x.Contrast, (x, v) => x.Contrast = v, .7f, 1.5f);
+        F("grain", x => x.Grain, (x, v) => x.Grain = v, 0, .15f);
+        F("vignette", x => x.Vignette, (x, v) => x.Vignette = v, 0, 1);
+        string file = _assets.Path($"presets/{region}.json");
+        if (ImGui.Button("Save")) { p.Save(file); Say($"saved {region}.json"); }
+        ImGui.SameLine();
+        if (ImGui.Button("Revert")) { _presets[region] = Preset.Load(file); Say($"reloaded {region}.json"); }
+        ImGui.End();
+        _imgui.End();
+    }
+
+    private void Say(string s) { _message = s; _messageUntil = _time + 3; }
+
+    private void Screenshot(string file)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
+        using (var s = File.Create(file)) _renderer.Output.SaveAsPng(s, _renderer.Output.Width, _renderer.Output.Height);
+        Say(file);
+        Console.WriteLine($"saved {file} (seed {_seed}, {_ride.S:F1} m, seat {_seat.Id})");
+    }
+
+    private void RecordFrame()
+    {
+        int w = _renderer.Output.Width, h = _renderer.Output.Height;
+        if (_ffmpeg == null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_o.Record!))!);
+            var psi = new ProcessStartInfo("ffmpeg") { RedirectStandardInput = true };
+            foreach (string a in (string[])["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", $"{w}x{h}", "-r", $"{_o.Fps}", "-i", "-",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", _o.Record!]) psi.ArgumentList.Add(a);
+            _ffmpeg = Process.Start(psi)!;
+            _frame = new byte[w * h * 4];
+        }
+        _renderer.Output.GetData(_frame);
+        _ffmpeg.StandardInput.BaseStream.Write(_frame);
+        if (_frames < _o.Seconds * _o.Fps) return;
+        _ffmpeg.StandardInput.Close();
+        _ffmpeg.WaitForExit();
+        Failed = _ffmpeg.ExitCode != 0;
+        Console.WriteLine(Failed ? "ffmpeg failed" : $"recorded {_o.Record}: {_frames} frames");
+        Exit();
+    }
+
+    private readonly Color[] _pixel = new Color[1];
+    private void BenchFrame()
+    {
+        // Reading one pixel back forces the GPU to finish, so this is whole-frame time rather than submit time.
+        _renderer.Output.GetData(0, new Rectangle(0, 0, 1, 1), _pixel, 0, 1);
+        if (_frames > 20) _frameMs.Add(_bench.Elapsed.TotalMilliseconds);
+        if (_frames < _o.Bench + 20) return;
+        _frameMs.Sort();
+        Console.WriteLine($"{_frameMs.Count} frames at {_o.Width}x{_o.Height} x{_scale}: median {_frameMs[_frameMs.Count / 2]:F2} ms, 99% {_frameMs[(int)(_frameMs.Count * .99)]:F2} ms");
+        Exit();
+    }
+}

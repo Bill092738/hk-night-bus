@@ -1,0 +1,8 @@
+#!/bin/bash
+# Self-contained builds for both platforms into dist/. They need no .NET install.
+set -eu
+cd "$(dirname "$0")/.."
+for rid in linux-x64 win-x64; do
+  dotnet publish src/NightBus.Game -c Release -r "$rid" --self-contained -o "dist/$rid" -v q --nologo
+done
+du -sh dist/*

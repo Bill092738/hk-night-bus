@@ -1,0 +1,18 @@
+{
+  "id": "tl_ground_shop",
+  "size": [
+    3.0,
+    3.6,
+    1.45
+  ],
+  "triangles": 84,
+  "type": "ground",
+  "tags": [
+    "old"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

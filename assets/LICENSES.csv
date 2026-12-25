@@ -1,0 +1,9 @@
+file,source,author,license,downloaded,notes
+textures/asphalt.jpg;asphalt_n.jpg,https://ambientcg.com/view?id=Asphalt025C,ambientCG,CC0-1.0,2026-12-25,resized and recompressed
+textures/concrete.jpg,https://ambientcg.com/view?id=Concrete034,ambientCG,CC0-1.0,2026-12-25,resized and recompressed
+textures/plaster.jpg,https://ambientcg.com/view?id=Plaster001,ambientCG,CC0-1.0,2026-12-25,resized and recompressed
+textures/shutter.jpg,https://ambientcg.com/view?id=CorrugatedSteel005,ambientCG,CC0-1.0,2026-12-25,resized and recompressed
+fonts/LXGWWenKaiTC-Bold.ttf,https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc,LXGW,OFL-1.1,2026-12-25,license text in fonts/OFL.txt
+textures/signs_v.png;signs_h.png;dest.png,scripts/make_signs.py,this project,project,2026-12-25,fictional names; drawn with LXGW WenKai TC and Noto CJK (both OFL-1.1)
+textures/tiles.jpg,scripts/import_textures.py,this project,project,2026-12-25,generated
+modules/*.glb,blender/*.py,this project,project,2026-12-25,generated

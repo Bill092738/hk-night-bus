@@ -1,0 +1,26 @@
+{
+  "fogDensity": 0.024,
+  "fogColor": [
+    0.02,
+    0.032,
+    0.026
+  ],
+  "glowAmount": 1,
+  "sodiumWarmth": 0.9,
+  "sodiumIntensity": 1.0,
+  "neonIntensity": 0.9,
+  "windowIntensity": 1.0,
+  "ambient": 2.2,
+  "bloomThreshold": 1.2,
+  "bloomAmount": 0.6,
+  "wetness": 0.85,
+  "streakLength": 1,
+  "rainAmount": 0.7,
+  "dropSize": 1,
+  "cabinLight": 0.12,
+  "exposure": 1.25,
+  "temperature": -0.1,
+  "contrast": 1.05,
+  "grain": 0.03,
+  "vignette": 0.35
+}

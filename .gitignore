@@ -1,0 +1,10 @@
+bin/
+obj/
+!assets/shaders/bin/
+out/
+dist/
+*.user
+.vs/
+.idea/
+.vscode/
+__pycache__/

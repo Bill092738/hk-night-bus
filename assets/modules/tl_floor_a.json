@@ -1,0 +1,18 @@
+{
+  "id": "tl_floor_a",
+  "size": [
+    3.0,
+    3.2,
+    0.64
+  ],
+  "triangles": 124,
+  "type": "floor",
+  "tags": [
+    "old"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}

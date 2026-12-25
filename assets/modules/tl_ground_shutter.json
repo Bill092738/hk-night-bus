@@ -1,0 +1,18 @@
+{
+  "id": "tl_ground_shutter",
+  "size": [
+    3.0,
+    3.6,
+    0.5
+  ],
+  "triangles": 88,
+  "type": "ground",
+  "tags": [
+    "old"
+  ],
+  "tier": "B",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0
+}
