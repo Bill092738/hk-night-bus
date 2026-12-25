@@ -1,0 +1,37 @@
+{
+  "title": "上層十四人",
+  "about": "約五分鐘，三個結局。稽查上了尾班車，核對一個每晚都不對的人數。",
+  "author": "HK Night Bus",
+  "english": {"title": "Fourteen Upstairs", "about": "About five minutes, three endings. An inspector boards the last bus to check a head count that is wrong every night."},
+  "scenes": {
+    "night": {
+      "seed": 73, "seat": "L01A", "weather": "light",
+      "route": {
+        "number": "N73", "destination": "石瀑邨", "length": 735, "walledFrom": 405,
+        "junctions": [ {"at": 300, "left": true, "right": false, "signals": false, "name": "紅牆里", "english": "Hung Cheung Lane"} ],
+        "stops": [
+          {"at": 46, "name": "海旁總站", "english": "Hoi Pong Terminus", "shelter": true},
+          {"at": 249, "name": "紅牆道", "english": "Hung Cheung Road", "shelter": true},
+          {"at": 480, "name": "石瀑街市", "english": "Shek Buk Market", "shelter": false},
+          {"at": 630, "name": "石瀑邨", "english": "Shek Buk Estate", "shelter": false}
+        ],
+        "happenings": [ {"kind": "dark", "at": 360}, {"kind": "dark", "at": 560} ]
+      },
+      "people": [ {"who": "fa05", "at": 258.2, "x": -2.75, "turn": 165, "loose": true} ]
+    },
+    "next": {
+      "seed": 73, "seat": "U13B", "weather": "clear",
+      "route": {
+        "number": "N73", "destination": "石瀑邨", "length": 735, "walledFrom": 405,
+        "junctions": [ {"at": 300, "left": true, "right": false, "signals": false, "name": "紅牆里", "english": "Hung Cheung Lane"} ],
+        "stops": [
+          {"at": 46, "name": "海旁總站", "english": "Hoi Pong Terminus", "shelter": true},
+          {"at": 249, "name": "紅牆道", "english": "Hung Cheung Road", "shelter": true},
+          {"at": 480, "name": "石瀑街市", "english": "Shek Buk Market", "shelter": false},
+          {"at": 630, "name": "石瀑邨", "english": "Shek Buk Estate", "shelter": false}
+        ],
+        "happenings": [ {"kind": "dark", "at": 360}, {"kind": "dark", "at": 560} ]
+      }
+    }
+  }
+}

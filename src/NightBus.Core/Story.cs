@@ -8,7 +8,11 @@ namespace NightBus.Core;
 public sealed class StoryException(string message) : Exception(message);
 
 /// <summary>Someone standing in the street. At: metres along, X: right of the middle of the road, Turn: degrees clockwise from the way the bus travels.</summary>
-public sealed record Bystander(string Who, float At, float X, float Turn = 0, bool Umbrella = false);
+/// <param name="Loose">Not built into the street, so that @vanish can take them away.</param>
+public sealed record Bystander(string Who, float At, float X, float Turn = 0, bool Umbrella = false, bool Loose = false);
+
+/// <summary>The passengers of the upper deck: in their seats and in the window panes, only in the panes, or in neither.</summary>
+public enum Riders { All, Glass, Gone }
 
 /// <summary>One street with its weather and where the player starts. Everything has a default.</summary>
 public sealed record Scene
@@ -32,13 +36,19 @@ public sealed record Scene
         var l = new StreetLayout(Seed, Route);
         foreach (var p in People)
         {
-            var f = l.Path.At(p.At);
-            var at = f.At(p.X, Math.Abs(p.X) > Route.RoadHalf(p.At) ? StreetLayout.KerbHeight : 0);
+            var (at, facing) = Stand(p, l.Path);
             l.Modules.RemoveAll(m => m.Module is "ped" or "ped_umbrella" && Vector3.Distance(m.Pos, at) < .8f);
-            var (sin, cos) = MathF.SinCos(p.Turn * MathF.PI / 180);
-            l.Modules.Add(new(p.Umbrella ? "ped_umbrella" : "ped", at, Vector3.Normalize(f.Forward * cos + f.Right * sin), Vector3.One, Array.IndexOf(Cast.Street, p.Who), 0, 0));
+            if (!p.Loose) l.Modules.Add(new(p.Umbrella ? "ped_umbrella" : "ped", at, facing, Vector3.One, Array.IndexOf(Cast.Street, p.Who), 0, 0));
         }
         return l;
+    }
+
+    /// <summary>Where somebody's feet are, and which way they face.</summary>
+    public (Vector3 At, Vector3 Facing) Stand(Bystander p, StreetPath path)
+    {
+        var f = path.At(p.At);
+        var (sin, cos) = MathF.SinCos(p.Turn * MathF.PI / 180);
+        return (f.At(p.X, Math.Abs(p.X) > Route.RoadHalf(p.At) ? StreetLayout.KerbHeight : 0), Vector3.Normalize(f.Forward * cos + f.Right * sin));
     }
 }
 

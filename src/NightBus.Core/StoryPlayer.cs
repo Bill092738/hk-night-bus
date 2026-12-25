@@ -20,6 +20,10 @@ public interface IStage
     /// <summary>Null goes back to blending by district.</summary>
     void Hold(string? preset);
     void Fade(bool visible, float seconds);
+    /// <summary>Who is seen on the upper deck. Every scene begins with all of them.</summary>
+    void Show(Riders riders) { }
+    /// <summary>Take a loose bystander of the scene away.</summary>
+    void Vanish(string who) { }
     /// <summary>Say a line of the script aloud, counting from 0. Returns how many seconds it takes, 0 if it is not to be heard.</summary>
     float Speak(int line) => 0;
     /// <summary>The story could be taken up again from here: the stage as it is now, and this step next.</summary>
@@ -209,6 +213,8 @@ public sealed class StoryPlayer(Story story, IStage stage)
                 stage.Ride.Paused = first == "hold";
                 if (first == "go") stage.Ride.Leave();
                 break;
+            case "riders": stage.Show(Enum.Parse<Riders>(first, true)); break;
+            case "vanish": stage.Vanish(first); break;
             case "fade":
                 _wait = d.Number(1, DefaultFade);
                 stage.Fade(first == "in", _wait);

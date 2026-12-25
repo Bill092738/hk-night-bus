@@ -82,6 +82,21 @@ public class StoryTests
     }
 
     [Fact]
+    public void RidersAndLoosePeopleCanBeSentAway()
+    {
+        const string Json = """{ "title": "t", "scenes": { "a": { "people": [ { "who": "fa05", "at": 150, "x": -2.75, "loose": true }, { "who": "ma02", "at": 160, "x": -2.75 } ] } } }""";
+        var story = Write(Json, "@scene a\n@riders glass\n@vanish fa05\nx");
+        // Only those who stay are part of the street.
+        var scene = story.Scenes["a"];
+        var street = scene.Build();
+        bool Built(int i) => street.Modules.Any(m => m.Module == "ped" && System.Numerics.Vector3.Distance(m.Pos, scene.Stand(scene.People[i], street.Path).At) < .01f);
+        Assert.False(Built(0));
+        Assert.True(Built(1));
+        Assert.Contains("loose", Assert.Throws<StoryException>(() => Write(Json, "@scene a\n@vanish ma02")).Message);
+        Assert.Contains("glass", Assert.Throws<StoryException>(() => Write(Json, "@scene a\n@riders half")).Message);
+    }
+
+    [Fact]
     public void EveryStoryInTheFolderPlaysToTheEndAndIsReachedInFull()
     {
         var folders = Directory.GetDirectories(Path.Combine(Root, "stories"));

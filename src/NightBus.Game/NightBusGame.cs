@@ -95,7 +95,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _picture = new(GraphicsDevice);
         _seats = Seat.Load(Path.Combine(root, "seats.json"));
         _seat = _seats.Find(s => s.Id == _o.Seat) ?? throw new ArgumentException($"no seat {_o.Seat}");
-        foreach (string n in (string[])["seafront", "oldtown", "walled"]) _presets[n] = Preset.Load(Path.Combine(root, $"presets/{n}.json"));
+        foreach (string f in Directory.GetFiles(Path.Combine(root, "presets"), "*.json")) _presets[Path.GetFileNameWithoutExtension(f)] = Preset.Load(f);
         if (_hold != null && !_presets.ContainsKey(_hold)) throw new ArgumentException($"no preset {_hold}");
         FindStories();
         if (!_o.Unattended) _saves = new(Path.Combine(Settings.Folder, "saves"));
@@ -164,6 +164,8 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _weather.Settle();
         (_seat, _walk) = (_seats.Find(s => s.Id == _scene.Seat)!, null);
         LeaveFoot();
+        _riders = Riders.All;
+        _vanished.Clear();
         if (_story != null) (_hold, _outside, _eye, _yaw, _pitch, _turn, _shown, _shownTo, _shownRate) = (_scene.Preset, false, null, 0, 0, null, _o.Unattended ? 1 : 0, 1, 1 / StoryPlayer.DefaultFade);
         else (_shown, _shownTo) = (1, 1);
         (_focused, _titleAge) = (false, 0);
@@ -512,8 +514,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         for (int i = 0; i < _signals.Length; i++) _signals[i] = Signals.On((Lens)i, phase) ? 1 : 0;
         MoveTraffic(phase);
         MoveHappening();
+        StandLoose();
         (_renderer.Gamma, _renderer.Shadows, _renderer.Drops) = (_settings.Gamma, _settings.Shadows, _settings.Rain switch { 0 => .25f, 1 => .5f, _ => 1 });
-        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
+        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);
         if (_brightness) BrightnessPage(output.Width, output.Height);

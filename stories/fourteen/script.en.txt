@@ -1,0 +1,198 @@
+# Fourteen Upstairs. The bones are a last-bus legend: the driver counts fourteen upstairs in his mirror, goes up, and finds nobody.
+# People, places and words are new.
+
+@scene night
+@bus hold
+@title N73, last bus｜Fourteen Upstairs
+Ten to two in the morning. The last N73 leaves in two minutes.
+Driver: Inspector?
+You hold out your card. He looks at it for a long time, as if he were trying to place a face.
+The company says this bus does not add up. Every night the fare box takes ten fares, and the driver's sheet says: upper deck, fourteen.
+Fourteen, every single night.
+@look 172 -6 2.2
+Three people sit downstairs. Two men, and a woman in a pale red top.
+@look 40 0 1.8
+Driver: Upstairs you can count for yourself.
+Driver: Write it on your board when you're done. Don't read it out up there.
+* Why not? -> why
+* All right -> up
+
+== why ==
+Driver: Somebody would answer.
+
+== up ==
+@seat U13B
+You sit down at the very back. From here you can count the back of every head.
+@bus go
+How many are there upstairs?
+* Seven -> seven
+* Eight, with me -> eight
+* Fourteen -> all
+
+== seven ==
+Seven. You write it on the board.
+@goto counted
+
+== eight ==
+@set self 1
+You write eight, think again, and cross it out. An inspector is not a passenger.
+Seven.
+@goto counted
+
+== all ==
+You count again. Seven. Fourteen is the driver's number.
+
+== counted ==
+Three downstairs and seven up here make ten. The fare box is right.
+It is the driver who is wrong. This looks like an easy job.
+@seat U01A
+@wait at 196
+@look -9 -15 1.5
+At the stop ahead stands a woman in a pale red top.
+You have seen her before. A few minutes ago she was sitting downstairs.
+@wait at 232
+@vanish fa05
+@wait stop 紅牆道
+@bus hold
+The bus stops and the doors open. There is nobody at the stop.
+Downstairs the fare box rattles, as if someone had dropped in a few coins.
+Driver: If you're on, sit down.
+@look 0 0 1.5
+@bus go
+@wait at 340
+All the lights in the street go out at once.
+@bus hold
+The driver stops in the dark. He does not sound the horn, and he does not explain.
+Behind you, somebody speaks.
+Straw Hat: He stops here for a while every night.
+Straw Hat: Until everybody is seated.
+* (Look round) -> turn
+* (Don't look round) -> still
+
+== turn ==
+@look 170 -6 1.4
+@wait 1.8
+The row behind you is empty. Even the nearest passenger is two rows away.
+@look 0 0 1.6
+@goto dark
+
+== still ==
+You keep looking ahead. The windscreen is as black as a mirror, and in it the row behind you is empty.
+
+== dark ==
+Straw Hat: You counted the seats. Did you count the glass?
+@bus go
+@wait at 398
+The street lamps come back. Nobody says anything more.
+@wait stop 石瀑街市
+@bus hold
+Footsteps on the stairs. One after another, the upper deck goes down. You don't look round, you only count the steps.
+Seven.
+@riders gone
+The doors close. There should be nobody left up here but you.
+@look 168 -7 2.6
+@wait 3
+Every seat is empty.
+@look 0 0 2
+@bus go
+@wait at 542
+@bus hold
+@riders glass
+@preset glass
+The street goes dark again. This time the lights in the bus grow brighter.
+@look 125 -2 2.4
+@wait 2.8
+The glass has turned into a mirror. In the windows on the right they are still sitting there. Seven.
+@look -156 -2 3.6
+@wait 4
+In the windows on the left, seven more.
+The people got off. Their reflections did not.
+@look 0 0 2
+Seven and seven is fourteen. The driver had it right.
+You write fourteen on the board. A thing that can be counted is nothing to be afraid of.
+Straw Hat: You're one short.
+@look -78 0 2
+Straw Hat: The glass beside you. Try and find yourself.
+@wait 2
+In the glass there is a handrail, the back of a seat, the lights of the bus.
+In the front row there is nobody.
+@look 0 0 1.6
+@preset auto
+@riders gone
+@bus go
+@wait stop 石瀑邨
+@bus hold
+Driver: Shek Buk Estate, last stop. Everybody off, please.
+The stairs again. This time the footsteps come past you, and it takes a long while until the last has gone by.
+You follow behind them.
+@seat L01A
+@look 40 0 1.2
+The doors are open. Nobody gets off.
+The three downstairs are still looking straight ahead.
+Driver: Finished? How many upstairs?
+* Fourteen -> fourteen
+* Fifteen, with me -> fifteen
+* Nobody at all -> none
+
+== fourteen ==
+Driver: Fourteen. Same as last night.
+Driver: And so are you.
+You look down at the board. Under tonight's page there is another, and it says fourteen. So does the one under that.
+Every page is in your handwriting.
+@fade out 2.5
+@scene night
+@bus hold
+@title The second night｜Fourteen Upstairs
+Ten to two in the morning. The last N73 leaves in two minutes.
+Driver: Inspector?
+@wait 1.5
+@fade out 2.5
+@end
+
+== fifteen ==
+You read it out.
+"Here," somebody answers upstairs.
+Then a second, and a third. You go on counting until there have been fourteen.
+@if self >= 1 -> always
+Then you hear your own voice, answering too.
+@goto roll
+
+== always ==
+The fifteenth voice is yours. You did count yourself at the start. You only crossed it out.
+
+== roll ==
+Driver: That night it was this bus too. When they got off, nobody called the roll.
+Driver: As long as the count is wrong, not one of them can leave.
+He writes fifteen on his sheet and draws a line under it.
+Driver: That adds up. Off you go.
+@fade out 2.5
+@scene next
+@riders gone
+@bus hold
+@title The second night｜Nobody Upstairs
+@look 0 -4 0
+Ten to two in the morning. There is nobody upstairs, and nobody in the glass.
+@bus go
+The driver writes a nought on his sheet. It is the first in twenty-six years.
+Beside the fare box lies an old clipboard. The last page says fifteen.
+@wait 3
+@fade out 2.5
+@end
+
+== none ==
+The driver looks at you for a while and writes nothing.
+Driver: Then you'd better get off.
+@fade out 1.5
+@riders all
+@preset glass
+@camera street 638.5 0 3.8
+@look 180 -8 0
+@wait 0.5
+@fade in 2
+From the footbridge you look back.
+The lights are on upstairs. They are all back in their seats, looking at you.
+Only the front row is still empty.
+Straw Hat: Never mind. Count again tomorrow.
+@wait 2.5
+@fade out 2.5
+@end

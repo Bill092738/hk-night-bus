@@ -49,7 +49,7 @@ Runs without a window neither read nor write any of this. A ride started with `-
 | `script` | Fingerprint of `script.txt` |
 | `history` | What was read, and with `option` what was chosen. The log is written from it in the language that is set. |
 | `counters` | Those of `@set` and `@add` |
-| `stage` | Seat, weather (`rain` if held at a strength), `preset` if held, camera (`street` if standing there), head in degrees, `dark` after `@fade out` |
+| `stage` | Seat, weather (`rain` if held at a strength), `preset` if held, camera (`street` if standing there), head in degrees, `dark` after `@fade out`, `riders` and `vanished` after `@riders` and `@vanish` |
 | `ride` | Metres along the street, metres a second, seconds since the start, and what the bus is doing |
 
 If the script has been changed since, its fingerprint differs. The game then looks for the same words in the same scene; if they are gone, the scene starts again with the counters as they were; if the scene is gone too, so does the story.

@@ -23,7 +23,7 @@ through an old shopping street with a crossroads and ends in a dense walled
 block. The city, the bus company, the route and all shop names are fictional.
 
 > **Status: look demo.** Generated routes of about 1,000 m with 6 to 10 stops,
-> a ride of about five minutes, and one short sample story. You cannot
+> a ride of about five minutes, and two short stories. You cannot
 > get off the bus yet. See [Limitations](#limitations).
 
 ## Contents

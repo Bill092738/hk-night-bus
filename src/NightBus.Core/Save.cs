@@ -19,6 +19,10 @@ public sealed record StageState
     public float[]? Street { get; init; }
     public float LookRight { get; init; }
     public float LookUp { get; init; }
+    /// <summary>The passengers of the upper deck, if the script has done something to them.</summary>
+    public Riders? Riders { get; init; }
+    /// <summary>Bystanders the script has taken away.</summary>
+    public List<string>? Vanished { get; init; }
     /// <summary>The script has faded the picture to black.</summary>
     public bool Dark { get; init; }
 }

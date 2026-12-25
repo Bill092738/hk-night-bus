@@ -107,6 +107,8 @@ public sealed class Script
                 "bus" => One("hold", "go") ? null : "@bus hold or @bus go",
                 "fade" => a.Length is 1 or 2 && a[0] is "in" or "out" && (a.Length == 1 || Num(1, 0, 60)) ? null : "@fade in or @fade out, then seconds",
                 "wait" => a.Length == 1 && Num(0, 0, 600) || One("drive") || a.Length == 2 && (a[0] == "stop" || a[0] == "at" && Num(1, 0)) ? null : "@wait seconds, @wait stop name, @wait at metres, or @wait drive",
+                "riders" => a.Length == 1 && Enum.GetNames<Riders>().Any(x => x.Equals(a[0], StringComparison.OrdinalIgnoreCase)) ? null : "@riders all, glass or gone",
+                "vanish" => a.Length == 1 && scenes.Values.Any(x => x.People.Any(p => p.Loose && p.Who == a[0])) ? null : "@vanish takes somebody of a scene's people who has \"loose\": true",
                 "end" => a.Length == 0 ? null : "@end stands alone",
                 _ => $"there is no @{w[0]}",
             };

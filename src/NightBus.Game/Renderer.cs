@@ -11,7 +11,7 @@ namespace NightBus.Game;
 
 public readonly record struct View(Vector3 Eye, Vector3 Forward, Vector3 Up, float Fov, bool Inside);
 /// <summary>What the bus and the street are doing this frame. Signals is in NightBus.Core.Lens order.</summary>
-public readonly record struct BusState(float Doors, int LedRow, float[] Signals);
+public readonly record struct BusState(float Doors, int LedRow, float[] Signals, Riders Riders = Riders.All);
 public readonly record struct BusPose(Vector3 Pos, Vector3 Right, Vector3 Up, Vector3 Forward, float S, float Speed);
 
 /// <summary>Frame order: street, fog, halos, rain, then (inside) cabin and wet glass, then bloom and grading.</summary>
@@ -23,7 +23,7 @@ public sealed class Renderer : IDisposable
     private readonly Assets _a;
     private readonly Effect _world, _road, _bus, _glow, _post;
     private readonly RainRenderer _rain;
-    private readonly Dictionary<string, List<(bool Glass, VertexBuffer Vb, int Tris, string Tex)>> _vehicles = [];
+    private readonly Dictionary<string, List<(bool Glass, bool Rider, VertexBuffer Vb, int Tris, string Tex)>> _vehicles = [];
     private readonly VertexPositionTexture[] _screen =
         [new(new(-1, -1, 0), new(0, 1)), new(new(-1, 3, 0), new(0, -1)), new(new(3, -1, 0), new(2, 1))];
     private readonly GlowVertex[] _glowV = new GlowVertex[6 * 1000];
@@ -133,16 +133,18 @@ public sealed class Renderer : IDisposable
                 Light = p.Map is { } m && m[i].X >= 0 ? new(m[i].X, m[i].Y, 1, 0) : default };
     }
 
-    private List<(bool, VertexBuffer, int, string)> BuildVehicle(string name, IEnumerable<Part> model)
+    private List<(bool, bool, VertexBuffer, int, string)> BuildVehicle(string name, IEnumerable<Part> model)
     {
-        var parts = new List<(bool Glass, VertexBuffer, int, string)>();
-        foreach (var group in model.GroupBy(p => (Glass: p.Material == "glass", Tex: Cloth(p))))
-        {
-            var v = group.SelectMany(p => Vertices(name, p)).ToArray();
-            var vb = new VertexBuffer(_gd, Vtx.Declaration, v.Length, BufferUsage.WriteOnly);
-            vb.SetData(v);
-            parts.Add((group.Key.Glass, vb, v.Length / 3, group.Key.Tex));
-        }
+        var parts = new List<(bool Glass, bool Rider, VertexBuffer, int, string)>();
+        foreach (var group in model.GroupBy(p => (Glass: p.Material == "glass", Person: p.Material.StartsWith("who"), Tex: Cloth(p))))
+            // The passengers of the upper deck apart from everything else: a story can send them away.
+            foreach (var half in group.SelectMany(p => Vertices(name, p)).Chunk(3).GroupBy(t => name == "bus" && group.Key.Person && t[0].Pos.Y > Walk.UpperFloor))
+            {
+                var v = half.SelectMany(t => t).ToArray();
+                var vb = new VertexBuffer(_gd, Vtx.Declaration, v.Length, BufferUsage.WriteOnly);
+                vb.SetData(v);
+                parts.Add((group.Key.Glass, half.Key, vb, v.Length / 3, group.Key.Tex));
+            }
         parts.Sort((x, y) => x.Glass.CompareTo(y.Glass));
         return parts;
     }
@@ -252,7 +254,7 @@ public sealed class Renderer : IDisposable
             if (v.Module == "bus") DrawDoors(v.Pose, 0, "GlassOut", Premultiplied);
         }
         OwnBus();
-        if (!view.Inside) { DrawVehicle("bus", bus, "GlassOut", Premultiplied); DrawDoors(bus, state.Doors, "GlassOut", Premultiplied); }
+        if (!view.Inside) { DrawVehicle("bus", bus, "GlassOut", Premultiplied, riders: state.Riders == Riders.All); DrawDoors(bus, state.Doors, "GlassOut", Premultiplied); }
 
         // 2. fog, 3. halos
         Set(_post, "RayFwd", view.Forward); Set(_post, "RayRight", right * tan * aspect); Set(_post, "RayUp", up * tan);
@@ -274,7 +276,7 @@ public sealed class Renderer : IDisposable
             Fullscreen("Copy", _fogged);
             Set(_bus, "SceneTex", _fogged); Set(_bus, "BlurTex", _up[1]);
             Set(_bus, "MirrorL", _mirrors[0]); Set(_bus, "MirrorR", _mirrors[1]); Set(_bus, "MirrorF", _mirrors[2]); Set(_bus, "WindowReflection", Size.Mirrors > 0 ? p.WindowReflection : 0);
-            DrawVehicle("bus", bus, "Glass", BlendState.Opaque);
+            DrawVehicle("bus", bus, "Glass", BlendState.Opaque, riders: state.Riders == Riders.All);
             DrawDoors(bus, state.Doors, "Glass", BlendState.Opaque);
             final = _cabin;
         }
@@ -369,7 +371,7 @@ public sealed class Renderer : IDisposable
             if (c.X + c.Y + c.Z <= 0) continue;
             _gd.Viewport = new Viewport(i % 2 * ShadowW, i / 2 * ShadowH, ShadowW, ShadowH);
             _bus.Parameters["CastPos"].SetValue(X(_light.SunPos[i])); Set(_bus, "CastFace", c.W);
-            DrawVehicle("bus", bus, "", BlendState.Opaque, "Cast");
+            DrawVehicle("bus", bus, "", BlendState.Opaque, "Cast", state.Riders == Riders.All);
             DrawDoors(bus, state.Doors, "", BlendState.Opaque, "Cast");
         }
     }
@@ -387,7 +389,7 @@ public sealed class Renderer : IDisposable
             Set(_bus, "ViewProj", XMatrix.CreateReflection(new Microsoft.Xna.Framework.Plane(X(inward), w)) * vp);
             Set(_bus, "Eye", eye - inward * (2 * (Vector3.Dot(inward, eye) + w)));
             Clip(new(inward, w - .004f));
-            DrawVehicle("bus", bus, "", BlendState.Opaque);
+            DrawVehicle("bus", bus, "", BlendState.Opaque, riders: state.Riders != Riders.Gone);
             DrawDoors(bus, state.Doors, "", BlendState.Opaque);
         }
         Clip(NoClip); Set(_bus, "ViewProj", vp); Set(_bus, "Eye", eye);
@@ -437,13 +439,14 @@ public sealed class Renderer : IDisposable
     }
 
     /// <param name="glass">Technique for the panes, or empty to leave them out.</param>
-    private void DrawVehicle(string name, BusPose at, string glass, BlendState glassBlend, string body = "Body")
+    /// <param name="riders">With the passengers of the upper deck.</param>
+    private void DrawVehicle(string name, BusPose at, string glass, BlendState glassBlend, string body = "Body", bool riders = true)
     {
         SetWorld(at, name is "bus" or "bus_door" ? 1 : -1);
         _gd.RasterizerState = RasterizerState.CullNone;
-        foreach (var (isGlass, vb, tris, tex) in _vehicles[name])
+        foreach (var (isGlass, rider, vb, tris, tex) in _vehicles[name])
         {
-            if (isGlass && glass == "") continue;
+            if (isGlass && glass == "" || rider && !riders) continue;
             _gd.BlendState = isGlass ? glassBlend : BlendState.Opaque;
             _gd.DepthStencilState = isGlass ? DepthStencilState.DepthRead : DepthStencilState.Default;
             Set(_bus, "WhoTex", _a.Textures[tex]);

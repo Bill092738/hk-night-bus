@@ -17,6 +17,8 @@ public sealed partial class NightBusGame : IStage
     private float[]? _eye;                  // standing camera
     private float _shown = 1, _shownTo = 1, _shownRate = 1;     // the script's own fade
     private (float Yaw, float Pitch, float ToYaw, float ToPitch, float T, float Seconds)? _turn;
+    private Riders _riders;
+    private readonly HashSet<string> _vanished = [];
     private PixelLayer _pixels = null!;
 
     private static readonly Color Name = new(236, 184, 104), Words = new(226, 221, 206), Quiet = new(172, 168, 156), Faint = new(120, 117, 108), Grey = new(44, 44, 47);
@@ -38,6 +40,19 @@ public sealed partial class NightBusGame : IStage
     void IStage.Camera(string kind, float[] at) => (_outside, _eye, _yaw, _pitch, _turn) = (kind == "outside", kind == "street" ? at : null, 0, 0, null);
     void IStage.Hold(string? preset) => _hold = preset;
     void IStage.Fade(bool visible, float seconds) => (_shownTo, _shownRate) = (visible ? 1 : 0, 1 / Math.Max(seconds, .01f));
+
+    void IStage.Show(Riders riders) => _riders = riders;
+    void IStage.Vanish(string who) => _vanished.Add(who);
+
+    /// <summary>The scene's people who are not part of the street.</summary>
+    private void StandLoose()
+    {
+        foreach (var p in _scene.People.Where(p => p.Loose && !_vanished.Contains(p.Who)))
+        {
+            var (at, d) = _scene.Stand(p, _layout.Path);
+            _traffic.Add(new("walker", new(at, Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, p.At, 0), 0, Array.IndexOf(Cast.Street, p.Who), -1, p.Umbrella));
+        }
+    }
 
     float IStage.Speak(int line) => _story != null && _settings.Voice != VoiceLanguage.Off && _story.Story.Spoken.TryGetValue(_settings.Voice, out var lines)
         ? _sound.Say(Path.Combine(_story.Story.Folder, "voice", lines[line].File(_settings.Voice))) : 0;

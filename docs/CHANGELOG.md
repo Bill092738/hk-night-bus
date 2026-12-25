@@ -19,6 +19,20 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
 
+## 2026-12-25 · Fourteen upstairs
+
+### Added
+
+- **A second story, 上層十四人 / Fourteen Upstairs**: about five minutes, four
+  choices, three endings. It grew from the legend of a last bus whose driver
+  counts fourteen people upstairs and finds nobody there. People, places and
+  words are its own. In Chinese and English; not voiced yet.
+- `@riders all|glass|gone` empties the upper deck, or leaves its passengers in
+  the window panes only.
+- `@vanish` takes away a bystander marked `"loose": true`.
+- `glass`, a look whose windows are mirrors. Any file in `assets/presets` can
+  now be held by a story.
+
 ## 2026-12-25 · Ground you can see
 
 ### Added

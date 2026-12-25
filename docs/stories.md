@@ -46,8 +46,10 @@ A line holds up to 96 Chinese characters or about 170 Latin letters, a choice 18
 | `@seat U05A` | Walk to another free seat (`assets/seats.json`). Between the decks that takes about 25 seconds. | yes |
 | `@camera seat`, `outside`, `street 493 -0.3 1.6` | In the bus, in front of it, or standing: metres along, right of the middle, up | |
 | `@fade out 2`, `@fade in 2` | To black and back; words stay readable on black | yes |
+| `@riders glass` | The passengers of the upper deck: `all`, `glass` (their seats are empty, but the windows still mirror them) or `gone`. Every scene begins with `all`. | |
+| `@vanish fa05` | Take away somebody of the scene's `people` who has `"loose": true` | |
 | `@weather storm`, `@rain 0.4` | auto, clear, light, moderate, heavy, storm; or a strength from 0 to 1 | |
-| `@preset walled`, `@preset auto` | Hold one look (`assets/presets`), or blend by district again | |
+| `@preset walled`, `@preset auto` | Hold one look (`assets/presets`), or blend by district again. `glass` turns up the lights of the cabin and makes its windows mirrors; it works best on a `dark` stretch. | |
 | `@set trust 1`, `@add trust 1` | Counters, whole numbers starting at 0 | |
 | `@if trust >= 2 -> knew` | Jump if true: `==` `!=` `>` `<` `>=` `<=` | |
 | `@goto door`, `@end` | Jump; finish | |
@@ -76,7 +78,7 @@ Everything in a scene is optional.
 | `at` | Start here, already moving. Left out, the bus stands at the terminus. |
 | `seat`, `weather`, `rain`, `preset` | How the scene begins |
 | `roam` | `true` lets the player change seats and weather between lines |
-| `people` | `{ "who": "fa05", "at": 488.6, "x": -2.75, "turn": 35, "umbrella": true }`. `x` is right of the middle of the road, `turn` is clockwise from the bus's direction. The names are in `src/NightBus.Core/Cast.cs`. |
+| `people` | `{ "who": "fa05", "at": 488.6, "x": -2.75, "turn": 35, "umbrella": true }`. `x` is right of the middle of the road, `turn` is clockwise from the bus's direction. The names are in `src/NightBus.Core/Cast.cs`. `"loose": true` lets the script take them away with `@vanish`. |
 
 ### Routes
 
@@ -142,4 +144,4 @@ Progress is saved at every line; see [saves.md](saves.md). `StoryPlayer` runs a 
 
 ## Not possible yet
 
-Getting off the bus and walking, changing who sits in it (riders are part of the baked bus model), people who walk or gesture on cue, and sounds or music on cue.
+Getting off the bus and walking, changing who sits in it (riders are part of the baked bus model; `@riders` can only hide those upstairs), people who walk or gesture on cue, and sounds or music on cue.
