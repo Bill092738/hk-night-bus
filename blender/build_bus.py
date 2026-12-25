@@ -1,11 +1,12 @@
 """Fictional double-decker, 12 x 2.5 x 4.4 m, seats placed from assets/seats.json.
 Written in bus space (x right, y up, z towards the front), exported with the front at glTF -Z.
-Run: blender -b --python-exit-code 1 --python blender/build_bus.py -- assets"""
+Run: blender -b --python-exit-code 1 --python blender/build_bus.py -- assets [samples]     (samples 0: model only, keep the lightmaps)"""
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from kit import Mesh, export
+import cabin
 
-ASSETS = pathlib.Path(sys.argv[sys.argv.index("--") + 1])
+ARGS = sys.argv[sys.argv.index("--") + 1:]; ASSETS = pathlib.Path(ARGS[0]).resolve(); SAMPLES = int(ARGS[1]) if len(ARGS) > 1 else 1536
 SEATS = json.loads((ASSETS / "seats.json").read_text())
 X, Z, T = 1.25, 6.0, .06
 
@@ -83,26 +84,30 @@ for s in (-1, 1):
 for s in (-1, 1):
     for zc in (-4.2, -1.8, 1.0, 3.6 if s < 0 else 4.0):
         for y0, y1 in ((.35, 2.3), (2.42, 4.28)):
-            if not (y0 < 1 and zc > 3.4): m.tube((s * .27, y0, zc), (s * .27, y1, zc), .017, "rail", 6)
+            if not (y0 < 1 and zc > 3.4): m.tube((s * .27, y0, zc), (s * .27, y1, zc), .017, "rail", 12)
 for w, y0, y1, zc in ((.36, 4.13, 4.27, 5.55), (.42, 2.15, 2.29, 5.2)):        # next-stop display, facing the seats
     m.box(-w - .03, w + .03, y0 - .02, y1 + .02, zc, zc + .06, "bus_black")
     m.quad([(w, y0, zc - .004), (-w, y0, zc - .004), (-w, y1, zc - .004), (w, y1, zc - .004)], "led", [(1, 1), (0, 1), (0, 0), (1, 0)])
-m.tube((-1.15, 2.98, 5.74), (1.15, 2.98, 5.74), .018, "rail", 6)          # rail across the upper front window
+m.tube((-1.15, 2.98, 5.74), (1.15, 2.98, 5.74), .018, "rail", 12)          # rail across the upper front window
 m.box(-1.19, 1.19, 2.42, 2.86, 5.70, 5.94, "cabin_wall", "d"); m.box(.2, 1.19, .35, 1.0, 5.1, 5.9, "bus_black")
-m.box(.18, .22, .35, 1.9, 4.1, 5.2, "cabin_wall");                # the driver and passengers are added by the game, see Renderer.Riders
+m.box(.18, .22, .35, 1.9, 4.1, 5.2, "cabin_wall");
 for zc in (3.7, -3.6):                                                     # wheels
     for s in (-1, 1):
         for k in range(12):
             import math
             t0, t1 = (2 * math.pi * (k + d) / 12 for d in (0, 1)); c = s * (X + .004); r = .48
             m.quad([(c, .48, zc), (c, .48 + r * math.sin(t0), zc + r * math.cos(t0)), (c, .48 + r * math.sin(t1), zc + r * math.cos(t1))], "bus_black")
-for s in SEATS:
+soft = []                                                                   # rounded off in cabin.py; glTF space, front at -Z
+def cushion(x0, x1, y0, y1, z0, z1, mat): soft.append((x0, x1, y0, y1, -z1, -z0, mat))
+for s in SEATS + [{"x": .7, "y": .54, "z": 4.5}]:                             # the last one is the driver's
     x, y, z = s["x"], s["y"], s["z"]
-    m.box(x - .21, x + .21, y + .36, y + .46, z - .2, z + .24, "seat"); m.box(x - .05, x + .05, y, y + .36, z - .08, z + .08, "metal_dark", "ud")
-    m.box(x - .21, x + .21, y + .46, y + 1.02, z - .26, z - .19, "seat"); m.box(x - .2, x + .2, y + .5, y + 1.0, z - .275, z - .26, "seat_back", "f")
-    m.tube((x - .17, y + 1.05, z - .23), (x + .17, y + 1.05, z - .23), .014, "rail", 5)
-assert m.tris() <= 30000, m.tris()
-export(m, "bus", ASSETS / "modules", {"type": "vehicle", "tags": ["bus"], "tier": "A", "faces": ["all"], "weight": 1.0})
+    cushion(x - .21, x + .21, y + .37, y + .46, z - .2, z + .24, "seat"); cushion(x - .205, x + .205, y + .33, y + .375, z - .22, z + .22, "seat_back")
+    m.box(x - .05, x + .05, y, y + .36, z - .08, z + .08, "metal_dark", "ud")
+    cushion(x - .21, x + .21, y + .46, y + 1.02, z - .26, z - .19, "seat"); cushion(x - .205, x + .205, y + .34, y + 1.03, z - .285, z - .255, "seat_back")
+    m.tube((x - .17, y + 1.05, z - .23), (x + .17, y + 1.05, z - .23), .016, "rail", 10)
+    for e in (-.17, .17): m.tube((x + e, y + .98, z - .23), (x + e, y + 1.05, z - .23), .014, "rail", 10)
+assert m.tris() + len(soft) * 130 <= 60000, m.tris()
+cabin.finish(m, soft, SEATS, ASSETS, SAMPLES)
 
 # One door leaf, hinged at the origin and reaching 0.6 m towards the front.
 m = Bus()

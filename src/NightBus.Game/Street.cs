@@ -33,7 +33,8 @@ public readonly record struct Emitter(Vector3 Pos, Vector3 Normal, Vector3 Neon,
 /// <summary>Anything that moves or is lit like the bus. For Module "walker", Person is an index into Cast.Street and Metres how far they have walked, or -1 standing.</summary>
 public readonly record struct Vehicle(string Module, BusPose Pose, float Cabin, int Person = 0, float Metres = -1, bool Umbrella = false);
 
-public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, int Triangles);
+/// <summary>Triangles of one kind within one patch of the street, and the sphere around them.</summary>
+public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, int Triangles, Vector3 Centre, float Radius);
 
 /// <summary>Turns a layout into vertex buffers. Everything is static, so light is baked per vertex on the CPU.</summary>
 public sealed class Street : IDisposable
@@ -51,7 +52,8 @@ public sealed class Street : IDisposable
 
     private readonly StreetLayout _l;
     private readonly Assets _a;
-    private readonly Dictionary<(string Tech, string Tex), List<Vtx>> _out = [];
+    private const float Patch = 32;
+    private readonly Dictionary<(string Tech, string Tex, int X, int Z), List<Vtx>> _out = [];
 
     // Faded paint colours of the period.
     private static readonly Vector3[] Paints =
@@ -83,7 +85,7 @@ public sealed class Street : IDisposable
         var bySection = Emitters.Where(e => e.Signal < 0).ToLookup(e => (int)(e.S / 10));
         Emitter[] Near(float s) => [.. Enumerable.Range((int)(s / 10) - 2, 5).SelectMany(k => bySection[k])];
 
-        // Bake in parallel, then merge in a fixed order.
+        // Twice in parallel: once for the shapes, which then block the light of the second round. Merged in a fixed order.
         var jobs = new List<Action<Dictionary<(string, string), List<Vtx>>>>();
         foreach (var m in _l.Modules) jobs.Add(o => Module(o, m, Near(SectionOf(m.Pos))));
         for (int s = StreetLayout.SeafrontTo; s < StreetLayout.Length - 1; s += 4) { int s0 = s; jobs.Add(o => Ground(o, s0, Near(s0 + 2.5f))); }
@@ -99,15 +101,29 @@ public sealed class Street : IDisposable
         jobs.Add(Skyline);
         var done = new Dictionary<(string, string), List<Vtx>>[jobs.Count];
         Parallel.For(0, jobs.Count, i => jobs[i](done[i] = []));
+        _blockers = new([.. done.SelectMany(d => d).Where(x => x.Key.Item1 is "Surface" or "Window" or "Shop" || x.Key.Item2.StartsWith("who_"))
+            .SelectMany(x => x.Value.Chunk(3)).Where(t => t[0].Fx.ToVector4().X <= 2).SelectMany(t => t).Select(v => v.Pos)]);
+        Parallel.For(0, jobs.Count, i => jobs[i](done[i] = []));
+        _blockers = null;
         foreach (var d in done)
-            foreach (var (k, v) in d)
-                (CollectionsMarshal.GetValueRefOrAddDefault(_out, k, out _) ??= []).AddRange(v);
+            foreach (var ((tech, tex), v) in d)
+                for (int i = 0; i < v.Count;)
+                {
+                    // Runs of triangles in the same patch move together.
+                    (int, int) At(int k) => ((int)MathF.Floor(v[k].Pos.X / Patch), (int)MathF.Floor(v[k].Pos.Z / Patch));
+                    var (x, z) = At(i);
+                    int end = i + 3;
+                    while (end < v.Count && At(end) == (x, z)) end += 3;
+                    (CollectionsMarshal.GetValueRefOrAddDefault(_out, (tech, tex, x, z), out _) ??= []).AddRange(CollectionsMarshal.AsSpan(v)[i..end]);
+                    i = end;
+                }
 
-        foreach (var ((tech, tex), v) in _out.OrderBy(x => x.Key.Tech).ThenBy(x => x.Key.Tex))
+        foreach (var ((tech, tex, _, _), v) in _out.OrderBy(x => x.Key.Tech, StringComparer.Ordinal).ThenBy(x => x.Key.Tex, StringComparer.Ordinal))
         {
             var vb = new VertexBuffer(gd, Vtx.Declaration, v.Count, BufferUsage.WriteOnly);
             vb.SetData(v.ToArray());
-            Batches.Add(new(tech, tex, vb, v.Count / 3));
+            Vector3 lo = v.Aggregate(new Vector3(float.MaxValue), (a, x) => Vector3.Min(a, x.Pos)), hi = v.Aggregate(new Vector3(float.MinValue), (a, x) => Vector3.Max(a, x.Pos));
+            Batches.Add(new(tech, tex, vb, v.Count / 3, (lo + hi) / 2, (hi - lo).Length() / 2));
         }
         _out.Clear();
     }
@@ -160,7 +176,7 @@ public sealed class Street : IDisposable
                 Eaves.Add((lip - w, lip + w));
             }
             if (m.Module == "shelter")
-                Emitters.Add(new(m.Pos - m.Facing * .48f + Vector3.UnitY * 2.35f, -Vector3.UnitY, new Vector3(.8f, .95f, 1) * 3.4f, 0, .8f, SectionOf(m.Pos)));
+                Emitters.Add(new(m.Pos - m.Facing * .48f + Vector3.UnitY * 2.35f, -Vector3.UnitY, new Vector3(1, .86f, .66f) * 3.0f, 0, .8f, SectionOf(m.Pos)));
             foreach (var l in _a.Lights.GetValueOrDefault(m.Module, []))
             {
                 var across = Vector3.Cross(Vector3.UnitY, m.Facing);
@@ -172,7 +188,7 @@ public sealed class Street : IDisposable
                     Emitters.Add(new(m.Pos + m.Facing * .3f + Vector3.UnitY * (3.34f - .32f * lamp), m.Facing, SignalColors[lamp] * 1.5f, 0, .12f, SectionOf(m.Pos), lamp));
             if (m.Module is not ("tl_ground_shop" or "wl_ground_b" or "tl_ground_stair")) continue;
             float k = m.Module == "tl_ground_shop" ? 3.4f : m.Module == "wl_ground_b" ? 1.6f : .7f;
-            var c = m.Seed % 100 < 45 ? new Vector3(1, .74f, .44f) : new Vector3(.75f, .95f, .85f);
+            var c = m.Seed % 100 < 45 ? new Vector3(1, .74f, .44f) : new Vector3(.95f, .92f, .74f);
             Emitters.Add(new(m.Pos + m.Facing * .3f + Vector3.UnitY * 1.7f, m.Facing, c * k, 0, .9f, SectionOf(m.Pos)));
         }
         foreach (var a in _l.Alleys)
@@ -203,9 +219,20 @@ public sealed class Street : IDisposable
             foreach (float x in (float[])[14, 20, 33]) Parked.Add(new("taxi", Pose(j.S, x, -2.55f, f => f.Right), 0));
     }
 
-    private static HalfVector4 Bake(Vector3 p, Vector3 n, Emitter[] near)
+    private Blockers? _blockers;
+    /// <summary>What a shadow still gets, off the walls and the wet road.</summary>
+    private const float Bounced = .14f;
+    private static int HashOf(Vector3 p, Vector3 n) { var h = p * 9973.7f + n * 311.3f; return ((int)h.X * 73856093 ^ (int)h.Y * 19349663 ^ (int)h.Z * 83492791) * 1540483477 >> 9; }
+    [ThreadStatic] private static (Vector3 P, Vector3 N, Emitter[]? Near, HalfVector4 Light)[]? _last;
+
+    private HalfVector4 Bake(Vector3 p, Vector3 n, Emitter[] near)
     {
-        Vector3 rgb = default;
+        if (_blockers == null) return default;
+        // Triangles share corners; most of them have been worked out a moment ago.
+        var last = _last ??= new (Vector3, Vector3, Emitter[]?, HalfVector4)[8192];
+        ref var slot = ref last[(uint)HashOf(p, n) % 8192];
+        if (slot.Near == near && slot.P == p && slot.N == n) return slot.Light;
+        Vector3 rgb = default, from = p + n * .04f;
         float sodium = 0;
         foreach (var e in near)
         {
@@ -217,14 +244,18 @@ public sealed class Street : IDisposable
             if (e.Normal != Vector3.Zero) facing *= Math.Clamp(-Vector3.Dot(e.Normal, d) / len * .8f + .25f, 0, 1);
             float edge = 1 - d2 / (24 * 24);
             float w = facing * edge * edge / (d2 + .5f + e.Size * e.Size);
+            // Faint contributions are not worth a ray. The last stretch belongs to the lamp's own housing.
+            if (w * (e.Neon.X + e.Neon.Y + e.Neon.Z + e.Sodium) > .005f && _blockers.Between(from, d / len, len - e.Size - .4f)) w *= Bounced;
             rgb += e.Neon * w;
             sodium += e.Sodium * w;
         }
-        return new HalfVector4(rgb.X * .42f, rgb.Y * .42f, rgb.Z * .42f, sodium);
+        var light = new HalfVector4(rgb.X * .42f, rgb.Y * .42f, rgb.Z * .42f, sodium);
+        slot = (p, n, near, light);
+        return light;
     }
 
     /// <summary>On a person some of the light falling on the wet ground comes back up, so a face under a lamp is not black.</summary>
-    private static HalfVector4 Lit(Vector3 p, Vector3 n, Emitter[] near) => new(Bake(p, n, near).ToVector4() + Bake(p, Vector3.UnitY, near).ToVector4() * (.30f - .10f * n.Y));
+    private HalfVector4 Lit(Vector3 p, Vector3 n, Emitter[] near) => new(Bake(p, n, near).ToVector4() + Bake(p, Vector3.UnitY, near).ToVector4() * (.30f - .10f * n.Y));
 
     private static HalfVector4 Baked(Vector3 l) => new(l.X, l.Y, l.Z, 0);
 
@@ -280,7 +311,7 @@ public sealed class Street : IDisposable
         }
     }
 
-    private static void Quad(List<Vtx> list, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud,
+    private void Quad(List<Vtx> list, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud,
         Vector3 n, Vector3 tint, Vector4 fx, Emitter[] near)
     {
         Vtx V(Vector3 p, Vector2 u) => new() { Pos = p, Normal = n, Uv = u, Tint = Tint(tint), Light = Bake(p, n, near), Fx = new HalfVector4(fx.X, fx.Y, fx.Z, fx.W) };
@@ -326,7 +357,7 @@ public sealed class Street : IDisposable
     private static readonly Vector4 PaveFx = new(.62f, 99, 0, 0);
     private const float PaveUv = 1.5f;
 
-    private static void Kerb(List<Vtx> list, Vector3 a, Vector3 b, Vector3 normal, Emitter[] near)
+    private void Kerb(List<Vtx> list, Vector3 a, Vector3 b, Vector3 normal, Emitter[] near)
     {
         var up = Vector3.UnitY * StreetLayout.KerbHeight;
         Quad(list, a, b, b + up, a + up, new(0, 0), new(.4f, 0), new(.4f, .1f), new(0, .1f), normal, new(.8f), new(.3f, 99, 0, 0), near);
@@ -514,7 +545,7 @@ public sealed class Street : IDisposable
             Box(list, e.Pos, f.Forward, Vector3.UnitY, f.Right, new(.07f, .09f, .07f), e.Neon / 3, new(6, 0, 0, 0), near);
     }
 
-    private static void Box(List<Vtx> list, Vector3 c, Vector3 ax, Vector3 ay, Vector3 az, Vector3 half, Vector3 tint, Vector4 fx, Emitter[] near)
+    private void Box(List<Vtx> list, Vector3 c, Vector3 ax, Vector3 ay, Vector3 az, Vector3 half, Vector3 tint, Vector4 fx, Emitter[] near)
     {
         Vector3[] axes = [ax * half.X, ay * half.Y, az * half.Z];
         for (int i = 0; i < 3; i++)
@@ -559,7 +590,7 @@ public sealed class Street : IDisposable
             Line(body, g.Centre + f.Right * (-g.Side * g.W * .4f) + Vector3.UnitY * g.H / 2, f.At(facade, g.Y + 2.2f) with { Y = g.Centre.Y + 2.2f }, .012f, dark);
     }
 
-    private static void Line(List<Vtx> list, Vector3 a, Vector3 b, float r, Vector3 tint)
+    private void Line(List<Vtx> list, Vector3 a, Vector3 b, float r, Vector3 tint)
     {
         var d = Vector3.Normalize(b - a);
         var u = Vector3.Normalize(Vector3.Cross(d, Math.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)) * r;

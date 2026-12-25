@@ -8,10 +8,10 @@ What this repository contains, where it came from and whether it may be passed o
 |---|---|---|---|---|
 | Asphalt (colour, normal), concrete, plaster, shutter textures | [ambientCG](https://ambientcg.com): Asphalt025C, Concrete034, Plaster001, CorrugatedSteel005 | CC0 1.0 | Yes, no conditions | Yes |
 | 7 street props `ph_*` (bin, crate, chair, rubbish bag, utility box, hand truck, cardboard box) | [Poly Haven](https://polyhaven.com) | CC0 1.0 | Yes, no conditions | Yes |
-| 13 people `who_*` and their poses (`assets/people`, `assets/textures/who*`); some of them are also part of the shop models | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars and motion clips; made lighter, retextured and posed by `blender/import_people.py` | MIT, © 2020 Microsoft | Yes, with the notice in `licenses/Microsoft-Rocketbox-MIT.txt` | Yes |
+| 13 people `who_*` and their poses (`assets/people`, `assets/textures/who*`); some of them are also part of the shop and bus models | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars and motion clips; made lighter, retextured and posed by `blender/import_people.py` | MIT, © 2020 Microsoft | Yes, with the notice in `licenses/Microsoft-Rocketbox-MIT.txt` | Yes |
 | `LXGWWenKaiTC-Bold.ttf` | [LXGW WenKai TC](https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc) | SIL OFL 1.1 | Yes, with the licence text; not sold on its own | Yes, bundled in the game |
 | Shop signs, adverts, packaging, road markings, LED text, paving and tile textures | Drawn by `scripts/make_*.py` and `import_textures.py`; lettering set in LXGW WenKai TC and Noto CJK, whose OFL puts no conditions on images | CC BY 4.0 | Yes, with credit | Yes |
-| Buildings, street furniture, bus, taxi, umbrella, three shop interiors (without the people in them) | Built by `blender/*.py` | CC BY 4.0 | Yes, with credit | Yes |
+| Buildings, street furniture, bus with its lightmaps, taxi, umbrella, three shop interiors (without the people in them) | Built by `blender/*.py` | CC BY 4.0 | Yes, with credit | Yes |
 | Code, shaders, presets | Written for this project | MIT | Yes, with the notice | Yes |
 
 No asset is under a non-commercial or share-alike licence. All shop, product, operator and place names in the game are fictional.

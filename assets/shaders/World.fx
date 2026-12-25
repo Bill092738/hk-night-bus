@@ -82,7 +82,7 @@ POut ShopPS(VOut i)
     float3 t3 = (step(0, r) * room - p) / (abs(r) < 1e-4 ? 1e-4 : r);
     float t = min(t3.x, min(t3.y, t3.z));
     float3 q = p + r * t;
-    float3 light = lerp(float3(1, 0.78, 0.5), float3(0.80, 1.0, 0.92), step(0.45, hash1(seed + 2.1)));
+    float3 light = lerp(float3(1, 0.78, 0.5), float3(1.0, 0.93, 0.74), step(0.45, hash1(seed + 2.1)));
     float3 c;
     if (t == t3.y)
         c = r.y > 0 ? 0.55 + 2.2 * smoothstep(0.16, 0.10, abs(q.x - room.x * 0.5)) * step(0.3, frac(q.z * 0.7))

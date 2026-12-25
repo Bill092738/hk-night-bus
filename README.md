@@ -48,6 +48,8 @@ Checked ones work today.
 - [x] **Weather.** Clear to rainstorm, or changing by itself. Rain falls, runs down the glass, drips from awnings, fills puddles and dries up again.
 - [x] **Shops with interiors.** A convenience store, a ramen bar and an izakaya, a few on each street.
 - [x] **People.** Twelve passers-by and a cook, who wait, sit, work and walk over the crossing.
+- [x] **Light.** Path traced light inside the bus, shadows that sweep through it as lamps and neon pass, and the cabin mirrored in its own windows.
+- [x] **A dark night.** The picture is dim and warm on purpose. A brightness page on the first start fits it to your screen.
 - [x] **Tuning panel.** Every look parameter is a slider, saved per district.
 - [ ] **Sound.** Rain, engine, stop bell, crossing signals.
 - [ ] **Getting off.** Leave the bus at a stop and walk into the shops.
@@ -76,6 +78,7 @@ On a weak graphics card, add `-- --scale 0.75`.
 | Space | Stop or start the bus |
 | R | Weather: automatic, clear, light, moderate, heavy, storm |
 | N | New street |
+| B | Brightness |
 | Tab | Tuning panel |
 | F11 / F12 | Fullscreen / save a picture to `out/` |
 | H / Esc | Hide text / quit |
@@ -117,13 +120,13 @@ modules, one rendered frame and the ride.
 | Layer | Technology |
 | --- | --- |
 | Generator and rules | C# on .NET 10, standard library only |
-| Renderer | [MonoGame](https://monogame.net) DesktopGL 3.8, HDR, light baked into vertices |
+| Renderer | [MonoGame](https://monogame.net) DesktopGL 3.8: baked light, soft shadow maps, planar reflections |
 | Shaders | HLSL (Shader Model 3), compiled on Linux without Wine by [ShadowDusk](https://kaltinril.github.io/ShadowDusk/) |
 | Models | Python scripts for Blender 5; people adapted from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) |
 
 ## Rebuilding the assets
 
-You only need this to change models, textures or shaders. It takes Blender 5 and Python with Pillow and NumPy:
+You only need this to change models, textures or shaders. It takes Blender 5 and Python with Pillow and NumPy. The bus needs the Blender from [blender.org](https://www.blender.org/download/), because Linux packages often lack its denoiser; set `BLENDER` to its path:
 
 ```sh
 scripts/build_assets.sh                  # everything, or name some: signs modules furniture shops bus shaders
@@ -157,6 +160,7 @@ dotnet test -c Release
 ## Limitations
 
 - **Windows is untested.** The package builds, but nobody has run it yet.
+- **A new street takes a few seconds to load**, most of it spent on light and shadow.
 - **No sound.**
 - **You cannot leave the bus.** The shops can only be looked into from outside, or with `--eye`.
 - **Passengers never get on or off.**

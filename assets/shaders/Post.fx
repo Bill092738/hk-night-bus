@@ -6,12 +6,17 @@ float3 RayFwd; float3 RayRight; float3 RayUp;
 float FogDensity; float3 FogColor; float3 FogTint; float GroundY;
 float BloomThreshold; float BloomAmount;
 float Exposure; float Temperature; float Contrast; float Grain; float Vignette; float Fade;
+float Gamma;             // the player's screen, see the brightness page
 
 struct VOut { float4 pos : POSITION0; float2 uv : TEXCOORD0; float2 ndc : TEXCOORD1; };
 VOut VS(float3 pos : POSITION0, float2 uv : TEXCOORD0)
 {
     VOut o; o.pos = float4(pos, 1); o.uv = uv; o.ndc = pos.xy; return o;
 }
+
+// Where nothing is drawn, the night is still far away.
+struct Far { float4 color : COLOR0; float4 depth : COLOR1; };
+Far NightPS(VOut i) { Far o; o.color = float4(0, 0, 0, 1); o.depth = float4(600, 0, 0, 1); return o; }
 
 float4 CopyPS(VOut i) : COLOR0 { return tex2D(TexS, i.uv); }
 
@@ -26,7 +31,7 @@ float4 FogPS(VOut i) : COLOR0
     float thick = exp(-max(y0, 0)) * (abs(k) < 0.001 ? 1 : (1 - exp(-clamp(k, -6, 20))) / k);
     float f = 1 - exp(-FogDensity * d * thick);
     float3 fog = FogColor + FogTint * (0.6 + 0.4 * saturate(1 - dir.y * 2.5));
-    return float4(lerp(c, fog, saturate(f)), 1);
+    return float4(lerp(lerp(c, fog, saturate(f)), FogColor * 0.6 + fog * 0.12, 1 - seen(d)), 1);
 }
 
 float3 pick(float2 uv) { return tex2D(TexS, uv).rgb; }
@@ -71,9 +76,10 @@ float4 FinalPS(VOut i) : COLOR0
     c = saturate((c - 0.5) * Contrast + 0.5);
     float g = hash2(i.uv * float2(1913, 1077) + frac(Time * 7.13) * 91) - 0.5;
     c += g * Grain * (1.05 - saturate(l) * 0.8);
-    return float4(saturate(c) * Fade, 1);
+    return float4(pow(saturate(c), 1 / Gamma) * Fade, 1);
 }
 
+technique Night { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 NightPS(); } }
 technique Copy { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 CopyPS(); } }
 technique Fog { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 FogPS(); } }
 technique Bright { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 BrightPS(); } }

@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   subgraph Offline["Offline: scripts/build_assets.sh"]
-    BL["blender/*.py<br/>models, baked shop light"]
+    BL["blender/*.py<br/>models, baked shop light<br/>path traced cabin lightmaps"]
     PY["scripts/make_*.py<br/>signs, shop atlas"]
     FX["shaders/*.fx<br/>via NightBus.Tools"]
   end
@@ -24,9 +24,10 @@ flowchart LR
   end
   subgraph Game["NightBus.Game (MonoGame)"]
     ASM["Assets"] --> PPL["People<br/>poses the cast"] --> STR
-    PPL -->|walkers, riders| REN
-    ASM --> STR["Street<br/>vertex buffers, baked light, light list"]
+    PPL -->|walkers| REN
+    ASM --> STR["Street<br/>vertex buffers, baked light and shadow, light list"]
     LAY --> STR
+    STR -->|street lights| CAB["CabinLight<br/>light per window, 8 followed lights"] --> REN
     LOOP["NightBusGame<br/>input, seats, camera, traffic, HUD, panel"] --> REN["Renderer + RainRenderer"]
     STR --> REN
   end
@@ -41,19 +42,33 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  P["Uniforms: camera, preset, weather<br/>rank the 32 strongest lights"] --> A
-  A["1 Street: opaque → road paint → shop glass<br/>then taxis, people, other buses"] -->|colour| F
+  P["Uniforms: camera, preset, weather<br/>rank the 32 strongest lights"] --> S["0 Bus: 8 shadow maps, one per followed light<br/>cabin mirrored in the left, right and front panes"] --> A
+  A["1 Street within the view distance: opaque → road paint → shop glass<br/>then taxis, people, other buses"] -->|colour| F
   A -->|depth| F["2 Fog"]
   F --> H["3 Light halos (additive)"]
   H --> R["4 Rain: streaks, drips, splashes, spray"]
   R --> Q{"Camera in the bus?"}
-  Q -->|yes| B["Blurred copy"] --> C["5 Cabin and wet glass<br/>refracts the finished street"]
+  Q -->|yes| B["Blurred copy"] --> C["5 Cabin and wet glass<br/>refracts the finished street, reflects the cabin"]
   Q -->|no| D
   C --> D["6 Bloom pyramid"]
-  D --> E["7 Grade: exposure, colour, grain, fade"] --> U["HUD and panel"] --> W["Window, PNG or ffmpeg"]
+  D --> E["7 Grade: exposure, colour, grain, the player's brightness, fade"] --> U["HUD and panel"] --> W["Window, PNG or ffmpeg"]
 ```
 
 The bus seen from outside is drawn in step 1. Depth from step 1 is also read by the halos and the rain.
+
+## Light
+
+Nothing here is ray traced while the game runs. What does not move is worked out beforehand.
+
+| Where | How |
+| --- | --- |
+| Street | At load, per vertex: every nearby lamp and sign, with a ray through a tree of the street's triangles (`Blockers`) to see whether something is in the way. A blocked light keeps 14 % for what bounces. |
+| Cabin and riders | Cycles path traces the bus once per source (`blender/cabin.py`): the ceiling tubes, and fourteen groups of windows. Light adds up, so the game multiplies each map with what that source gives now. |
+| Moving shadows in the cabin | The eight strongest street lights each get a depth map, projected through the face of the bus they shine into. Edges soften with the size of the lamp and the distance from what blocks it. |
+| Panes | The cabin is drawn again from the eye's mirror image, once per plane of glass. |
+| Shops | Per vertex, in `blender/build_shops.py`. |
+
+`Preset.ViewDistance` is where the night has swallowed everything; the street is cut into 32 m patches and those beyond it are not drawn.
 
 ## Ride states
 

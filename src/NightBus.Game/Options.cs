@@ -13,7 +13,9 @@ public sealed class Options
     public string? Preset, Screenshot, Record;
     public float Seconds = 30, Yaw, Pitch, Scale = 1.5f;
     public int Width = 1920, Height = 1080, Fps = 60, Bench;
-    public bool Outside, Exit, Panel, Hud = true, Fullscreen;
+    public bool Outside, Exit, Panel, Hud = true, Fullscreen, Brightness;
+    /// <summary>For the player's screen; null takes the saved value, or 1 without a window.</summary>
+    public float? Gamma;
 
     public bool Unattended => Record != null || Bench > 0 || (Screenshot != null && Exit);
 
@@ -34,6 +36,7 @@ public sealed class Options
           --bench N           render N frames without a window and report frame time
           --size WxH          output size (default 1920x1080)
           --scale X           internal render scale (default 1.5; use 0.75 on weak GPUs)
+          --brightness        start on the brightness page; --gamma X sets it for this run (default 1, or as saved)
           --panel --no-hud --fullscreen --exit
         """;
 
@@ -71,6 +74,8 @@ public sealed class Options
                     case "--bench": o.Bench = int.Parse(Next()); break;
                     case "--scale": o.Scale = Math.Clamp(F(), .25f, 2); break;
                     case "--size": var p = Next().Split('x'); (o.Width, o.Height) = (int.Parse(p[0]), int.Parse(p[1])); break;
+                    case "--brightness": o.Brightness = true; break;
+                    case "--gamma": o.Gamma = Math.Clamp(F(), Settings.Min, Settings.Max); break;
                     case "--panel": o.Panel = true; break;
                     case "--no-hud": o.Hud = false; break;
                     case "--fullscreen": o.Fullscreen = true; break;

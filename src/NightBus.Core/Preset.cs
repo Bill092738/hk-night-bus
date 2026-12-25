@@ -7,6 +7,8 @@ public sealed class Preset
 {
     public float FogDensity { get; set; } = 0.018f;
     public float[] FogColor { get; set; } = [0.045f, 0.040f, 0.050f];
+    /// <summary>Metres until everything has faded into the night.</summary>
+    public float ViewDistance { get; set; } = 90f;
     public float GlowAmount { get; set; } = 1f;
     public float SodiumWarmth { get; set; } = 0.75f;
     public float SodiumIntensity { get; set; } = 1f;
@@ -29,6 +31,12 @@ public sealed class Preset
     public float RainFog { get; set; } = 0.5f;
     public float DropSize { get; set; } = 1f;
     public float CabinLight { get; set; } = 0.35f;
+    /// <summary>Colour of the ceiling tubes: 0 cold white, 1 like a filament lamp.</summary>
+    public float CabinWarmth { get; set; } = 0.55f;
+    /// <summary>Strength of the street lights that sweep through the cabin; 1 is what the street itself gets.</summary>
+    public float CabinStreetLight { get; set; } = 2.5f;
+    /// <summary>How clearly the lit cabin shows in its own windows; 1 is real glass.</summary>
+    public float WindowReflection { get; set; } = 1f;
     public float Exposure { get; set; } = 1f;
     public float Temperature { get; set; }
     public float Contrast { get; set; } = 1.05f;

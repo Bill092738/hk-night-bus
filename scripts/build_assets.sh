@@ -4,7 +4,8 @@
 set -u
 cd "$(dirname "$0")/.."
 # Ubuntu's Blender uses whichever python3 is first on PATH; conda's has no numpy, so use the system one.
-blend() { PATH=/usr/bin:/bin blender -b --python-exit-code 1 --python "$@" 2>&1 | grep -E 'MODULE|Error|line '; return "${PIPESTATUS[0]}"; }
+# The bus needs Blender from blender.org (its denoiser is missing from Ubuntu's): BLENDER=/path/to/blender scripts/build_assets.sh bus
+blend() { PATH=/usr/bin:/bin ${BLENDER:-blender} -b --python-exit-code 1 --python "$@" 2>&1 | grep -E 'MODULE|Error|line '; return "${PIPESTATUS[0]}"; }
 signs() { /usr/bin/python3 scripts/make_signs.py assets && /usr/bin/python3 scripts/make_street_textures.py assets && /usr/bin/python3 scripts/make_shop_textures.py assets; }
 modules() { blend blender/build_modules.py -- assets/modules; }
 furniture() { blend blender/build_street.py -- assets/modules; }

@@ -36,6 +36,10 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
     private float _move = 1, _yaw, _pitch, _time, _scale;
     private bool _outside, _panel, _hud, _focused;
     private string? _hold;
+    private Settings _settings = new();
+    private bool _brightness;        // the brightness page is open
+    private Texture2D _white = null!;
+    private MouseState _mouse;
     private string _message = "";
     private float _messageUntil;
     private KeyboardState _keys;
@@ -66,6 +70,10 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         _assets = new(GraphicsDevice);
         _renderer = new(GraphicsDevice, _assets);
         _batch = new(GraphicsDevice);
+        _white = new(GraphicsDevice, 1, 1); _white.SetData([Color.White]);
+        var saved = _o.Unattended ? new() : Settings.Load();
+        (_settings, _brightness) = (saved ?? new(), saved == null || _o.Brightness);
+        if (_o.Gamma is { } gamma) _settings.Gamma = gamma;
         _imgui = new(GraphicsDevice, Math.Max(1, _o.Height / 1080f));
         _fonts.AddFont(File.ReadAllBytes(_assets.Path("fonts/LXGWWenKaiTC-Bold.ttf")));
         _seats = Seat.Load(_assets.Path("seats.json"));
@@ -206,6 +214,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
     {
         float dt = _o.Unattended ? 1f / _o.Fps : Math.Min((float)gt.ElapsedGameTime.TotalSeconds, .1f);
         // An unattended run advances exactly one step per drawn frame, so recordings are repeatable.
+        if (_brightness && !_o.Unattended) { BrightnessInput(dt); base.Update(gt); return; }
         if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Update(dt); _weather.Update(dt, _ride.Speed); }
         if (_move < 1) _move = Math.Min(1, _move + dt / (_from?.Deck == _seat.Deck ? MoveSeconds : MoveSeconds * 1.8f));
         if (_ride.Ended > Ride.FadeSeconds) NewStreet(_seed + 1);
@@ -225,6 +234,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         if (Hit(Keys.Space)) _ride.Paused = !_ride.Paused;
         if (Hit(Keys.N)) NewStreet(_seed + 1);
         if (Hit(Keys.R)) { _weather.Mode = (WeatherMode)(((int)_weather.Mode + 1) % 6); Say("天氣　" + WeatherNames[(int)_weather.Mode]); }
+        if (Hit(Keys.B)) { _brightness = true; _focused = false; }
         if (Hit(Keys.H)) _hud = !_hud;
         if (Hit(Keys.F11)) _gdm.ToggleFullScreen();
         if (Hit(Keys.F12)) Screenshot(Path.Combine("out", $"shot_{_seed}_{_ride.S:F0}_{_seat.Id}_{DateTime.Now:HHmmss}.png"));
@@ -259,6 +269,55 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         _focused = capture;
     }
 
+    private void BrightnessInput(float dt)
+    {
+        var k = Keyboard.GetState();
+        var m = Mouse.GetState();
+        var pp = GraphicsDevice.PresentationParameters;
+        if (pp.BackBufferWidth != _renderer.Output.Width || pp.BackBufferHeight != _renderer.Output.Height) ResizeTargets();
+        IsMouseVisible = true;
+        bool Hit(Keys key) => k.IsKeyDown(key) && _keys.IsKeyUp(key);
+        float turn = (k.IsKeyDown(Keys.Right) ? 1 : 0) - (k.IsKeyDown(Keys.Left) ? 1 : 0);
+        float g = _settings.Gamma + turn * dt * .35f + (m.ScrollWheelValue - _mouse.ScrollWheelValue) / 120f * .02f;
+        var bar = Bar(pp.BackBufferWidth, pp.BackBufferHeight);
+        if (IsActive && m.LeftButton == ButtonState.Pressed && Math.Abs(m.Y - bar.Center.Y) < pp.BackBufferHeight / 24)
+            g = Settings.Min + (m.X - bar.X) / (float)bar.Width * (Settings.Max - Settings.Min);
+        _settings.Gamma = Math.Clamp(g, Settings.Min, Settings.Max);
+        if (Hit(Keys.Enter) || Hit(Keys.B) || Hit(Keys.Escape) || Hit(Keys.Space)) { _brightness = false; _settings.Save(); }
+        (_keys, _mouse) = (k, m);
+    }
+
+    private static Microsoft.Xna.Framework.Rectangle Bar(int w, int h) => new(w * 3 / 10, h * 70 / 100, w * 4 / 10, Math.Max(2, h / 270));
+
+    /// <summary>Three signs on black: the first should vanish, the second just show. The street is as dark as the author meant when they do.</summary>
+    private void BrightnessPage(int w, int h)
+    {
+        _batch.Begin();
+        _batch.Draw(_white, new Microsoft.Xna.Framework.Rectangle(0, 0, w, h), Color.Black);
+        Color Grey(float v) { float c = MathF.Pow(v, 1 / _settings.Gamma); return new(c, c * .93f, c * .82f); }
+        void Text(string s, float size, float x, float y, Color c)
+        {
+            var f = _fonts.GetFont(h * size);
+            var m = f.MeasureString(s);
+            _batch.DrawString(f, s, new XV2(w * x - m.X / 2, h * y - m.Y / 2), c);
+        }
+        var ink = new Color(150, 140, 122);
+        Text("畫面亮度", .040f, .5f, .14f, ink);
+        Text("調到左邊的「夜」剛好看不見，中間的隱約可見", .024f, .5f, .21f, ink);
+        foreach (var (x, v, label) in ((float, float, string)[])[(.28f, .022f, "看不見"), (.5f, .060f, "隱約可見"), (.72f, .20f, "看得清楚")])
+        {
+            Text("夜", .20f, x, .43f, Grey(v));
+            Text(label, .020f, x, .58f, ink * .7f);
+        }
+        var bar = Bar(w, h);
+        _batch.Draw(_white, bar, new Color(70, 65, 56));
+        int knob = h / 45, at = bar.X + (int)((_settings.Gamma - Settings.Min) / (Settings.Max - Settings.Min) * bar.Width);
+        _batch.Draw(_white, new Microsoft.Xna.Framework.Rectangle(at - knob / 4, bar.Center.Y - knob / 2, knob / 2, knob), new Color(214, 176, 104));
+        Text("暗", .022f, .27f, .70f, ink); Text("亮", .022f, .73f, .70f, ink);
+        Text("拖動滑塊或按 ← →　　Enter 確定　　之後按 B 可以再調", .022f, .5f, .82f, ink);
+        _batch.End();
+    }
+
     private static readonly string[] WeatherNames = ["自動", "雨停", "小雨", "中雨", "大雨", "暴雨"];
 
     private void Sit(Seat s)
@@ -275,11 +334,13 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         float phase = _ride.SignalPhase;
         for (int i = 0; i < _signals.Length; i++) _signals[i] = Signals.On((Lens)i, phase) ? 1 : 0;
         MoveTraffic(phase);
+        _renderer.Gamma = _settings.Gamma;
         _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals), _traffic, _weather, _time, _o.Unattended ? 1 : _ride.Fade);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);
-        if (_hud) Hud(output.Width, output.Height);
-        if (_panel) Panel(output.Width, output.Height, (float)gt.ElapsedGameTime.TotalSeconds);
+        if (_brightness) BrightnessPage(output.Width, output.Height);
+        else if (_hud) Hud(output.Width, output.Height);
+        if (_panel && !_brightness) Panel(output.Width, output.Height, (float)gt.ElapsedGameTime.TotalSeconds);
         GraphicsDevice.SetRenderTarget(null);
         if (!_o.Unattended)
         {
@@ -310,7 +371,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         {
             float a = Math.Clamp(Math.Min(_ride.Clock - 1, 8 - _ride.Clock), 0, 1);
             Text(font, "香港夜間巴士　樣片", h * .80f, a);
-            Text(small, "滑鼠 轉頭　1–5 座位　E 坐下　C 車外　空白鍵 停車　N 新街道　R 天氣　Tab 調參　F12 截圖　H 隱藏文字", h * .85f, a * .9f);
+            Text(small, "滑鼠 轉頭　1–5 座位　E 坐下　C 車外　空白鍵 停車　N 新街道　R 天氣　B 亮度　Tab 調參　F12 截圖　H 隱藏文字", h * .85f, a * .9f);
         }
         if (_ride.Clock > 8 || _ride.NextStop > 0)
         {
@@ -361,6 +422,10 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         F("windowIntensity", x => x.WindowIntensity, (x, v) => x.WindowIntensity = v, 0, 3);
         F("ambient", x => x.Ambient, (x, v) => x.Ambient = v, 0, 4);
         F("cabinLight", x => x.CabinLight, (x, v) => x.CabinLight = v, 0, 1);
+        F("viewDistance", x => x.ViewDistance, (x, v) => x.ViewDistance = v, 20, 400);
+        F("cabinWarmth", x => x.CabinWarmth, (x, v) => x.CabinWarmth = v, 0, 1);
+        F("cabinStreetLight", x => x.CabinStreetLight, (x, v) => x.CabinStreetLight = v, 0, 6);
+        F("windowReflection", x => x.WindowReflection, (x, v) => x.WindowReflection = v, 0, 3);
         ImGui.SeparatorText("Bloom");
         F("bloomThreshold", x => x.BloomThreshold, (x, v) => x.BloomThreshold = v, 0, 4);
         F("bloomAmount", x => x.BloomAmount, (x, v) => x.BloomAmount = v, 0, 2);

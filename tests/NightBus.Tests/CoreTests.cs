@@ -248,6 +248,40 @@ public class CoreTests
     }
 
     [Fact]
+    public void BlockersAgreeWithTestingEveryTriangle()
+    {
+        var r = new Random(5);
+        Vector3 At(float size) => new((r.NextSingle() - .5f) * size, (r.NextSingle() - .5f) * size, (r.NextSingle() - .5f) * size);
+        var corners = new List<Vector3>();
+        for (int i = 0; i < 600; i++) { var c = At(20); corners.AddRange([c, c + At(3), c + At(3)]); }
+        for (int i = 0; i < 100; i++) corners.AddRange([Vector3.Zero, Vector3.UnitX, Vector3.UnitY]);      // many in one place must not upset the tree
+        var tree = new Blockers(corners);
+        int blocked = 0;
+        for (int i = 0; i < 1500; i++)
+        {
+            Vector3 a = At(24), b = At(24), d = Vector3.Normalize(b - a);
+            float reach = Vector3.Distance(a, b);
+            bool any = corners.Chunk(3).Any(t => new Blockers(t).Between(a, d, reach));
+            Assert.Equal(any, tree.Between(a, d, reach));
+            if (any) blocked++;
+        }
+        Assert.InRange(blocked, 150, 1350);
+        Assert.False(new Blockers([]).Between(Vector3.Zero, Vector3.UnitX, 5));
+    }
+
+    [Fact]
+    public void ThePresetsAreCompleteAndTheNightIsClose()
+    {
+        foreach (string n in (string[])["seafront", "oldtown", "walled"])
+        {
+            string file = Path.Combine(Assets, $"presets/{n}.json");
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+            Assert.All(typeof(Preset).GetProperties(), p => Assert.True(doc.RootElement.TryGetProperty(char.ToLowerInvariant(p.Name[0]) + p.Name[1..], out _), $"{n} lacks {p.Name}"));
+            Assert.InRange(Preset.Load(file).ViewDistance, 40, 200);
+        }
+    }
+
+    [Fact]
     public void PresetRoundTripsAndBlends()
     {
         string tmp = Path.GetTempFileName();

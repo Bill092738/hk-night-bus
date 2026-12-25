@@ -7,8 +7,8 @@ using Texture2D = Microsoft.Xna.Framework.Graphics.Texture2D;
 
 namespace NightBus.Game;
 
-/// <summary>One material's triangles from a GLB, as a flat triangle list.</summary>
-public sealed record Part(string Material, Vector3 Color, Vector3[] Pos, Vector3[] Normal, Vector2[] Uv, Vector3[]? Light = null);
+/// <summary>One material's triangles from a GLB, as a flat triangle list. Light: baked per vertex. Map: place in the cabin's lightmaps.</summary>
+public sealed record Part(string Material, Vector3 Color, Vector3[] Pos, Vector3[] Normal, Vector2[] Uv, Vector3[]? Light = null, Vector2[]? Map = null);
 
 /// <summary>Light a module throws into the street, in its own space. A zero normal shines all round.</summary>
 public readonly record struct ModuleLight(Vector3 Pos, Vector3 Normal, Vector3 Color, float Size);
@@ -41,7 +41,7 @@ public sealed class Assets
         People = new(Path("people"), Modules["umbrella"]);
         People.AddTo(Modules);
         var files = Directory.GetFiles(Path("textures")).Where(f => f.EndsWith(".jpg") || f.EndsWith(".png")).ToArray();
-        var decoded = files.AsParallel().Select(f => (Name: System.IO.Path.GetFileNameWithoutExtension(f), Mips: Decode(f))).ToArray();
+        var decoded = files.AsParallel().Select(f => (Name: System.IO.Path.GetFileNameWithoutExtension(f), Mips: Decode(f, !System.IO.Path.GetFileName(f).StartsWith("cabin_")))).ToArray();
         foreach (var (name, mips) in decoded) Textures[name] = Upload(mips);
         Signs = JsonSerializer.Deserialize<Dictionary<string, SignInfo[]>>(File.ReadAllText(Path("textures/signs.json")),
             new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
@@ -75,19 +75,20 @@ public sealed class Assets
                 var c = prim.Material.FindChannel("BaseColor")!.Value.Color;
                 parts.Add(new(prim.Material.Name, new(c.X, c.Y, c.Z), [.. idx.Select(i => Vector3.Transform(p[i], m))],
                     [.. idx.Select(i => Vector3.TransformNormal(n[i], m))], [.. idx.Select(i => t[i])],
-                    rg == null || bb == null ? null : [.. idx.Select(i => new Vector3(rg[i].X, rg[i].Y, bb[i].X))]));
+                    rg == null || bb == null ? null : [.. idx.Select(i => new Vector3(rg[i].X, rg[i].Y, bb[i].X))],
+                    rg == null || bb != null ? null : [.. idx.Select(i => rg[i])]));
             }
         return parts;
     }
 
-    private static List<(int W, int H, Color[] Px)> Decode(string file)
+    private static List<(int W, int H, Color[] Px)> Decode(string file, bool shrink)
     {
         using var s = File.OpenRead(file);
         var img = StbImageSharp.ImageResult.FromStream(s, StbImageSharp.ColorComponents.RedGreenBlueAlpha);
         var px = new Color[img.Width * img.Height];
         System.Runtime.InteropServices.MemoryMarshal.Cast<byte, Color>(img.Data).CopyTo(px);
         var mips = new List<(int, int, Color[])> { (img.Width, img.Height, px) };
-        for (int w = img.Width, h = img.Height; w > 1 || h > 1;)
+        for (int w = img.Width, h = img.Height; shrink && (w > 1 || h > 1);)      // charts of a lightmap must not run together
         {
             int nw = Math.Max(1, w / 2), nh = Math.Max(1, h / 2);
             var src = mips[^1].Item3;
@@ -107,7 +108,7 @@ public sealed class Assets
 
     private Texture2D Upload(List<(int W, int H, Color[] Px)> mips)
     {
-        var t = new Texture2D(_gd, mips[0].W, mips[0].H, true, SurfaceFormat.Color);
+        var t = new Texture2D(_gd, mips[0].W, mips[0].H, mips.Count > 1, SurfaceFormat.Color);
         for (int i = 0; i < mips.Count; i++) t.SetData(i, null, mips[i].Px, 0, mips[i].Px.Length);
         return t;
     }

@@ -6,7 +6,8 @@ textures/shutter.jpg,https://ambientcg.com/view?id=CorrugatedSteel005,ambientCG,
 fonts/LXGWWenKaiTC-Bold.ttf,https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc,LXGW,OFL-1.1,2026-12-25,license text in fonts/OFL.txt
 textures/signs_v.png;signs_h.png;dest.png,scripts/make_signs.py,this project,CC-BY-4.0,2026-12-25,fictional names; drawn with LXGW WenKai TC and Noto CJK (both OFL-1.1)
 textures/tiles.jpg,scripts/import_textures.py,this project,CC-BY-4.0,2026-12-25,generated
-modules/*.glb,blender/*.py,this project,CC-BY-4.0,2026-12-25,generated; all modules except ph_*; the people inside shop_*.glb are Rocketbox avatars (MIT)
+modules/*.glb,blender/*.py,this project,CC-BY-4.0,2026-12-25,generated; all modules except ph_*; the people inside shop_*.glb and bus.glb are Rocketbox avatars (MIT)
+textures/cabin_*.png;cabin.json,blender/cabin.py,this project,CC-BY-4.0,2026-12-25,generated; light inside the bus
 textures/marks.png;street.png;led.png;paving.jpg,scripts/make_street_textures.py,this project,CC-BY-4.0,2026-12-25,generated; fictional names; lettering in LXGW WenKai TC and Noto CJK (both OFL-1.1)
 modules/ph_metal_trash_can.glb;textures/ph_metal_trash_can.jpg,https://polyhaven.com/a/metal_trash_can,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
 modules/ph_plastic_crate_02.glb;textures/ph_plastic_crate_02.jpg,https://polyhaven.com/a/plastic_crate_02,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
