@@ -110,7 +110,7 @@ The people got off. Their reflections did not.
 @look 0 0 2
 Seven and seven is fourteen. The driver had it right.
 You write fourteen on the board. A thing that can be counted is nothing to be afraid of.
-Straw Hat: You're one short.
+Straw Hat: You missed one.
 @look -78 0 2
 Straw Hat: The glass beside you. Try and find yourself.
 @wait 2

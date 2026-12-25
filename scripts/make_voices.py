@@ -41,8 +41,11 @@ def main():
         if who not in voices: sys.exit(f"story.json: \"voices\" does not say what {who} sounds like")
     studio = Studio(tools)
     cast = {}
-    for who in dict.fromkeys(l["speaker"] for l in todo):
-        cast[who] = studio.cast(who, voices[who], os.path.join(ROOT, "assets/voice/cast") if who == "報站" else os.path.join(out, "cast"), list(cast.values()))
+    def home(who): return os.path.join(ROOT, "assets/voice/cast") if who == "報站" else os.path.join(out, "cast")
+    # Those who have a voice come first, so that a new one is chosen to sound unlike all of them.
+    everybody = [w for w in dict.fromkeys(l["speaker"] for l in lines.values()) if w in voices]
+    have = [w for w in everybody if os.path.exists(os.path.join(home(w), sample_name(w, voices[w])))]
+    for who in have + [w for w in dict.fromkeys(l["speaker"] for l in todo) if w not in have]: cast[who] = studio.cast(who, voices[who], home(who), list(cast.values()))
     doubtful = []
     for i, l in enumerate(todo):
         best = studio.record(l, cast[l["speaker"]], a.takes)
@@ -51,6 +54,9 @@ def main():
         if flag: doubtful.append(l["file"])
         print(f"{i + 1:3}/{len(todo)} {l['language']} {l['speaker']} {len(best['audio']) / RATE:.1f}s error {best['error']:.2f} voice {best['same']:.2f}{flag}  {l['text']}  [heard {best['heard']}]", flush=True)
     print("listen to:", *doubtful) if doubtful else print("all lines understood")
+
+
+def sample_name(who, what): return hashlib.sha256(f"{who}\n{what}".encode()).hexdigest()[:12] + ".ogg"
 
 
 def write(path, x):
@@ -119,7 +125,7 @@ class Studio:
 
     def cast(self, who, what, folder, others):
         """The voice of a speaker: designed once, then a sample of it is the reference for every line."""
-        path = os.path.join(folder, hashlib.sha256(f"{who}\n{what}".encode()).hexdigest()[:12] + ".ogg")
+        path = os.path.join(folder, sample_name(who, what))
         if not os.path.exists(path):
             best = None
             for seed in range(6):
