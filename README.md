@@ -74,4 +74,4 @@ Sound, story, getting off at a stop and walking into the shops, passengers board
 
 ## Licences
 
-Sources and terms of every asset and library are in [THIRD_PARTY.md](THIRD_PARTY.md). No licence has been chosen yet for the project's own code and assets.
+Code is under the [MIT licence](LICENSE). The project's own models and textures are under [CC BY 4.0](LICENSE-ASSETS.txt): use them freely, with credit. Third-party assets and libraries keep their own terms, listed in [THIRD_PARTY.md](THIRD_PARTY.md).

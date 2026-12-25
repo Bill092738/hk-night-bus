@@ -9,13 +9,16 @@ What this repository contains, where it came from and whether it may be passed o
 | Asphalt (colour, normal), concrete, plaster, shutter textures | [ambientCG](https://ambientcg.com): Asphalt025C, Concrete034, Plaster001, CorrugatedSteel005 | CC0 1.0 | Yes, no conditions | Yes |
 | 7 street props `ph_*` (bin, crate, chair, rubbish bag, utility box, hand truck, cardboard box) | [Poly Haven](https://polyhaven.com) | CC0 1.0 | Yes, no conditions | Yes |
 | `LXGWWenKaiTC-Bold.ttf` | [LXGW WenKai TC](https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc) | SIL OFL 1.1 | Yes, with the licence text; not sold on its own | Yes, bundled in the game |
-| Shop signs, adverts, packaging, road markings, LED text, paving and tile textures | Drawn by `scripts/make_*.py` and `import_textures.py`; lettering set in LXGW WenKai TC and Noto CJK, whose OFL puts no conditions on images | This project | Set by the project licence | Set by the project licence |
-| Buildings, street furniture, bus, taxi, people, three shop interiors | Built by `blender/*.py` | This project | Set by the project licence | Set by the project licence |
-| Code, shaders, presets | Written for this project | This project | Set by the project licence | Set by the project licence |
+| Shop signs, adverts, packaging, road markings, LED text, paving and tile textures | Drawn by `scripts/make_*.py` and `import_textures.py`; lettering set in LXGW WenKai TC and Noto CJK, whose OFL puts no conditions on images | CC BY 4.0 | Yes, with credit | Yes |
+| Buildings, street furniture, bus, taxi, people, three shop interiors | Built by `blender/*.py` | CC BY 4.0 | Yes, with credit | Yes |
+| Code, shaders, presets | Written for this project | MIT | Yes, with the notice | Yes |
 
 No asset is under a non-commercial or share-alike licence. All shop, product, operator and place names in the game are fictional.
 
-**The project licence has not been chosen yet.** Until a `LICENSE` file is added, the parts marked "This project" are all rights reserved.
+The project's own work has two licences:
+
+- **Code, shaders, scripts, presets and documentation:** MIT, see `LICENSE`.
+- **Own models and textures** (the files marked `CC-BY-4.0` in `assets/LICENSES.csv`): CC BY 4.0, see `LICENSE-ASSETS.txt`. Suggested credit: "HK Night Bus by Bill092738, https://github.com/Bill092738/hk-night-bus, CC BY 4.0", with a note if you changed anything.
 
 ## Only in packaged builds (`scripts/publish.sh`)
 

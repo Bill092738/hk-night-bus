@@ -4,6 +4,6 @@ set -eu
 cd "$(dirname "$0")/.."
 for rid in linux-x64 win-x64; do
   dotnet publish src/NightBus.Game -c Release -r "$rid" --self-contained -o "dist/$rid" -v q --nologo
-  cp -r licenses THIRD_PARTY.md "dist/$rid/"
+  cp -r licenses LICENSE LICENSE-ASSETS.txt THIRD_PARTY.md "dist/$rid/"
 done
 du -sh dist/*
