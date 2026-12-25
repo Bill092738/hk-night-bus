@@ -37,6 +37,7 @@ texture MirrorL; sampler2D MirrorLS = sampler_state { Texture = <MirrorL>; };
 texture MirrorR; sampler2D MirrorRS = sampler_state { Texture = <MirrorR>; };
 texture MirrorF; sampler2D MirrorFS = sampler_state { Texture = <MirrorF>; };
 float WindowReflection;
+float3 Coat1; float3 Coat2; float CoatStyle;       // colours of the bodywork, see Renderer.Coats
 
 struct VIn { float3 pos : POSITION0; float3 n : NORMAL0; float2 uv : TEXCOORD0; float4 tint : COLOR0; float4 light : TEXCOORD1; float4 fx : TEXCOORD2; };
 struct VOut { float4 pos : POSITION0; float3 wp : TEXCOORD0; float3 n : TEXCOORD1; float2 uv : TEXCOORD2; float4 tint : COLOR0; float4 fx : TEXCOORD3; float3 lp : TEXCOORD4; float4 clip : TEXCOORD5; float4 map : TEXCOORD6; };
@@ -163,6 +164,12 @@ POut BodyPS(VOut i)
     float4 who = tex2D(WhoS, i.uv);
     float person = step(2.5, i.fx.z) * step(i.fx.z, 3.5);
     if (i.fx.z > 2.5) { clip(who.a - 0.4); i.tint.rgb = toLinear(who.rgb); }
+    if (CoatStyle > 0.5 && abs(i.fx.y - 1) < 0.5 && abs(i.fx.w - 0.555) < 0.009)
+    {
+        // The front is -z here. A trim strip takes the second colour.
+        float edge = CoatStyle < 1.5 ? 1.02 - i.lp.y : CoatStyle < 2.5 ? i.lp.z * 0.75 + i.lp.y - 4.6 : 0.42 - abs(i.lp.y - 2.45);
+        i.tint.rgb = lerp(Coat1, Coat2, max(smoothstep(-0.012, 0.012, edge), step(0.555, i.fx.w)));
+    }
     float3 n = normalize(i.n);
     float3 v = normalize(Eye - i.wp);
     float3 p = toBus(i.wp - BusPos), m = toBus(n), w = toBus(v);

@@ -17,7 +17,7 @@ Check one without opening a window. This builds every scene, plays the story 40 
 dotnet run --project src/NightBus.Tools -c Release -- story stories/last-bus
 ```
 
-Play it from the menu (**M**) or with `NightBus --story last-bus`. Adding `--record F.mp4 --seconds N` films it on automatic.
+In the game its bus stands at the terminus, with the number and destination of the first scene's route: choose **Stories** in the menu and get on. The first four stories, in the order of their folders, have a bay; all of them are on the board. `NightBus --story last-bus` starts one directly. Adding `--record F.mp4 --seconds N` films it on automatic.
 
 ## script.txt
 
@@ -69,13 +69,15 @@ The bus keeps driving while people talk. It calls at each stop for 16 seconds, s
 }
 ```
 
+`"livery"` beside the title paints its bus: `red`, `green` (default), `blue`, `yellow` or `white`.
+
 Everything in a scene is optional.
 
 | Key | Meaning |
 | --- | --- |
 | `seed` | Which city fills the route. The same seed always gives the same street. |
 | `route` | See below. Left out, it is the N28 of the free ride. |
-| `at` | Start here, already moving. Left out, the bus stands at the terminus. |
+| `at` | Start here, already moving. Left out, the bus stands at its bay of the terminus, up to 32 m before the first stop's 46. |
 | `seat`, `weather`, `rain`, `preset` | How the scene begins |
 | `roam` | `true` lets the player change seats and weather between lines |
 | `people` | `{ "who": "fa05", "at": 488.6, "x": -2.75, "turn": 35, "umbrella": true }`. `x` is right of the middle of the road, `turn` is clockwise from the bus's direction. The names are in `src/NightBus.Core/Cast.cs`. `"loose": true` lets the script take them away with `@vanish`. |

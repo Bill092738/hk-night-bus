@@ -48,7 +48,6 @@ public sealed partial class NightBusGame
         _weather.Update(dt, 0);
         if (_starting <= 0 || (_starting += dt) < LeaveSeconds) return;
         (_atTitle, _page, _starting, _outside, _eye, _yaw, _pitch) = (false, Page.None, 0, false, null, 0, 0);
-        _ride = new(_scene.Route, _layout.SignalOffset);
         _focused = false;
         StartOnPlatform();
     }
@@ -65,7 +64,7 @@ public sealed partial class NightBusGame
         (_story, _log, _panel, _atTitle, _starting, _titleAge, _hold, _outside, _eye, _turn, _shown, _shownTo) = (null, false, false, true, 0, 0, _o.Preset, false, null, null, 1, 1);
         Show(Page.Title);
         if (story) Open(Free(_o.Seed, _o.Weather, _o.Rain, _o.Seat));      // not the weather and seat the story left
-        else _ride = new(_scene.Route, _layout.SignalOffset);
+        else (_lane, _ride) = (_home, NewRide());
     }
 
     // ---- pages ----
@@ -100,7 +99,7 @@ public sealed partial class NightBusGame
         Page.Title =>
         [
             .. Latest() is { } last ? (Row[])[new(L("繼續", "Continue"), About(last), () => GoOn(last))] : [],
-            new(L("開始乘車", "Take the bus"), L("沒有劇情。從總站上車，坐到哪裡看到哪裡", "No story. Get on at the terminus, pick a seat and look out of the window"), () => _starting = float.Epsilon),
+            new(L("開始乘車", "Take the bus"), L("沒有劇情。從總站上車，坐到哪裡看到哪裡", "No story. Get on at the terminus, pick a seat and look out of the window"), () => (_hub, _starting) = (false, float.Epsilon)),
             .. Common(),
         ],
         Page.Pause =>
@@ -118,7 +117,7 @@ public sealed partial class NightBusGame
 
     private Row[] Common() =>
     [
-        new(L("故事", "Stories"), L("有對白和選擇的短篇", "Short pieces with dialogue and choices"), () => Into(Page.Stories)),
+        new(L("故事", "Stories"), L("到總站去，每輛巴士帶你進入一個故事", "To the terminus: every bus there leads into a story"), ToTerminus),
         new(L("設定", "Settings"), L("語言、語音、音量、畫面、按鍵提示", "Language, voices, volume, picture, key hints"), () => Into(Page.Settings)),
         .. _atTitle ? (Row[])[] : [new(L("回主選單", "Main menu"), L("進度會自動保存", "Your progress is saved"), ToTitle)],
         new(L("離開遊戲", "Quit"), "", Exit),
@@ -294,7 +293,7 @@ public sealed partial class NightBusGame
             return menu;
         }
         if (_log) return [("↑↓", L("翻看", "Scroll")), ("L", L("返回", "Back"))];
-        if (_stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("上車", "Get on")), (space, L("直接坐下", "Sit down now")), ("N", L("換街", "New street")), ("M", L("選單", "Menu"))];
+        if (_stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, L("上最近的車", "Nearest bus")), ("N", L("換街", "New street")), ("M", L("選單", "Menu"))];
         if (_stand != null) return [("", L("轉頭", "Look")), ("E", L("坐下／上下樓", "Sit / stairs")), ("1-5", L("座位", "Seats")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];
         if (_walk != null) return [("", L("轉頭", "Look")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];
         (string, string)[] seat = [("1-5", L("座位", "Seats")), ("E", L("坐下", "Sit"))];

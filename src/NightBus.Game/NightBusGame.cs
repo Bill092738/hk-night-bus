@@ -56,6 +56,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     public NightBusGame(Options o)
     {
         _o = o;
+        _hub = o.Hub;
         var saved = o.Unattended ? new() : Settings.Load();
         _saved = saved ?? new();
         _settings = _saved.Copy();
@@ -134,6 +135,8 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _street?.Dispose();
         _street = null!;
         (_loadAge, _leaving, _longestGap) = (0, 0, 0);
+        FillDepot();
+        var depot = _depot.Select(d => (d, About(d))).ToList();
         _loading.Restart(); _sinceFrame.Restart();
         _loader = new(l =>
         {
@@ -147,7 +150,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             }
             var layout = scene.Build();
             var street = new Street(GraphicsDevice, layout, _assets!, l);
-            l.Gpu(() => { RouteSigns.Draw(GraphicsDevice, _assets!, scene.Route, _fonts, _dots); (_layout, _street) = (layout, street); });
+            l.Gpu(() => { RouteSigns.Draw(GraphicsDevice, _assets!, scene.Route, _fonts, _dots, depot); (_layout, _street) = (layout, street); });
         });
         if (!_o.Unattended) return;
         _loader.Finish();
@@ -157,7 +160,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private void Opened()
     {
         _loader = null;
-        _ride = new(_scene.Route, _layout.SignalOffset) { WaitAtEnd = _story != null };
+        _lane = _home;
+        _ride = NewRide();
+        _ride.WaitAtEnd = _story != null;
         if (_scene.At is { } at) _ride.Start(at);
         if (_o.Signal is { } t && !_signalSet) { _ride.SetSignal(t); _signalSet = true; }
         _weather = new(_seed, _scene.Weather) { Fixed = _scene.Rain };
@@ -169,7 +174,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_story != null) (_hold, _outside, _eye, _yaw, _pitch, _turn, _shown, _shownTo, _shownRate) = (_scene.Preset, false, null, 0, 0, null, _o.Unattended ? 1 : 0, 1, 1 / StoryPlayer.DefaultFade);
         else (_shown, _shownTo) = (1, 1);
         (_focused, _titleAge) = (false, 0);
-        if (_story == null && !_atTitle && _putBack == null && _scene.At == null && (_o.Platform || !_o.Direct && !_o.Unattended)) StartOnPlatform();
+        if (_story == null && !_atTitle && _putBack == null && _scene.At == null && (_hub || _o.Platform || !_o.Direct && !_o.Unattended)) StartOnPlatform();
         if (_o.Walk != null && _story == null && !_o.Platform) Sit(_seats.Find(x => x.Id == _o.Walk && !x.Occupied) ?? throw new ArgumentException($"no free seat {_o.Walk}"));
         if (_putBack is { } save) { _putBack = null; PutBack(save); }
         Console.WriteLine($"seed {_seed}: {_street.Triangles:N0} triangles, {_street.Emitters.Count} lights, built in {_loading.ElapsedMilliseconds} ms" + (_o.Unattended ? "" : $", longest gap between frames {_longestGap:F0} ms"));
@@ -207,7 +212,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     {
         // Ride height comes from both axles, so the body pitches with the slope.
         const float Axle = 3.6f;
-        Frame f = _layout.Path.At(_ride.S), a = _layout.Path.At(_ride.S + Axle), b = _layout.Path.At(_ride.S - Axle);
+        // At the terminus every bus has a lane of its own; they come together on the way out.
+        Frame Way(float s) { var f = _layout.Path.At(s); return s > Terminus.Merged ? f : f with { Pos = f.Pos + f.Right * Terminus.Way(_lane, s) }; }
+        Frame a = Way(_ride.S + Axle), b = Way(_ride.S - Axle);
         float k = Math.Clamp(_ride.Speed / 5, 0, 1);
         float bounce = (MathF.Sin(_time * 7.3f) * .4f + MathF.Sin(_time * 11.9f + 1)) * .0035f * k;
         // Lean out of the bend.
@@ -328,7 +335,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         {
             float s = Math.Max(_ride.S + 17, 2);
             var f = _layout.Path.At(s);
-            var eye = f.At(1.5f, 2.0f);
+            var eye = f.At(1.5f + Terminus.Way(_lane, s), 2.0f);
             var to = Vector3.Normalize(World(new(0, 2.6f, 4)) - eye);
             var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -_yaw);
             return new(eye, Vector3.Transform(to, turn), Vector3.UnitY, 62 * MathF.PI / 180, false);
@@ -357,7 +364,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     {
         float dt = _o.Unattended ? _frames > 0 || _loader != null ? 1f / _o.Fps : 0 : (float)gt.ElapsedGameTime.TotalSeconds;
         bool there = _loader == null && _street != null, inside = !_atTitle && !_outside && _eye == null && _stroll == null && EyeInBus().X > -1.2f;
-        float eyes = _atTitle ? 14 : _outside ? 17 : _eye != null ? Math.Abs(_eye[0] - _ride.S) : _stroll != null ? Vector2.Distance(_stroll.At, new(-1.3f, Math.Clamp(_stroll.At.Y, Yard.BusAt - 6, Yard.BusAt + 5))) : 0, at = _eye != null && !_atTitle ? _eye[0] : _stroll?.At.Y ?? _ride.S;
+        float eyes = _atTitle ? 14 : _outside ? 17 : _eye != null ? Math.Abs(_eye[0] - _ride.S) : _stroll != null ? Vector2.Distance(_stroll.At, new(Terminus.X(_lane), Math.Clamp(_stroll.At.Y, Terminus.Stop(_lane) - 6, Terminus.Stop(_lane) + 5))) : 0, at = _eye != null && !_atTitle ? _eye[0] : _stroll?.At.Y ?? _ride.S;
         _sound.Update(_settings, dt, !there ? null : new(inside, inside && EyeInBus().Y > 2.4f, _weather.Rain, _weather.Wet, _ride.Speed, _ride.Doors, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f),
             _ride, _scene.Route, _seed, eyes, at, _page != Page.None && !_atTitle || _brightness, _story is { } y && (y.Line != null || y.Choice != null), _atTitle ? TitleFade : _story != null ? .25f + .75f * _shown : 1);
     }
@@ -376,7 +383,8 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Update(dt); _weather.Update(dt, _ride.Speed); }
         if (_stroll != null && (!_o.Unattended || _frames > 0)) StrollOn(dt);
         if (_walk != null && (!_o.Unattended || _frames > 0)) WalkOn(dt);
-        if (_o.Board && _stand is { } aisle && _walk == null) GoFrom(aisle, _seats.Find(x => x.Id == (_o.Walk ?? _scene.Seat)));
+        if (_boarded is { } id && (_boardedIn -= dt) <= 0) { _boarded = null; Tell(id); return; }
+        if (_o.Board && _boarding?.Story == null && _stand is { } aisle && _walk == null) GoFrom(aisle, _seats.Find(x => x.Id == (_o.Walk ?? _scene.Seat)));
         if (_story == null && _ride.Ended > Ride.FadeSeconds) FreeRide();
         if (_loader == null) StoryUpdate(dt);
         KeepNow(dt);
@@ -501,6 +509,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         // Left standing, looking the way the feet point.
         (_stand, _yaw) = (_walk.EndHeading > 0 && _walk.Look(0).Eye.Y > 3 ? Walk.UpperStand : Walk.LowerStand, MathF.IEEERemainder(_yaw + _walk.EndHeading, 2 * MathF.PI));
         _walk = null;
+        if (_boarding is { Story: { } story }) { TakeStory(story); return; }
         Say(L("選個座位坐下，巴士就開車", "Take a seat and the bus will leave"));
     }
 
@@ -515,8 +524,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         MoveTraffic(phase);
         MoveHappening();
         StandLoose();
+        ParkBuses();
         (_renderer.Gamma, _renderer.Shadows, _renderer.Drops) = (_settings.Gamma, _settings.Shadows, _settings.Rain switch { 0 => .25f, 1 => .5f, _ => 1 });
-        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
+        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders, LiveryOf(_lane), _lane == _home ? "dest" : $"dest_{_lane}"), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);
         if (_brightness) BrightnessPage(output.Width, output.Height);

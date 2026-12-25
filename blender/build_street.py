@@ -122,9 +122,54 @@ def works_heap():
     return m
 
 
-ALL = {"works_barrier": (works_barrier, ["works"]), "works_heap": (works_heap, ["works"]), "shelter": (shelter, ["stop"]), "queue_rail": (queue_rail, ["stop"]), "kerb_rail": (kerb_rail, ["junction"]), "quay_rail": (quay_rail, ["seafront"]),
+def both(m, x0, x1, y0, y1, z, front, back):
+    """A panel that is read from either side."""
+    m.box(x0 - .03, x1 + .03, y0 - .03, y1 + .03, -z, z, "metal_dark")
+    m.rect(x0, x1, y0, y1, z + .004, front, unit=True); m.quad([(x1, y0, -z - .004), (x0, y0, -z - .004), (x0, y1, -z - .004), (x1, y1, -z - .004)], back, UNIT)
+
+
+def bay_sign():
+    """Lightbox at the head of a platform: letter, number and destination, to be read from both ends."""
+    m = Mesh(); m.tube((0, 0, 0), (0, 3.45, 0), .06, "steel", 8); m.box(-.17, .17, 0, .10, -.17, .17, "steel", "d")
+    both(m, -.45, .95, 2.36, 3.41, .09, "bay", "bay"); return m
+
+
+def way_sign():
+    """Direction sign on two posts, walked under."""
+    m = Mesh()
+    for x in (-1.35, 1.35): m.tube((x, 0, 0), (x, 3.0, 0), .05, "steel", 8); m.box(x - .14, x + .14, 0, .09, -.14, .14, "steel", "d")
+    both(m, -1.32, 1.32, 2.50, 2.94, .06, "wayf", "wayb"); return m
+
+
+def info_board():
+    """Departures and a map of the terminus behind glass, lit from inside."""
+    m = Mesh()
+    for x in (-1.62, 1.62): m.box(x - .05, x + .05, 0, 2.75, -.05, .05, "steel", "d")
+    m.box(-1.62, 1.62, .72, 2.72, -.07, .05, "metal_dark"); m.rect(-1.55, 1.55, .80, 2.555, .055, "board", unit=True)
+    m.box(-1.72, 1.72, 2.72, 2.78, -.12, .34, "metal_green"); m.box(-1.5, 1.5, 2.69, 2.72, .20, .26, "em_white", "u")
+    return m
+
+
+def kiosk():
+    """The regulator's office: a green hut with windows on three sides, a hatch and a lamp under the eaves."""
+    m = Mesh(); w, d = 1.3, 1.0
+    m.box(-w, w, 0, .95, -d, d, "metal_green", "d"); m.box(-w, w, 2.10, 2.42, -d, d, "metal_green"); m.box(-w - .22, w + .22, 2.42, 2.52, -d - .2, d + .28, "metal_dark")
+    for x in (-w, w - .08):
+        for z in (-d, d - .08): m.box(x, x + .08, .95, 2.10, z, z + .08, "metal_green", "ud")
+    for x in (-.45, .38): m.box(x, x + .07, .95, 2.10, d - .07, d, "metal_green", "ud")
+    m.rect(-w + .08, w - .08, .95, 2.10, d - .05, "window", unit=True)
+    for s in (-1, 1):
+        q = [(s * (w - .05), .95, d), (s * (w - .05), .95, -d), (s * (w - .05), 2.10, -d), (s * (w - .05), 2.10, d)]; m.quad(q if s > 0 else [q[1], q[0], q[3], q[2]], "window", UNIT)
+    m.box(-w, w, .95, 2.10, -d, -d + .05, "metal_green"); m.box(-.9, .9, .90, .95, d, d + .22, "steel")
+    m.box(-1.0, 1.0, 2.38, 2.42, d + .06, d + .14, "em_white", "u"); m.rect(-.62, .62, 2.14, 2.385, d + .01, "kiosk", unit=True)
+    return m
+
+
+LIGHTS = {"info_board": [[0, 1.8, .5, 0, 0, 1, 1.5, 1.35, 1.1, .8]], "kiosk": [[0, 2.2, 1.3, 0, -1, 0, 2.6, 2.2, 1.6, .7], [0, 1.5, 1.1, 0, 0, 1, 1.2, .95, .6, .7]],
+          "bay_sign": [[.25, 2.9, .3, 0, 0, 1, .55, .5, .42, .5], [.25, 2.9, -.3, 0, 0, -1, .55, .5, .42, .5]]}
+ALL = {"bay_sign": (bay_sign, ["terminus"]), "way_sign": (way_sign, ["terminus"]), "info_board": (info_board, ["terminus"]), "kiosk": (kiosk, ["terminus"]), "works_barrier": (works_barrier, ["works"]), "works_heap": (works_heap, ["works"]), "shelter": (shelter, ["stop"]), "queue_rail": (queue_rail, ["stop"]), "kerb_rail": (kerb_rail, ["junction"]), "quay_rail": (quay_rail, ["seafront"]),
        "stop_pole": (stop_pole, ["stop"]), "signal_main": (lambda: signal("main"), ["junction"]), "signal_side": (lambda: signal("side"), ["junction"]),
        "signal_ped": (signal_ped, ["junction"]), "street_plate": (plate, ["junction"]), "taxi": (taxi, ["vehicle"])}
 for name, (fn, tags) in ALL.items():
     mesh = fn(); assert mesh.tris() <= 2000, name
-    export(mesh, name, OUT, {"type": "vehicle" if name == "taxi" else "prop", "tags": tags, "tier": "A", "faces": ["all"], "weight": 1.0})
+    export(mesh, name, OUT, {"type": "vehicle" if name == "taxi" else "prop", "tags": tags, "tier": "A", "faces": ["all"], "weight": 1.0, **({"lights": LIGHTS[name]} if name in LIGHTS else {})})

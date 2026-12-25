@@ -19,6 +19,31 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
 
+## 2026-12-25 · Five bays
+
+### Added
+
+- **A terminus for several buses.** Five lanes side by side, each set back
+  behind the last. Buses come in from a street behind and leave by the front,
+  each on its own curve into the way out.
+- **Finding the way**: every bay has a letter and a colour, on its lightbox,
+  along its kerb and on lines on the ground. A board shows departures and a
+  map. Zebra crossings in front of the buses, railings behind the platforms.
+- A forecourt with a regulator's hut, a taxi rank and signs to the ferry, the
+  railway and the old street. Road lettering: in, out, slow, bay letters.
+- **Buses of other colours** with their own numbers. `"livery"` in
+  `story.json` chooses one.
+- `--hub` starts by the board, `--bay A` walks to a bay and gets on.
+- Fourteen Upstairs is voiced in Cantonese, Mandarin and English.
+
+### Changed
+
+- **Stories begin at the terminus.** The menu leads there, and each bus into
+  its story. One that has been begun asks whether to go on. The old list is
+  on the board.
+- Space takes the nearest bus.
+- The terminus of every seed looks different from before.
+
 ## 2026-12-25 · Fourteen upstairs
 
 ### Added
@@ -26,7 +51,7 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **A second story, 上層十四人 / Fourteen Upstairs**: about five minutes, four
   choices, three endings. It grew from the legend of a last bus whose driver
   counts fourteen people upstairs and finds nobody there. People, places and
-  words are its own. In Chinese and English; not voiced yet.
+  words are its own. In Chinese and English.
 - `@riders all|glass|gone` empties the upper deck, or leaves its passengers in
   the window panes only.
 - `@vanish` takes away a bystander marked `"loose": true`.

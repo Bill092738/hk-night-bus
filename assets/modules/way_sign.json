@@ -1,0 +1,18 @@
+{
+  "id": "way_sign",
+  "size": [
+    2.98,
+    3.0,
+    0.28
+  ],
+  "triangles": 68,
+  "type": "prop",
+  "tags": [
+    "terminus"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

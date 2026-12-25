@@ -7,43 +7,125 @@ public class YardTests
 {
     private static readonly List<Seat> Seats = Seat.Load(Path.Combine(FindRoot(), "assets", "seats.json"));
     private static string FindRoot() { var d = new DirectoryInfo(AppContext.BaseDirectory); while (!Directory.Exists(Path.Combine(d!.FullName, "stories"))) d = d.Parent; return d.FullName; }
-    private static readonly Vector2 Door = new(-1.75f, Yard.BusAt + BusStop.FrontDoor);
+    private static Vector2 Door(int lane) => new(Terminus.Kerb(lane) - .5f, Terminus.Stop(lane) + BusStop.FrontDoor);
+    private static readonly int[] All = [0, 1, 2, 3, 4];
 
     [Fact]
-    public void TheDoorCanBeReachedOnFootOnEveryStreet()
+    public void EveryDoorCanBeReachedOnFootOnEveryStreet()
     {
-        Parallel.For(1, 80, i =>
+        Parallel.For(1, 60, i =>
         {
-            var yard = new Yard(new StreetLayout((ulong)i));
-            Assert.True(yard.Free(Yard.Start), $"seed {i}: starts inside something");
-            Assert.True(yard.Free(Door), $"seed {i}: something stands in the door");
-            // Flood the platform from the start in steps of a hand's breadth.
+            var yard = new Yard(new StreetLayout((ulong)i), All);
+            foreach (var start in (Vector2[])[Terminus.Arrival, Terminus.ByLaneZero]) Assert.True(yard.Free(start), $"seed {i}: starts inside something at {start}");
+            // Flood from the board in steps of a hand's breadth, keeping to pavements and crossings.
             const float D = .12f;
             var seen = new HashSet<(int, int)> { (0, 0) };
             var todo = new Queue<(int X, int Y)>([(0, 0)]);
-            bool there = false;
-            while (todo.TryDequeue(out var c) && !there)
+            var left = All.ToHashSet();
+            while (todo.TryDequeue(out var c) && left.Count > 0)
                 foreach (var (dx, dy) in ((int, int)[])[(1, 0), (-1, 0), (0, 1), (0, -1)])
                 {
                     var n = (c.X + dx, c.Y + dy);
-                    var p = Yard.Start + new Vector2(n.Item1, n.Item2) * D;
-                    // On the platform or its kerb; walking round over the road would prove little.
-                    if (p.X > -1.6f || p.Y < 40 || !yard.Free(p) || !seen.Add(n)) continue;
-                    there |= Vector2.Distance(p, Door) < .3f;
+                    var p = Terminus.Arrival + new Vector2(n.Item1, n.Item2) * D;
+                    bool zebra = All.Any(k => Math.Abs(p.Y - Terminus.Crossing(k)) < Terminus.CrossingHalf && Math.Abs(p.X - Terminus.X(k)) < Terminus.Lane / 2 + .1f);
+                    if (!(Terminus.Raised(p) || zebra) || !yard.Free(p) || !seen.Add(n)) continue;
+                    left.RemoveWhere(k => Vector2.Distance(p, Door(k)) < .3f);
                     todo.Enqueue(n);
                 }
-            Assert.True(there, $"seed {i}: no way to the door");
+            Assert.True(left.Count == 0, $"seed {i}: no way to bay {string.Join(", ", left.Select(Terminus.Letter))}");
         });
+    }
+
+    [Fact]
+    public void TheLinesOnTheGroundLeadToTheDoors()
+    {
+        Parallel.For(1, 40, i =>
+        {
+            var yard = new Yard(new StreetLayout((ulong)i), All);
+            foreach (int lane in All)
+            {
+                var at = Terminus.Arrival;
+                foreach (var to in Terminus.Path(lane).Skip(1).Append(Door(lane)))
+                    for (int k = 0; Vector2.Distance(at, to) > .3f; k++)
+                    {
+                        Assert.True(k < 2000, $"seed {i}, bay {Terminus.Letter(lane)}: stuck at {at} on the way to {to}");
+                        at = yard.Step(at, Vector2.Normalize(to - at) * .05f);
+                    }
+            }
+        });
+    }
+
+    [Fact]
+    public void TheNearestBusIsTheOneOnesPlatformBelongsTo()
+    {
+        int Near(Vector2 p) => All.MinBy(i => Terminus.Walk(p, i));
+        Assert.Equal(4, Near(Terminus.Arrival));
+        Assert.Equal(0, Near(Terminus.ByLaneZero));
+        foreach (int lane in All) Assert.Equal(lane, Near(Door(lane)));
+    }
+
+    [Fact]
+    public void EveryBusHasRoomOnItsWayOut()
+    {
+        Parallel.For(1, 40, i =>
+        {
+            // Nothing but the bus's own way: no other bus, no sign, nobody.
+            var yard = new Yard(new StreetLayout((ulong)i), []);
+            foreach (int lane in All)
+                for (float s = Terminus.Stop(lane) - 24; s < Terminus.Front; s += .5f)
+                {
+                    // Both axles follow the lane; the corners swing out a little.
+                    float a = Terminus.Way(lane, s + 3.6f), b = Terminus.Way(lane, s - 3.6f);
+                    var ahead = Vector2.Normalize(new(a - b, 7.2f));
+                    var mid = new Vector2((a + b) / 2, s);
+                    var across = new Vector2(ahead.Y, -ahead.X);
+                    foreach (float z in (float[])[-6.05f, -4, -2, 0, 2, 4, 6.05f])
+                        foreach (float x in (float[])[-1.25f, 1.25f])
+                        {
+                            var p = mid + ahead * z + across * x;
+                            if (p.Y > Terminus.Front - 1 || p.Y < StreetLayout.TerminusBack + 3) continue;
+                            Assert.True(yard.Free(p), $"seed {i}, bay {Terminus.Letter(lane)}: something at {p}, bus at {s}");
+                            Assert.False(Terminus.Raised(p), $"bay {Terminus.Letter(lane)}: over the kerb at {p}, bus at {s}");
+                        }
+                }
+            foreach (int lane in All)
+            {
+                // Nothing sharper than a bus of twelve metres can turn.
+                for (float s = Terminus.Stop(lane); s < Terminus.Merged + 5; s++) Assert.True(Math.Abs(Terminus.Way(lane, s + 1) - 2 * Terminus.Way(lane, s) + Terminus.Way(lane, s - 1)) < 1 / 15f);
+                Assert.Equal(0, Terminus.Way(lane, Terminus.Merged), 4);
+            }
+        });
+    }
+
+    [Fact]
+    public void ARideFromAnyBayCallsAtTheSameStops()
+    {
+        foreach (int lane in All)
+        {
+            var r = new Ride(Route.Default, 0, Terminus.Stop(lane));
+            var stops = new List<int>();
+            for (int i = 0; i < 20 * 900 && r.Ended <= 0; i++)
+            {
+                if (r.Phase == RidePhase.DoorsOpen && (stops.Count == 0 || stops[^1] != r.NextStop)) stops.Add(r.NextStop);
+                r.Update(.05f);
+            }
+            Assert.Equal([0, 1, 2, 3], stops);
+            // Saved before it has left, and taken up again.
+            var q = new Ride(Route.Default, 0, Terminus.Stop(lane));
+            var again = new Ride(Route.Default, 0, Terminus.Stop(lane));
+            again.Restore(q.State);
+            Assert.Equal((q.S, q.Phase, q.NextStop), (again.S, again.Phase, again.NextStop));
+        }
     }
 
     [Fact]
     public void NobodyWalksThroughAnything()
     {
-        var yard = new Yard(new StreetLayout(1234));
+        var yard = new Yard(new StreetLayout(1234), All);
         for (int k = 0; k < 60; k++)
         {
             var r = new Rand((ulong)k);
-            var s = new Stroll(yard, Yard.Start);
+            var s = new Stroll(yard, k % 3 == 0 ? Terminus.ByLaneZero : Terminus.Arrival);
             float heading = 0;
             var last = s.At;
             for (int i = 0; i < 60 * 60; i++)
@@ -60,10 +142,10 @@ public class YardTests
     [Fact]
     public void OneSlidesAlongTheBusInsteadOfSticking()
     {
-        var yard = new Yard(new StreetLayout(1234));
-        var s = new Stroll(yard, new(3, 47));
+        var yard = new Yard(new StreetLayout(1234), All);
+        var s = new Stroll(yard, new(2.5f, 47));
         for (int i = 0; i < 240; i++) s.Update(1 / 60f, -MathF.PI / 4, 1, 0, false);      // into its side at an angle
-        Assert.InRange(s.At.X, 1.27f + Yard.Shoulder - .01f, 1.6f);
+        Assert.InRange(s.At.X, .77f + Yard.Shoulder - .01f, 1.1f);
         Assert.True(s.At.Y > 49);
     }
 

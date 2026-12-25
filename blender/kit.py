@@ -17,7 +17,7 @@ MATERIALS = {
     "ext_black": (.018, .018, .021), "ext_grey": (.16, .165, .17), "ext_chrome": (.62, .63, .64), "ext_tyre": (.022, .022, .023), "ext_sheet": (.4, .4, .4), "ext_amber": (.55, .20, .015), "ext_lens": (.60, .60, .58),
     "shell": (.075, .077, .085), "ledge": (.13, .135, .145), "red_box": (.42, .02, .015),
     "rail": (.80, .56, .10), "em_cabin": (1, .94, .82), "em_head": (1, .93, .78), "em_tail": (1, .06, .03), "dest": (1, 1, 1),
-    "led": (1, 1, 1), "flag": (1, 1, 1), "ad": (1, 1, 1), "plate": (1, 1, 1),        # textured, see Street.cs
+    "led": (1, 1, 1), "flag": (1, 1, 1), "ad": (1, 1, 1), "plate": (1, 1, 1), "bay": (1, 1, 1), "board": (1, 1, 1), "wayf": (1, 1, 1), "wayb": (1, 1, 1), "kiosk": (1, 1, 1),        # textured, see Street.cs
     "sig_main_r": (1, .08, .03), "sig_main_a": (1, .50, .04), "sig_main_g": (.05, 1, .55),
     "sig_side_r": (1, .08, .03), "sig_side_a": (1, .50, .04), "sig_side_g": (.05, 1, .55),
     "sig_ped_r": (1, .08, .03), "sig_ped_g": (.05, 1, .45),

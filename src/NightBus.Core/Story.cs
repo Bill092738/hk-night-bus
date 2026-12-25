@@ -63,6 +63,8 @@ public sealed record Story
     public string Author { get; init; } = "";
     /// <summary>Set if the story can also be played in English.</summary>
     public Translation? English { get; init; }
+    /// <summary>The colours of its bus at the terminus.</summary>
+    public Livery Livery { get; init; } = Livery.Green;
     /// <summary>What each speaker sounds like, for scripts/make_voices.py. 旁白 is the narrator.</summary>
     public Dictionary<string, string> Voices { get; init; } = [];
     public Dictionary<string, Scene> Scenes { get; init; } = [];

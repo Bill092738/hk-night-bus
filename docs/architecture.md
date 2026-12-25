@@ -93,6 +93,8 @@ Nothing here is ray traced while the game runs. What does not move is worked out
 
 ## On foot
 
+`Terminus` (Core) holds the geometry of the terminus: lanes, platforms, crossings, the curve by which each bus joins the way out (`Way`), and the way on foot to each bay (`Path`). Layout, ground, collisions, signs and the map on the board all read it. `NightBusGame.Terminus.cs` fills the bays: stories from A on, the free ride in E. The bus one stands nearest to is the one with an inside; the others are drawn as parked vehicles, and `Drive` swaps them. A story's own scenes know their bay, so its bus leaves from where the player got on. Colours of the buses are in `Renderer.Coats` and `Bus.fx`.
+
 `Yard` (Core) is the terminus as somebody on foot meets it: kerbs, and boxes and circles taken from the modules that stand there. `Stroll` moves the player through it. `Walk.Board` leads from the platform to the aisle, `FromAisle` and `ToOtherDeck` from there. `Ride.Waiting` keeps the bus at the terminus: false with the doors shut, true with them open, null lets it go. `NightBusGame.Foot.cs` ties these together.
 
 ## Sound

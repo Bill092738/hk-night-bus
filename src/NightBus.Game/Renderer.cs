@@ -11,7 +11,7 @@ namespace NightBus.Game;
 
 public readonly record struct View(Vector3 Eye, Vector3 Forward, Vector3 Up, float Fov, bool Inside);
 /// <summary>What the bus and the street are doing this frame. Signals is in NightBus.Core.Lens order.</summary>
-public readonly record struct BusState(float Doors, int LedRow, float[] Signals, Riders Riders = Riders.All);
+public readonly record struct BusState(float Doors, int LedRow, float[] Signals, Riders Riders = Riders.All, Livery Livery = Livery.Red, string Blind = "dest");
 public readonly record struct BusPose(Vector3 Pos, Vector3 Right, Vector3 Up, Vector3 Forward, float S, float Speed);
 
 /// <summary>Frame order: street, fog, halos, rain, then (inside) cabin and wet glass, then bloom and grading.</summary>
@@ -127,7 +127,7 @@ public sealed class Renderer : IDisposable
         float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, "cab_dials" => 1.2f, _ => 0 };
         bool textured = p.Material.StartsWith("cab_") || p.Material == "ext_sheet";
         var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, name is "taxi" or "walker" ? 2 : outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : p.Material.StartsWith("who") ? 3 : textured ? 4 : 0,
-            p.Material switch { "bus_paint" or "bus_trim" => .55f, "ext_black" => .75f, "ext_chrome" => .95f, "ext_lens" or "ext_amber" => .8f, "ext_grey" => .35f, "ext_sheet" => .4f, "ext_tyre" => .08f, "cab_rail" => .6f, "metal_dark" => .6f, "shell" => .45f, "red_box" => .5f, "cab_floor" => .42f, "ledge" => .4f, "bus_black" => .4f, "cab_sheet" => .35f, "cabin_wall" => .3f, "cab_seat" => .22f, _ => 0 });
+            p.Material switch { "bus_paint" => .55f, "bus_trim" => .56f, "ext_black" => .75f, "ext_chrome" => .95f, "ext_lens" or "ext_amber" => .8f, "ext_grey" => .35f, "ext_sheet" => .4f, "ext_tyre" => .08f, "cab_rail" => .6f, "metal_dark" => .6f, "shell" => .45f, "red_box" => .5f, "cab_floor" => .42f, "ledge" => .4f, "bus_black" => .4f, "cab_sheet" => .35f, "cabin_wall" => .3f, "cab_seat" => .22f, _ => 0 });
         for (int i = 0; i < p.Pos.Length; i++)
             yield return new Vtx { Pos = p.Pos[i], Normal = p.Normal[i], Uv = p.Uv[i], Tint = textured ? Color.White : new Color(p.Color.X, p.Color.Y, p.Color.Z), Fx = fx,
                 Light = p.Map is { } m && m[i].X >= 0 ? new(m[i].X, m[i].Y, 1, 0) : default };
@@ -201,7 +201,7 @@ public sealed class Renderer : IDisposable
 
         // 0. shadows the street lights cast into the bus, and the cabin mirrored in its own windows
         var seat = eye - bus.Pos;
-        void OwnBus() => SetupBus(street, p, bus, sodium, ambient, state.Signals, p.CabinLight, new(Vector3.Dot(seat, bus.Right), view.Inside ? Vector3.Dot(seat, bus.Up) : 3.5f, view.Inside ? Vector3.Dot(seat, bus.Forward) : 0));
+        void OwnBus() { Dress(state.Livery, state.Blind); SetupBus(street, p, bus, sodium, ambient, state.Signals, p.CabinLight, new(Vector3.Dot(seat, bus.Right), view.Inside ? Vector3.Dot(seat, bus.Up) : 3.5f, view.Inside ? Vector3.Dot(seat, bus.Forward) : 0)); }
         OwnBus();
         CastShadows(bus, state);
         if (view.Inside && Size.Mirrors > 0) DrawMirrors(bus, state, eye, vp);
@@ -249,6 +249,7 @@ public sealed class Renderer : IDisposable
         {
             if (!Shows(v.Pose.Pos + Vector3.UnitY * 2, 7)) continue;
             SetupBus(street, p, v.Pose, sodium, ambient, state.Signals, v.Cabin, null);
+            Dress(v.Livery, v.Blind);
             if (v.Module == "walker") { DrawWalker(v); continue; }
             DrawVehicle(v.Module, v.Pose, "GlassOut", Premultiplied);
             if (v.Module == "bus") DrawDoors(v.Pose, 0, "GlassOut", Premultiplied);
@@ -395,6 +396,20 @@ public sealed class Renderer : IDisposable
         Clip(NoClip); Set(_bus, "ViewProj", vp); Set(_bus, "Eye", eye);
     }
 
+    /// <summary>Below, above and how they meet: 0 as modelled, 1 a skirt, 2 a sweep up the tail, 3 a broad band.</summary>
+    private static readonly Dictionary<Livery, (Vector3 Main, Vector3 Second, int Style)> Coats = new()
+    {
+        [Livery.Red] = (default, default, 0), [Livery.Green] = (new(.035f, .20f, .11f), new(.66f, .60f, .42f), 1), [Livery.Blue] = (new(.05f, .12f, .36f), new(.60f, .62f, .60f), 3),
+        [Livery.Yellow] = (new(.62f, .37f, .03f), new(.20f, .05f, .03f), 2), [Livery.White] = (new(.52f, .53f, .52f), new(.34f, .04f, .07f), 2),
+    };
+
+    /// <summary>The colours of the next bus to be drawn, and what its blind says.</summary>
+    private void Dress(Livery livery, string blind)
+    {
+        var (main, second, style) = Coats[livery];
+        Set(_bus, "Coat1", main); Set(_bus, "Coat2", second); Set(_bus, "CoatStyle", style); Set(_bus, "Tex", _a.Textures[blind]);
+    }
+
     private void SetupBus(Street street, Preset p, BusPose bus, Vector3 sodium, Vector3 ambient, float[] signals, float cabin, Vector3? eye)
     {
         var light = eye == null ? _otherLight : _light;
@@ -423,7 +438,6 @@ public sealed class Renderer : IDisposable
         }
         Set(_bus, "StreetLeft", Side(-1)); Set(_bus, "StreetRight", Side(1)); Set(_bus, "BusRight", bus.Right);
         Set(_bus, "CabinLight", cabin); Set(_bus, "DropSize", p.DropSize); Set(_bus, "Speed", bus.Speed);
-        Set(_bus, "Tex", _a.Textures["dest"]);
     }
 
     /// <summary>Two leaves per doorway, swinging into the bus.</summary>

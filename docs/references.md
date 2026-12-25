@@ -10,7 +10,24 @@ Dimensions come mainly from Hong Kong's Transport Department, *Transport Plannin
 | Yellow box | Criss-cross kept clear of the crossing | Same |
 | Bus stop marking | BUS / STOP / 巴士 / 站 in a broken white box 3 m wide | Same; about 8 m long to suit the short street |
 | Shelter | 1.2 m module, 90-100 mm posts, at least 0.5 m back from the kerb, queue head at the front door | 6 m long, 95 mm posts at the back, roof edge 0.4 m back at the street stop (the pavement is only 2.5 m wide) |
-| Terminus | Parallel bays 3.5 m wide, platforms at least 38 m | 3.5 m bay, 54 m platforms, open to the harbour like the older ferry-pier termini |
+| Terminus | Parallel bays 3.5 m wide, platforms at least 38 m | 3.5 m lanes, 54 m platforms, see below |
+
+## The terminus
+
+An invented place. Its order comes from Hong Kong's older open-air termini, its signs partly from Tokyo's Shinjuku Expressway Bus Terminal, where buses also keep to the left.
+
+| Feature | Seen | In the game |
+|---|---|---|
+| Lanes | "Traditional parallel bays", or saw-tooth bays in newer places. At Central (Macau Ferry) the platforms lie side by side with their heads set back along a slanting line | Five parallel lanes, each 8 m behind the last, so that every bus has a wide enough curve out |
+| Flow | A way in at one end, a way out at the other, both with a regulator's hut | In from a street behind, out at the front; no reversing, no crossing ways |
+| People and buses | Newer interchanges are laid out to keep them apart | Railings behind every platform; one zebra in front of each bus, where the driver sees it |
+| Several routes, one place | Bays named by letters (A1 to I) or numbers (1 to 14, counted from the entrance) | A to E, counted from where people arrive |
+| Signs | Shinjuku: four areas by letter and colour, a board with time, destination and bay | Letter and colour on the lightbox, along the kerb and on lines on the ground; a board with a map |
+| Changing | Taxi stand, ferry and railway next to the buses | Signs overhead to the taxi rank, the ferry, the railway and the old street; none of them can be used yet |
+
+What the sources do not say, and is made up: the lines on the ground, the size of the signs, where exactly the crossings are.
+
+Sources: Transport Department, [Road safety and bus-friendly measures](https://www.td.gov.hk/en/transport_in_hong_kong/bs/rsabfm/index.html); Legislative Council, [PWSC(2002-03)45](https://www.legco.gov.hk/yr01-02/english/fc/pwsc/papers/p02-45e.pdf) on the interchange at Hung Hom; [plan of the Macau Ferry terminus](https://commons.wikimedia.org/wiki/File:HK_Central_Macau_Ferry_Bus_Terminus_Plan.png); Wikipedia on [Macau Ferry](https://zh.wikipedia.org/wiki/中環（港澳碼頭）巴士總站), [Exchange Square](https://zh.wikipedia.org/wiki/中環（交易廣場）巴士總站) and [Shinjuku](https://ja.wikipedia.org/wiki/バスタ新宿); [Willer](https://travel.willer.co.jp/willer-colle/1568/) and [Bushikaku](https://www.bushikaku.net/article/13218/) on Shinjuku's areas. They were looked at, not copied.
 
 ## House fronts
 

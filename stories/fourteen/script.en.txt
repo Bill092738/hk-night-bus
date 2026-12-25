@@ -4,7 +4,7 @@
 @scene night
 @bus hold
 @title N73, last bus｜Fourteen Upstairs
-Ten to two in the morning. The last N73 leaves in two minutes.
+Ten to two in the morning. The last bus leaves in two minutes.
 Driver: Inspector?
 You hold out your card. He looks at it for a long time, as if he were trying to place a face.
 The company says this bus does not add up. Every night the fare box takes ten fares, and the driver's sheet says: upper deck, fourteen.
@@ -143,7 +143,7 @@ Every page is in your handwriting.
 @scene night
 @bus hold
 @title The second night｜Fourteen Upstairs
-Ten to two in the morning. The last N73 leaves in two minutes.
+Ten to two in the morning. The last bus leaves in two minutes.
 Driver: Inspector?
 @wait 1.5
 @fade out 2.5

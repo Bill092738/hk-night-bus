@@ -34,12 +34,15 @@ public readonly record struct Mass(Vector3 A, Vector3 B, Vector3 Inward, float B
     /// <summary>A hole in the wall, seen from inside.</summary>
     public bool Hollow { get; init; }
 }
-public enum Mark { Solid, BusStop, LookRight, LookLeft, Box, TurnLeft, TurnRight }
+/// <summary>Letter is the letter of lane 0; add the number of the lane.</summary>
+public enum Mark { Solid, BusStop, LookRight, LookLeft, Box, TurnLeft, TurnRight, Ahead, In, Out, Slow, Letter }
 /// <summary>Paint on the road: centre in street space, U across and V along the street.</summary>
 public readonly record struct Marking(Mark Kind, float S, float X, float W, float L, bool Yellow, float Y = 0)
 {
     /// <summary>Set for paint that is not on the way of the bus: S and X are then metres along this frame's forward and right.</summary>
     public Frame? On { get; init; }
+    /// <summary>Paint that is neither white nor yellow.</summary>
+    public Vector3? Colour { get; init; }
 }
 public enum ShopKind { Convenience, Ramen, Izakaya }
 /// <summary>A shop with a modelled interior. Floor is the middle of its threshold; it opens towards Facing.</summary>
@@ -55,13 +58,12 @@ public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int 
 /// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
 public sealed class StreetLayout
 {
-    public const int GeneratorVersion = 6;
+    public const int GeneratorVersion = 7;
     public const float FlankDepth = 12;
-    // Terminus cross-section, metres from the centre of the departure lane. Water starts beyond the quay.
-    public const float PlatformWidth = 3, BayLane = 3.5f, PlatformFrom = 14, PlatformTo = 68;
+    // The edges of the terminus, metres from the way of the bus. Water starts beyond the quay.
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
-    /// <summary>What else stands in the yard: metres right of the departure lane, and along it.</summary>
-    public static readonly (string Module, float X, float S)[] Waiting = [("bus", -7, 44), ("bus", -7, 30), ("taxi", -16.5f, 64)];
+    /// <summary>What else stands in the yard: a spare bus, and taxis along the waterfront road with the forecourt on their left.</summary>
+    public static readonly (string Module, float X, float S, bool Across)[] Waiting = [("bus", Terminus.LayoverX, 15, false), ("bus", Terminus.LayoverX, 1, false), ("taxi", -9, 96, true), ("taxi", -14.5f, 96, true), ("taxi", -26, 96, true)];
     public const float GroundHeight = 3.6f, BayWidth = 3f, KerbHeight = 0.14f;
     public const float SignClearance = 5.5f;
     public const float BusHalfWidth = 1.25f, BusHeight = 4.4f, BusMargin = 0.35f;
@@ -673,12 +675,12 @@ public sealed class StreetLayout
     {
         for (int i = 0; i < Stops.Count; i++)
         {
+            if (i == 0) continue;                       // the terminus brings its own platforms and signs
             var b = Stops[i];
             float kerb = RoadHalf(b.S);
             var p = Path.At(b.Pole);
             Modules.Add(new("stop_pole", p.At(-(kerb + .30f), KerbHeight), p.Right, Vector3.One, 0, 0, i));
             Markings.Add(new(Mark.BusStop, b.S + 1.5f, -kerb / 2 + .1f, Math.Min(3, 2 * kerb - .6f), 8, false));
-            if (i == 0) continue;                       // the terminus brings its own platform
             if (b.Shelter)
             {
                 var q = Path.At(b.S + BusStop.FrontDoor - 3.6f);
@@ -695,43 +697,97 @@ public sealed class StreetLayout
         }
     }
 
-    /// <summary>Open-air pier terminus with traditional straight platforms. This part of the path is flat and dead straight.</summary>
+    /// <summary>Open-air pier terminus, see <see cref="Terminus"/>. This part of the path is flat and dead straight.</summary>
     private void BuildTerminus()
     {
         var o = Path.At(0);
         Vector3 P(float x, float y, float s) => o.At(x, y, s);
-        foreach (float edge in (float[])[-RoadHalf(0), -RoadHalf(0) - PlatformWidth - BayLane])
+        void Stand(string what, float x, float s, Vector3 facing, int palette = 0, int seed = 0) => Modules.Add(new(what, P(x, Terminus.Raised(new(x, s)) ? KerbHeight : 0, s), facing, Vector3.One, palette, 100, seed));
+        void Lit(float x, float s, Vector3 facing)
         {
-            for (float s = PlatformFrom + 4; s < PlatformTo - 3; s += 6)
-            {
-                Modules.Add(new("shelter", P(edge - .9f, KerbHeight, s), o.Right, Vector3.One, 0, 0, (int)s));
-                foreach (float back in (float[])[.75f, 1.65f])
-                    foreach (float d in (float[])[-1.5f, 1.5f])
-                        // The rail is open at the door of the departing bus.
-                        if (s + d < PlatformTo - 6 && !(back < 1 && edge > -3 && Math.Abs(s + d - Stops[0].S - BusStop.FrontDoor) < 2)) Modules.Add(new("queue_rail", P(edge - back, KerbHeight, s + d), o.Right, Vector3.One, 0, 0, 0));
-            }
-        }
-        for (int i = 0; i < 9; i++)
-        {
-            var r = Rand.For(Seed, Layer.Prop, 7000 + i);
-            if (!r.Percent(75)) continue;
-            Modules.Add(new("ped", P(-RoadHalf(0) - 1.2f, KerbHeight, Stops[0].S + BusStop.FrontDoor - .4f - i * .95f),
-                Vector3.Normalize(o.Right * r.Range(.1f, .8f) + o.Forward), Vector3.One, Someone(0, i), 0, r.Int(0, 9999)));
-        }
-        // Tall lamps along the promenade and the back of the bus yard.
-        foreach (float s in (float[])[-20, 6, 32, 58, 84])
-        {
-            Modules.Add(new("lamp", P(PromenadeFrom + .4f, KerbHeight, s), -o.Right, Vector3.One, 0, 100, (int)s));
-            Lamps.Add(new(0, Math.Max(s, 0), 99, 6.9f, P(PromenadeFrom - .9f, 6.9f, s), true));
-            Modules.Add(new("lamp", P(-19.6f, KerbHeight, s + 12), o.Right, Vector3.One, 0, 100, (int)s));
-            Lamps.Add(new(0, Math.Max(s + 12, 0), 99, 6.9f, P(-18.3f, 6.9f, s + 12), true));
-        }
-        // Street lamps in front of the houses round the yard.
-        foreach (var (x, s, facing) in ((float, float, Vector3)[])[.. new[] { -28f, -2, 24, 50, 76 }.Select(s => (TerminusLeft + 2.6f, s, o.Right)), .. new[] { -20f, 22, 38, 54 }.Select(x => (x, SeafrontTo - 2.9f, -o.Forward))])
-        {
-            Modules.Add(new("lamp", P(x, 0, s), facing, Vector3.One, 0, 100, (int)(x + s)));
+            Stand("lamp", x, s, facing);
             Lamps.Add(new(0, Math.Max(s, 0), 99, 6.9f, P(x, 6.9f, s) + facing * 1.3f, true));
         }
+        void Lay(Mark kind, float x, float s, float w, float l, Vector3? colour = null, float y = 0) => Markings.Add(new(kind, s, x, w, l, false, y) { On = o, Colour = colour });
+
+        for (int lane = 0; lane < Terminus.Bays; lane++)
+        {
+            float kerb = Terminus.Kerb(lane), rear = Terminus.Rear(lane), stop = Terminus.Stop(lane), door = stop + BusStop.FrontDoor, x = Terminus.X(lane), cross = Terminus.Crossing(lane);
+            // Roofs over the queue behind the front door; ahead of it the platform stays open for those who come and go.
+            for (int i = 0; i < 5; i++) Stand("shelter", kerb - .6f, stop - 2 - i * 6, o.Right, 0, (int)stop - i * 6);
+            for (float s = stop - .5f; s > stop - 27; s -= 3) foreach (float back in (float[])[.45f, 1.25f]) Stand("queue_rail", kerb - back, s, o.Right);
+            for (int i = 0; i < 8; i++)
+            {
+                var r = Rand.For(Seed, Layer.Prop, 7000 + lane * 20 + i);
+                if (r.Percent(lane is 0 or 4 ? 70 : 40)) Modules.Add(new("ped", P(kerb - .85f, KerbHeight, door - 3.4f - i * .95f), Vector3.Normalize(o.Right * r.Range(.1f, .8f) + o.Forward), Vector3.One, Someone(lane, i), 0, r.Int(0, 9999)));
+            }
+            Stand("bay_sign", kerb - Terminus.Platform + .55f, door + 7.3f, o.Forward, lane);
+            // Railings keep people off the lane behind the platform, except at its crossing.
+            if (lane < Terminus.Bays - 1)
+                for (float s = stop - Terminus.Behind + 1; s < stop + Terminus.Ahead; s += 2)
+                    if (Math.Abs(s - Terminus.Crossing(lane + 1)) > Terminus.CrossingHalf + 1) Stand("kerb_rail", rear + .10f, s, -o.Right);
+            // The ground says which bay this is: its colour along the kerb, its letter in the lane and by the door.
+            Lay(Mark.Solid, kerb - .22f, stop - 5, .16f, 50, Terminus.Colours[lane], KerbHeight);
+            Lay(Mark.Letter + lane, kerb - .95f, door + 1.4f, 1.0f, 1.0f, Terminus.Colours[lane], KerbHeight);
+            Lay(Mark.Letter + lane, x, stop - 26, 1.7f, 2.9f);
+            Lay(Mark.Ahead, x, stop - 20.5f, .9f, 4);
+            Lay(Mark.BusStop, x, stop - .5f, 2.9f, 11);
+            // The crossing in front of the bus. Lane 0 has the promenade on its other side.
+            float over = lane == 0 ? PromenadeFrom : Terminus.Kerb(lane - 1) - Terminus.Platform;
+            for (float a = kerb + .45f; a < over - .3f; a += 1) Lay(Mark.Solid, a, cross, .5f, Terminus.CrossingHalf * 2);
+            Lay(Mark.Solid, x, cross - Terminus.CrossingHalf - .75f, 2.9f, .2f);
+            Markings.Add(new(Mark.LookRight, cross, kerb + .55f, .9f, 2.4f, false) { On = o });
+        }
+
+        // Coloured lines from the board to every bay, side by side; each one peels off at its own platform.
+        for (int lane = 0; lane < Terminus.Bays; lane++)
+        {
+            var way = Terminus.Path(lane);
+            float off = (lane - (Terminus.Bays - 1) / 2f) * .15f;
+            for (int i = 1; i < way.Count; i++)
+            {
+                Vector2 a = way[i - 1] + new Vector2(off, -off), b = way[i] + new Vector2(off, -off), mid = (a + b) / 2;
+                if (!Terminus.Raised(mid) || Vector2.Distance(a, b) < .1f) continue;      // the zebra shows the way over the road
+                if (Math.Abs(a.X - b.X) < .02f) Lay(Mark.Solid, a.X, mid.Y, .09f, Math.Abs(a.Y - b.Y) + .09f, Terminus.Colours[lane], KerbHeight);
+                else if (Math.Abs(a.Y - b.Y) < .02f) Lay(Mark.Solid, mid.X, a.Y, Math.Abs(a.X - b.X) + .09f, .09f, Terminus.Colours[lane], KerbHeight);
+            }
+        }
+
+        // The forecourt: where to go, somebody to ask, and a railing along the way out.
+        Stand("info_board", Terminus.Board.X, Terminus.Board.Y, o.Right);
+        Stand("kiosk", TerminusLeft + 2.6f, 62, o.Right);
+        // Roofs for the taxi queue along the front, and a place to sit in the middle.
+        foreach (float x in (float[])[-26.2f, -11.6f]) Stand("shelter", x, Terminus.Front - .9f, o.Forward, 0, (int)-x);
+        foreach (float x in (float[])[-1.5f, 1.5f]) Stand("queue_rail", -11.6f + x, Terminus.Front - 2.3f, o.Forward);
+        Stand("shelter", -23.6f, 75, -o.Forward, 0, 6);
+        Stand("way_sign", -28.1f, 53.5f, o.Forward, 0, 1);
+        Stand("way_sign", -17.5f, 88, o.Forward, 2, 3);
+        Stand("way_sign", PromenadeFrom + 1.7f, Terminus.Crossing(0) + 2.6f, -o.Right, 4, 5);
+        Stand("way_sign", Terminus.EntryX + 5.1f, TerminusBack + 1.6f, -o.Forward, 6, 7);
+        for (float s = Terminus.To(Terminus.Bays - 1) + 1; s < Terminus.Front - .5f;)
+        {
+            // Panels of two metres along a curve.
+            float x = Terminus.Forecourt(s), dx = Terminus.Forecourt(s + .5f) - Terminus.Forecourt(s - .5f), l = MathF.Sqrt(1 + dx * dx);
+            var out_ = Vector3.Normalize(o.Right - o.Forward * dx);
+            Modules.Add(new("kerb_rail", P(x, KerbHeight, s) - out_ * .25f, out_, Vector3.One, 0, 100, 0));
+            s += 2 / l;
+        }
+        for (int i = 0; i < 7; i++)
+        {
+            var r = Rand.For(Seed, Layer.Prop, 7200 + i);
+            float s = 56 + i * 5 + r.Int(0, 3);
+            if (Math.Abs(s - 62) < 3 || Math.Abs(s - 75.5f) < 2.5f) continue;
+            Modules.Add(new(r.Percent(60) ? "ped_umbrella" : "ped", P(r.Range(TerminusLeft + 3.2f, Terminus.Forecourt(s) - 1.4f), KerbHeight, s), Vector3.Normalize(o.Right * r.Range(-1, 1) + o.Forward * r.Range(-1, 1)), Vector3.One, Someone(7, i), 0, r.Int(0, 9999)));
+        }
+
+        // Tall lamps: along the promenade, on every other platform, round the forecourt and in the street behind.
+        foreach (float s in (float[])[-20, 6, 32, 60, 84]) Lit(PromenadeFrom + .4f, s, -o.Right);
+        foreach (int lane in (int[])[1, 3]) foreach (float s in (float[])[-30.6f, 18]) Lit(Terminus.Kerb(lane) - .35f, Terminus.Stop(lane) + s, o.Right);
+        foreach (float s in (float[])[-34, -16.6f, 31, 52]) Lit(Terminus.Forecourt(s) - .55f, s, o.Right);
+        foreach (float s in (float[])[70, 86]) Lit(TerminusLeft + 2.6f, s, o.Right);
+        Lit(Terminus.EntryX + 4.2f, TerminusBack - 12, -o.Right);
+        foreach (float x in (float[])[-20, 22, 38, 54]) Lit(x, SeafrontTo - 2.9f, -o.Forward);
+
         for (float s = TerminusBack + 1.5f; s < QuayS - 1; s += 3) Modules.Add(new("quay_rail", P(QuayX - .3f, KerbHeight, s), o.Right, Vector3.One, 0, 0, 0));
         for (float x = QuayX + 1.2f; x < 76; x += 3) Modules.Add(new("quay_rail", P(x, KerbHeight, QuayS + .3f), -o.Forward, Vector3.One, 0, 0, 0));
         for (int i = 0; i < 6; i++)
@@ -740,15 +796,29 @@ public sealed class StreetLayout
             Modules.Add(new(r.Percent(50) ? "ped_umbrella" : "ped", P(r.Range(10.4f, 12), KerbHeight, 4 + i * 14 + r.Int(0, 8)),
                 Vector3.Normalize(o.Right * r.Range(-.4f, 1) + o.Forward * r.Range(-1, 1)), Vector3.One, Someone(1, i), 0, r.Int(0, 9999)));
         }
-        // Tenements across the waterfront road, behind the yard, and behind the start.
-        float x0 = FacadeX(District.OldTown) + FlankDepth;
+        // Tenements across the waterfront road, beside the yard and behind it, where the way in opens between them.
+        float x0 = FacadeX(District.OldTown) + FlankDepth, in0 = Terminus.EntryX - Terminus.EntryHalf, in1 = Terminus.EntryX + Terminus.EntryHalf;
         Row(P(x0, 0, SeafrontTo), o.Right, -o.Forward, 18, 9001, 5, 10);
         Row(P(-x0, 0, SeafrontTo), -o.Right, -o.Forward, 5, 9002, 5, 10);
         Row(P(TerminusLeft, 0, SeafrontTo), -o.Forward, o.Right, 50, 9003, 5, 9);
-        Row(P(TerminusLeft, 0, TerminusBack), o.Right, o.Forward, 14, 9004, 4, 8);
-        for (int i = 0; i < 16; i++)
-            Markings.Add(new(Mark.Solid, 102, (i - 5) * 5, 2.5f, .1f, false));
-        for (float s = 78; s < 96; s += 6) Markings.Add(new(Mark.Solid, s, -RoadHalf(0) - PlatformWidth - .1f, .1f, 2.5f, false));
+        Row(P(in0 - 6, 0, TerminusBack), o.Right, o.Forward, 2, 9004, 4, 8);
+        Row(P(in1, 0, TerminusBack), o.Right, o.Forward, 8, 9005, 4, 8);
+        Row(P(in0, 0, TerminusBack - 9), -o.Forward, o.Right, 10, 9006, 4, 8);
+        Row(P(in1, 0, TerminusBack - 39), o.Forward, -o.Right, 10, 9007, 4, 8);
+
+        // The road: in at the back, slowly along the lanes, out at the front.
+        Lay(Mark.In, Terminus.EntryX, TerminusBack + 1, 2.6f, 4.6f);
+        Lay(Mark.Ahead, Terminus.EntryX, TerminusBack - 4.5f, .9f, 4);
+        Lay(Mark.Slow, Terminus.EntryX, TerminusBack - 11, 2.4f, 4.4f);
+        Lay(Mark.Out, 0, 86.5f, 2.6f, 4.6f);
+        Lay(Mark.Slow, Terminus.Way(2, 76), 76, 2.2f, 4);
+        foreach (float d in (float[])[0, .45f]) for (int i = 0; i < 4; i++) Lay(Mark.Solid, -1.65f + i * 1.1f, Terminus.Front + d, .7f, .2f);
+        Lay(Mark.Box, 0, 100.2f, 5.6f, 8.6f, new(.62f, .40f, .04f));
+        for (int i = 0; i < 16; i++) if (Math.Abs((i - 5) * 5) > 3 && Math.Abs((i - 5) * 5 + 20) > 3) Lay(Mark.Solid, (i - 5) * 5, 100.2f, 2.5f, .1f);
+        for (float s = Terminus.Front + .7f; s < SeafrontTo - 2.7f; s += 1) Lay(Mark.Solid, -20, s, 3, .5f);
+        // Room for spare buses beside the promenade.
+        foreach (float s in (float[])[-6, 8, 22]) Lay(Mark.Solid, Terminus.LayoverX, s, 3, .12f);
+        foreach (float x in (float[])[-1.5f, 1.5f]) Lay(Mark.Solid, Terminus.LayoverX + x, 8, .12f, 28);
     }
 
     private void BuildLamps()

@@ -38,6 +38,36 @@ for k in range(-512, 1025, 128): b.line([k, 0, k + 512, 512], fill=255, width=11
 b.rectangle([0, 0, 511, 511], outline=255, width=14); m.paste(box, (512, 512))
 m.convert("RGB").save(A / "textures/marks.png", optimize=True)
 
+# --- the terminus: words, arrows and bay letters on the ground -------------------------------------------
+m = Image.new("L", (1024, 1024), 0); d = ImageDraw.Draw(m)
+d.rectangle([110, 200, 146, 500], fill=255); d.polygon([(128, 8), (40, 230), (216, 230)], fill=255)
+for i, (cn, en) in enumerate((("入口", "IN"), ("出口", "OUT"), ("慢", "SLOW"))):
+    stretched(en, 210, 150, (256 * (i + 1) + 23, 20)); stretched(cn, 210, 290, (256 * (i + 1) + 23, 205))
+for i, ch in enumerate("EDCBA"): stretched(ch, 160, 400, (i * 200 + 20, 562))      # from lane 0 outwards, see Terminus.Letter
+m.convert("RGB").save(A / "textures/yard.png", optimize=True)
+
+# --- the terminus: signs overhead. Rows in pairs, front and back; Layout.cs says which stands where ------
+BLUE, AMBER, PALE = (14, 34, 62), (244, 178, 40), (240, 238, 228)
+w = Image.new("RGB", (1536, 2048), BLUE); d = ImageDraw.Draw(w)
+BAY = [(222, 60, 40), (206, 120, 20), (128, 66, 180), (40, 110, 210), (24, 150, 76)]                  # lane 0 outwards
+def arrow(x, y, turn):
+    """0 ahead, 45 ahead to the right, 90 right, -90 left."""
+    a = Image.new("L", (400, 400), 0); q = ImageDraw.Draw(a); q.line([200, 330, 200, 100], fill=255, width=44); q.line([110, 195, 200, 92, 290, 195], fill=255, width=44, joint="curve")
+    a = a.rotate(-turn, Image.BICUBIC).resize((150, 150), Image.LANCZOS); w.paste(Image.new("RGB", a.size, AMBER), (x, y), a)
+def words(x, y, cn, en): d.text((x, y + 92), cn, font=font(92), fill=PALE, anchor="lm"); d.text((x + 4, y + 186), en, font=font(46), fill=PALE, anchor="lm"); return x + max(d.textlength(cn, font=font(92)), d.textlength(en, font=font(46)))
+def bays(x, y, order):
+    for i in order: d.rounded_rectangle([x, y + 58, x + 118, y + 198], 14, fill=BAY[i]); d.text((x + 59, y + 128), "EDCBA"[i], font=font(104), fill=PALE, anchor="mm"); x += 134
+rows = [lambda y: (arrow(40, y + 53, 0), words(220, y, "巴士月台", "Bus Bays"), bays(790, y, (4, 3, 2, 1, 0))),
+        lambda y: (arrow(40, y + 53, 0), words(220, y, "的士站", "Taxi"), words(700, y, "鐵路站", "Railway"), words(1150, y, "舊街", "Old Street")),
+        lambda y: (arrow(40, y + 53, 45), words(220, y, "巴士月台", "Bus Bays"), words(850, y, "站長室", "Regulator"), words(1205, y, "資訊", "Information")),
+        lambda y: (arrow(40, y + 53, 0), words(220, y, "的士站", "Taxi"), words(700, y, "過路處", "Crossing"), words(1150, y, "鐵路站", "Railway")),
+        lambda y: (arrow(40, y + 53, -90), words(220, y, "渡輪碼頭", "Ferry Pier"), words(850, y, "海濱長廊", "Promenade")),
+        lambda y: (arrow(40, y + 53, 0), words(220, y, "巴士月台", "Bus Bays"), bays(790, y, (0, 1, 2, 3, 4))),
+        lambda y: (d.rectangle([0, y, 1536, y + 255], fill=(16, 78, 44)), arrow(40, y + 53, 0), words(220, y, "入口", "In"), words(620, y, "巴士專用", "Buses Only")),
+        lambda y: (d.rectangle([0, y, 1536, y + 255], fill=(150, 22, 18)), d.ellipse([50, y + 38, 230, y + 218], outline=PALE, width=16), d.rectangle([84, y + 112, 196, y + 144], fill=PALE), words(300, y, "不准駛入", "No Entry"))]
+for i, row in enumerate(rows): row(i * 256); d.rectangle([6, i * 256 + 6, 1529, i * 256 + 249], outline=PALE, width=5)
+w.save(A / "textures/ways.png", optimize=True)
+
 # --- adverts ------------------------------------------------------------------------------------------
 p = Image.new("RGB", (512, 512), (10, 10, 12)); d = ImageDraw.Draw(p)
 ads = [((14, 66, 60), (255, 216, 120), "廿四味", "夜 半 一 杯", "合益涼茶"), ((26, 26, 74), (255, 120, 150), "月台", "今 冬 上 映", "銀河影業")]

@@ -84,7 +84,7 @@ public sealed partial class NightBusGame
         (_story, _page, _atTitle) = (null, Page.None, false);
         if (_street != null && _seed == s.Seed && _scene.Roam)
         {
-            _ride = new(_scene.Route, _layout.SignalOffset);        // the street behind the menu is the one
+            (_lane, _ride) = (_home, NewRide());        // the street behind the menu is the one
             PutBack(s);
             _focused = false;
             return;

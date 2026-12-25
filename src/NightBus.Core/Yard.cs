@@ -4,14 +4,11 @@ namespace NightBus.Core;
 
 /// <summary>
 /// The ground of the terminus for somebody on foot: where the kerbs are and what stands in the way. Flat and straight, so
-/// places are X metres right of the departure lane and Y metres along it.
+/// places are X metres right of the way of the street and Y metres along it.
 /// </summary>
 public sealed class Yard
 {
     public const float Shoulder = .22f;
-    /// <summary>The bus halts with its middle here; its front door is ahead of that, on the left.</summary>
-    public const float BusAt = Route.TerminusStop;
-    public static readonly Vector2 Start = new(-2.72f, 65.5f);
 
     private readonly record struct Block(float X0, float X1, float Y0, float Y1);
     private readonly List<Block> _blocks = [];
@@ -19,12 +16,17 @@ public sealed class Yard
 
     public Frame Origin { get; }
 
-    public Yard(StreetLayout l)
+    /// <param name="lanes">Those with a bus in them.</param>
+    public Yard(StreetLayout l, IEnumerable<int> lanes)
     {
         Origin = l.Path.At(0);
         void Around(float x, float y, float halfX, float halfY) => _blocks.Add(new(x - halfX, x + halfX, y - halfY, y + halfY));
-        Around(0, BusAt, 1.27f, 6.15f);
-        foreach (var (what, x, y) in StreetLayout.Waiting) Around(x, y, what == "bus" ? 1.27f : .88f, what == "bus" ? 6.15f : 2.4f);
+        foreach (int i in lanes) Around(Terminus.X(i), Terminus.Stop(i), 1.27f, 6.15f);
+        foreach (var (what, x, y, across) in StreetLayout.Waiting)
+        {
+            var (wide, @long) = what == "bus" ? (1.27f, 6.15f) : (.88f, 2.4f);
+            if (across) Around(x, y, @long, wide); else Around(x, y, wide, @long);
+        }
         foreach (var m in l.Modules)
         {
             var d = m.Pos - Origin.Pos;
@@ -47,6 +49,12 @@ public sealed class Yard
                 case "lamp": _round.Add((new(x, y), .12f)); break;
                 case "stop_pole": _round.Add((new(x, y), .14f)); break;
                 case "queue_rail": Box(-1.5f, 1.5f, -.03f, .03f); break;
+                // Along the forecourt they stand at an angle.
+                case "kerb_rail": for (float a = -1; a <= 1; a += .2f) _round.Add((Local(a, 0), .05f)); break;
+                case "bay_sign": _round.Add((new(x, y), .12f)); break;
+                case "way_sign": foreach (float a in (float[])[-1.35f, 1.35f]) _round.Add((Local(a, 0), .07f)); break;
+                case "info_board": Box(-1.7f, 1.7f, -.12f, .12f); break;
+                case "kiosk": Box(-1.35f, 1.35f, -1.05f, 1.05f); break;
                 case "shelter":
                     foreach (float a in (float[])[-2.4f, 0, 2.4f]) _round.Add((Local(a, -.95f), .06f));
                     Box(-2.28f, -1.02f, -1, -.9f);          // lightbox
@@ -56,15 +64,9 @@ public sealed class Yard
         }
     }
 
-    public static float Height(Vector2 p)
-    {
-        const float A = StreetLayout.PlatformFrom, B = StreetLayout.PlatformTo, W = StreetLayout.PlatformWidth;
-        float edge = -2.25f, second = edge - W - StreetLayout.BayLane;
-        bool up = p.Y is > A and < B && (p.X < edge && p.X > edge - W || p.X < second && p.X > second - W) || p.X > StreetLayout.PromenadeFrom || p.Y > Route.SeafrontTo - 2.4f && Math.Abs(p.X) > 3.15f;
-        return up ? StreetLayout.KerbHeight : 0;
-    }
+    public static float Height(Vector2 p) => Terminus.Raised(p) ? StreetLayout.KerbHeight : 0;
 
-    private static Vector2 Within(Vector2 p) => new(Math.Clamp(p.X, StreetLayout.TerminusLeft + 1.8f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, StreetLayout.QuayS - 1));
+    private static Vector2 Within(Vector2 p) => new(Math.Clamp(p.X, StreetLayout.TerminusLeft + .75f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, Terminus.Front - .8f));
 
     public bool Free(Vector2 p) => Within(p) == p && !_blocks.Any(b => Vector2.Distance(p, Nearest(b, p)) < Shoulder - .001f) && !_round.Any(r => Vector2.Distance(p, r.At) < r.R + Shoulder - .001f);
 
