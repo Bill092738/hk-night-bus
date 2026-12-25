@@ -134,11 +134,77 @@ public class CoreTests
     }
 
     [Fact]
+    public void WeatherIsHeavySmoothAndRepeatable()
+    {
+        double sum = 0; int n = 0, bursts = 0;
+        for (ulong seed = 0; seed < 40; seed++)
+        {
+            Weather a = new(seed), b = new(seed);
+            float last = a.Rain, flow = 0;
+            for (int i = 0; i < 60 * 240; i++)
+            {
+                a.Update(1 / 60f, 5); b.Update(1 / 60f, 5);
+                Assert.InRange(a.Rain, Weather.Low - .01f, 1);
+                Assert.True(Math.Abs(a.Rain - last) < .01f, "rain jumped");
+                Assert.True(a.GlassFlow > flow);
+                foreach (float x in (float[])[a.Wet, a.Puddles, a.Glass]) Assert.InRange(x, 0, 1);
+                (last, flow) = (a.Rain, a.GlassFlow);
+                sum += a.Rain; n++;
+                if (a.Rain > .95f) bursts++;
+            }
+            Assert.Equal(a.Rain, b.Rain);
+        }
+        Assert.InRange(sum / n, .68, .85);
+        Assert.InRange(bursts / (double)n, .02, .25);
+    }
+
+    [Fact]
+    public void StreetStaysWetAfterTheRainStops()
+    {
+        var w = new Weather(1, WeatherMode.Storm) { Mode = WeatherMode.Clear };
+        for (int i = 0; i < 60 * 30; i++) w.Update(1 / 60f, 5);
+        Assert.True(w.Rain < .01f && w.Puddles > .7f && w.Wet > .6f && w.Glass is > .05f and < .5f);
+        w.Fixed = .4f;
+        w.Settle();
+        Assert.Equal(.4f, w.Rain);
+        w.Mode = WeatherMode.Storm;
+        Assert.Equal(1, w.Target);
+    }
+
+    [Fact]
     public void CheckerCatchesFurnitureInTheRoad()
     {
         var l = new StreetLayout(1);
         l.Modules.Add(new("stop_pole", l.Path.At(300).At(-1, 0), Vector3.UnitX, Vector3.One, 0, 0, 0));
         Assert.Contains(LayoutCheck.Run(l), x => x.Contains("stop_pole"));
+    }
+
+    [Fact]
+    public void ShopsAreFewVariedAndNearTheStops()
+    {
+        foreach (var l in Enumerable.Range(1, 60).Select(i => new StreetLayout((ulong)i)))
+        {
+            Assert.InRange(l.Shops.Count, 3, 24);
+            Assert.Equal(3, l.Shops.Select(x => x.Kind).Distinct().Count());
+            Assert.All(l.Shops, x => Assert.Single(l.Modules, m => m.Module == x.Module && m.Pos == x.Floor));
+            Assert.All(StreetLayout.Stops.Skip(1), b => Assert.Contains(l.Shops, x => Math.Abs(x.S - b.S) < StreetLayout.ShopNearStop));
+        }
+    }
+
+    [Fact]
+    public void CheckerCatchesWallsAndClutterInShops()
+    {
+        // Without the openings, the bend of the street must push some neighbour's wall into a room.
+        int crossed = Enumerable.Range(1, 60).Count(i =>
+        {
+            var l = new StreetLayout((ulong)i);
+            for (int k = 0; k < l.Masses.Count; k++) l.Masses[k] = l.Masses[k] with { OpenA = false, OpenB = false };
+            return LayoutCheck.Run(l).Any(e => e.Contains("crosses the room"));
+        });
+        Assert.True(crossed > 5, $"{crossed}");
+        var q = new StreetLayout(1);
+        q.Modules.Add(new("ph_trashbag", q.Shops[0].Floor, Vector3.UnitX, Vector3.One, 0, 0, 0));
+        Assert.Contains(LayoutCheck.Run(q), e => e.Contains("doorway blocked"));
     }
 
     [Fact]

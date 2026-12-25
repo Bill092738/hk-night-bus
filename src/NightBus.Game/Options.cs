@@ -5,7 +5,8 @@ namespace NightBus.Game;
 public sealed class Options
 {
     public ulong Seed = 1234;
-    public float? S, Signal;
+    public float? S, Signal, Rain;
+    public Core.WeatherMode Weather;
     /// <summary>Standing camera: metres along the street, sideways, up; heading comes from yaw and pitch.</summary>
     public float[]? Eye;
     public string Seat = "U01A";
@@ -24,6 +25,8 @@ public sealed class Options
           --outside           follow camera instead of a seat
           --eye S,X,Y         stand in the street instead: metres along, right of centre, up
           --signal T          start the traffic lights T seconds into their 48 s cycle (0 green, 25 crossing)
+          --weather NAME      auto (default), clear, light, moderate, heavy, storm
+          --rain X            hold the rain at X, 0 to 1
           --yaw D --pitch D   turn the head, degrees
           --preset NAME       hold one preset (seafront, oldtown, walled) instead of blending by district
           --screenshot F.png  save one frame; with --exit it runs without a window
@@ -49,6 +52,10 @@ public sealed class Options
                     case "--km": o.S = F() * 1000; break;
                     case "--seat": o.Seat = Next(); break;
                     case "--outside": o.Outside = true; break;
+                    case "--weather":
+                        o.Weather = Enum.TryParse<Core.WeatherMode>(Next(), true, out var w) && Enum.IsDefined(w) ? w : throw new FormatException($"no weather {a[i]}");
+                        break;
+                    case "--rain": o.Rain = Math.Clamp(F(), 0, 1); break;
                     case "--signal": o.Signal = F(); break;
                     case "--eye":
                         o.Eye = [.. Next().Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture))];

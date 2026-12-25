@@ -18,6 +18,13 @@ MATERIALS = {
     "sig_side_r": (1, .08, .03), "sig_side_a": (1, .50, .04), "sig_side_g": (.05, 1, .55),
     "sig_ped_r": (1, .08, .03), "sig_ped_g": (.05, 1, .45),
     "paint_white": (.62, .62, .60), "paint_yellow": (.62, .45, .05), "steel": (.42, .44, .45),
+    # Shop interiors: in_ is plain colour, inx a cell of the shop atlas, ine_/inxe the same but glowing. Light is baked.
+    "in_white": (.80, .80, .77), "in_cream": (.76, .70, .56), "in_grey": (.40, .41, .42), "in_dark": (.07, .07, .075), "in_steel": (.55, .57, .58),
+    "in_teal": (.05, .32, .34), "in_red": (.55, .06, .04), "in_wood": (.42, .24, .12), "in_wood_dark": (.17, .09, .05), "in_plaster": (.62, .53, .40),
+    "in_skin": (.62, .42, .30), "in_hair": (.03, .025, .022), "in_navy": (.05, .08, .17), "in_apron": (.70, .68, .60), "in_shirt": (.55, .57, .62),
+    "in_yellow": (.80, .52, .06), "in_green": (.10, .30, .15), "in_soup": (.62, .36, .12), "in_blue": (.10, .22, .50), "in_card": (.48, .34, .20),
+    "inx": (1, 1, 1), "inxe": (1, 1, 1), "ine_tube": (.88, .97, 1), "ine_warm": (1, .66, .32), "ine_coal": (1, .20, .03), "ine_green": (.1, 1, .4),
+    "pane": (1, 1, 1),
     "taxi_red": (.50, .025, .02), "taxi_silver": (.50, .51, .52),
 }
 
@@ -106,12 +113,17 @@ class Mesh:
     def tris(self): return sum(len(f) - 2 for f in self.f)
 
 
-def export(mesh, name, out, meta):
+def export(mesh, name, out, meta, light=None):
+    """light: optional baked rgb per vertex, carried in two extra UV layers."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     me = bpy.data.meshes.new(name)
     me.from_pydata([(x, -z, y) for x, y, z in mesh.v], [], mesh.f)
     uv = me.uv_layers.new(name="UVMap")
     uv.data.foreach_set("uv", [c for u, v in mesh.uv for c in (u, 1 - v)])   # exporter flips v back
+    if light:
+        for k, pair in enumerate(((0, 1), (2, 2))):
+            extra = me.uv_layers.new(name=f"Light{k}")
+            extra.data.foreach_set("uv", [c for l in light for c in (l[pair[0]], 1 - l[pair[1]])])
     for n in mesh.names:
         m = bpy.data.materials.new(n)
         m.use_nodes = True

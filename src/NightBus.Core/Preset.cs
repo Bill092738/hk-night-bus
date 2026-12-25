@@ -18,7 +18,15 @@ public sealed class Preset
     public float Wetness { get; set; } = 0.8f;
     public float StreakLength { get; set; } = 1f;
     public float WaterReflection { get; set; } = 1f;
-    public float RainAmount { get; set; } = 0.6f;
+    /// <summary>How much of the weather's rain reaches this district; 1 is all of it.</summary>
+    public float RainAmount { get; set; } = 1f;
+    /// <summary>Visibility of falling rain, spray and splashes.</summary>
+    public float RainStreaks { get; set; } = 1f;
+    /// <summary>Depth of the running sheet of water on the windows.</summary>
+    public float GlassWater { get; set; } = 1f;
+    public float Puddles { get; set; } = 1f;
+    /// <summary>Extra mist per unit of rain.</summary>
+    public float RainFog { get; set; } = 0.5f;
     public float DropSize { get; set; } = 1f;
     public float CabinLight { get; set; } = 0.35f;
     public float Exposure { get; set; } = 1f;

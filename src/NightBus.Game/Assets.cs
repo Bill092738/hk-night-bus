@@ -8,7 +8,10 @@ using Texture2D = Microsoft.Xna.Framework.Graphics.Texture2D;
 namespace NightBus.Game;
 
 /// <summary>One material's triangles from a GLB, as a flat triangle list.</summary>
-public sealed record Part(string Material, Vector3 Color, Vector3[] Pos, Vector3[] Normal, Vector2[] Uv);
+public sealed record Part(string Material, Vector3 Color, Vector3[] Pos, Vector3[] Normal, Vector2[] Uv, Vector3[]? Light = null);
+
+/// <summary>Light a module throws into the street, in its own space. A zero normal shines all round.</summary>
+public readonly record struct ModuleLight(Vector3 Pos, Vector3 Normal, Vector3 Color, float Size);
 
 public sealed record SignInfo(string Text, bool Neon, float[] Light);
 
@@ -16,6 +19,7 @@ public sealed class Assets
 {
     public string Root { get; } = FindRoot();
     public Dictionary<string, List<Part>> Modules { get; } = [];
+    public Dictionary<string, ModuleLight[]> Lights { get; } = [];
     public Dictionary<string, Texture2D> Textures { get; } = [];
     public Dictionary<string, SignInfo[]> Signs { get; }
 
@@ -25,7 +29,14 @@ public sealed class Assets
     {
         _gd = gd;
         foreach (string f in Directory.GetFiles(Path("modules"), "*.glb"))
-            Modules[System.IO.Path.GetFileNameWithoutExtension(f)] = LoadGlb(f);
+        {
+            string name = System.IO.Path.GetFileNameWithoutExtension(f);
+            Modules[name] = LoadGlb(f);
+            using var meta = JsonDocument.Parse(File.ReadAllText(System.IO.Path.ChangeExtension(f, ".json")));
+            if (meta.RootElement.TryGetProperty("lights", out var lights))
+                Lights[name] = [.. lights.EnumerateArray().Select(l => l.EnumerateArray().Select(v => v.GetSingle()).ToArray())
+                    .Select(v => new ModuleLight(new(v[0], v[1], v[2]), new(v[3], v[4], v[5]), new(v[6], v[7], v[8]), v[9]))];
+        }
         var files = Directory.GetFiles(Path("textures")).Where(f => f.EndsWith(".jpg") || f.EndsWith(".png")).ToArray();
         var decoded = files.AsParallel().Select(f => (Name: System.IO.Path.GetFileNameWithoutExtension(f), Mips: Decode(f))).ToArray();
         foreach (var (name, mips) in decoded) Textures[name] = Upload(mips);
@@ -53,11 +64,15 @@ public sealed class Assets
                 var p = prim.GetVertexAccessor("POSITION").AsVector3Array();
                 var n = prim.GetVertexAccessor("NORMAL").AsVector3Array();
                 var t = prim.GetVertexAccessor("TEXCOORD_0").AsVector2Array();
+                // Interiors carry baked light as two extra UV layers: red and green, then blue.
+                var rg = prim.GetVertexAccessor("TEXCOORD_1")?.AsVector2Array();
+                var bb = prim.GetVertexAccessor("TEXCOORD_2")?.AsVector2Array();
                 var idx = prim.GetTriangleIndices().SelectMany(x => new[] { x.A, x.B, x.C }).ToArray();
                 var m = node.WorldMatrix;
                 var c = prim.Material.FindChannel("BaseColor")!.Value.Color;
                 parts.Add(new(prim.Material.Name, new(c.X, c.Y, c.Z), [.. idx.Select(i => Vector3.Transform(p[i], m))],
-                    [.. idx.Select(i => Vector3.TransformNormal(n[i], m))], [.. idx.Select(i => t[i])]));
+                    [.. idx.Select(i => Vector3.TransformNormal(n[i], m))], [.. idx.Select(i => t[i])],
+                    rg == null || bb == null ? null : [.. idx.Select(i => new Vector3(rg[i].X, rg[i].Y, bb[i].X))]));
             }
         return parts;
     }

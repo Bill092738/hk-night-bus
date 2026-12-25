@@ -8,6 +8,7 @@ float4 LightCol[LIGHTS];   // rgb radiance after neon/sodium scaling
 float Wetness;
 float StreakLength;
 float RainAmount;
+float Puddles;
 float3 SkyGlow;
 
 struct VIn { float3 pos : POSITION0; float3 n : NORMAL0; float2 uv : TEXCOORD0; float4 tint : COLOR0; float4 light : TEXCOORD1; float4 fx : TEXCOORD2; };
@@ -30,18 +31,22 @@ float2 ripple(float2 p)
     float2 c = f - (float2(hash2(g + 11.3), hash2(g + 5.7)) - 0.5) * 0.5;
     float d = length(c) + 0.0001;
     float ring = sin((d - t * 0.45) * 60) * smoothstep(0.09, 0, abs(d - t * 0.45)) * (1 - t);
-    return c / d * ring * step(h, RainAmount);
+    return c / d * ring * smoothstep(0, 0.12, RainAmount - hash2(g + 23.9) * 0.9);
 }
 
 // fx: x wetness multiplier, w = 1 on the carriageway (painted lines)
-POut Shade(VOut i, float3 alb, float wet, float3 n, float gloss)
+// gutter: 1 against the kerb, where water collects first.
+POut Shade(VOut i, float3 alb, float wet, float3 n, float gloss, float gutter)
 {
     float3 v = normalize(Eye - i.wp);
     float dist = length(Eye - i.wp);
-    float puddle = smoothstep(0.64 - wet * 0.22, 0.74 - wet * 0.18, fbm(i.uv * float2(0.55, 0.32) + 3.1)) * wet;
+    float puddle = smoothstep(0.70 - Puddles * 0.34, 0.80 - Puddles * 0.30, fbm(i.uv * float2(0.55, 0.32) + 3.1) + gutter * 0.30 * Puddles) * wet;
     float3 nt = (tex2D(NormalS, i.uv * 0.33).xyz * 2 - 1) * (1 - 0.6 * gloss);
     float fine = saturate(1.4 - dist * 0.05);
-    float2 bump = nt.xy * 0.10 * (1 - puddle * 0.93) * fine + (ripple(i.uv * 3.1) + ripple(i.uv * 4.7 + 9)) * 0.05 * wet * fine;
+    float2 bump = nt.xy * 0.10 * (1 - puddle * 0.93) * fine
+                + (ripple(i.uv * 3.1) + ripple(i.uv * 4.7 + 9) + ripple(i.uv * 7.9 + 4)) * (0.035 + 0.045 * RainAmount) * wet * fine;
+    // Beyond the reach of single rings, hard rain just roughens the water.
+    bump += (float2(noise2(i.uv * 11 + Time * 3.1), noise2(i.uv * 11 + 40 - Time * 2.7)) - 0.5) * 0.045 * RainAmount * RainAmount * wet;
     bump += (float2(noise2(i.uv * 0.9), noise2(i.uv * 0.9 + 17)) - 0.5) * 0.05;
     float3 rn = normalize(n + float3(bump.x, 0, bump.y));
 
@@ -55,7 +60,7 @@ POut Shade(VOut i, float3 alb, float wet, float3 n, float gloss)
     float3 ahead = normalize(cross(a, n));             // along the ground, away from or towards the eye
     if (dot(ahead, v) > 0) ahead = -ahead;
     float ra = dot(r, a), rn1 = dot(r, n);
-    float rough = lerp(0.040, 0.012, puddle);
+    float rough = lerp(0.040, 0.012, puddle) + 0.012 * RainAmount * RainAmount;
     float tall = lerp(0.50, 0.20, puddle) * StreakLength;
     float3 spec = 0;
     for (int k = 0; k < LIGHTS; k++)
@@ -89,7 +94,7 @@ POut RoadPS(VOut i)
     float yellow = (smoothstep(0.02, 0.0, abs(edge - 0.22) - 0.04) + smoothstep(0.02, 0.0, abs(edge - 0.40) - 0.04)) * i.fx.w;
     alb = lerp(alb, float3(0.42, 0.28, 0.04), saturate(yellow) * (0.35 + 0.6 * noise2(i.uv * 5)));
 
-    return Shade(i, alb, wet, n, 0);
+    return Shade(i, alb, wet, n, 0, smoothstep(0.75, 0.05, edge));
 }
 
 // Road paint: a stencil cut from the markings atlas, slightly glossier than the asphalt and scuffed by tyres.
@@ -99,7 +104,7 @@ POut PaintPS(VOut i)
     float worn = fbm(i.wp.xz * 3.1) * 0.6 + noise2(i.wp.xz * 23) * 0.4;
     clip(mask * (1.25 - worn * 0.9) - 0.42);
     i.uv = i.wp.xz;
-    return Shade(i, i.tint.rgb * (0.75 + 0.35 * worn), saturate(Wetness * i.fx.x), normalize(i.n), 1);
+    return Shade(i, i.tint.rgb * (0.75 + 0.35 * worn), saturate(Wetness * i.fx.x), normalize(i.n), 1, 0);
 }
 
 technique Road { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 RoadPS(); } }

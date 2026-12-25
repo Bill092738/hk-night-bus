@@ -44,17 +44,26 @@ public readonly record struct BusStop(string Name, string English, float S, bool
     public const float WalkRange = 80;
 }
 /// <summary>Blank flank and roof behind a building front.</summary>
-public readonly record struct Mass(Vector3 A, Vector3 B, Vector3 Inward, float Bottom, float Top, float Depth, int Palette);
+/// <summary>The hollow body of a building. OpenA and OpenB: no ground-floor party wall at that end, because a modelled shop is behind it.</summary>
+public readonly record struct Mass(Vector3 A, Vector3 B, Vector3 Inward, float Bottom, float Top, float Depth, int Palette, bool OpenA = false, bool OpenB = false);
 public enum Mark { Solid, BusStop, LookRight, LookLeft, Box }
 /// <summary>Paint on the road: centre in street space, U across and V along the street.</summary>
 public readonly record struct Marking(Mark Kind, float S, float X, float W, float L, bool Yellow, float Y = 0);
+public enum ShopKind { Convenience, Ramen, Izakaya }
+/// <summary>A shop with a modelled interior. Floor is the middle of its threshold; it opens towards Facing.</summary>
+public readonly record struct Shop(ShopKind Kind, int Plot, int Side, int Bay, float S, Vector3 Floor, Vector3 Facing)
+{
+    public int Bays => BaysOf(Kind);
+    public string Module => Kind switch { ShopKind.Convenience => "shop_conv", ShopKind.Ramen => "shop_ramen", _ => "shop_iza" };
+    public static int BaysOf(ShopKind k) => k == ShopKind.Convenience ? 2 : 1;
+}
 public readonly record struct Wire(Vector3 A, Vector3 B, float Sag);
 public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int Seed, int Crown = 0);
 
 /// <summary>Harbour terminus, old shopping street with two junctions, walled block: four stops in 800 m.</summary>
 public sealed class StreetLayout
 {
-    public const int GeneratorVersion = 2;
+    public const int GeneratorVersion = 3;
     public const int Length = 800;
     // Street walls are built from 3 m bays, so these all divide the wall into whole bays.
     public const int SeafrontTo = 108, WalledFrom = 420;
@@ -84,6 +93,7 @@ public sealed class StreetLayout
     public List<Tower> Towers { get; } = [];
     public List<Mass> Masses { get; } = [];
     public List<Marking> Markings { get; } = [];
+    public List<Shop> Shops { get; } = [];
     public float SignalOffset { get; }
 
     public static District DistrictAt(float s) => s < SeafrontTo ? District.Seafront : s < WalledFrom ? District.OldTown : District.Walled;
@@ -130,6 +140,8 @@ public sealed class StreetLayout
             BuildSide(side, District.OldTown, from, WalledFrom);
             BuildSide(side, District.Walled, WalledFrom, Length - 2);
         }
+        PlanShops();
+        foreach (var p in Plots) BuildFacade(p);
         foreach (var j in Junctions) BuildJunction(j);
         BuildTerminus();
         BuildStops();
@@ -171,10 +183,67 @@ public sealed class StreetLayout
             float fh = walled ? 2.7f + r.Int(0, 4) * 0.1f : 3.2f;
             var plot = new Plot(index, d, side, s, width, bays, floors, low, fh, palette);
             Plots.Add(plot);
-            BuildFacade(plot);
             s += width;
         }
     }
+
+    /// <summary>Chance in a hundred that a building has a walk-in shop, and how far apart they keep.</summary>
+    public const int ShopPercent = 14;
+    public const float ShopSpacing = 22, ShopMaxStep = .5f, ShopNearStop = 60;
+
+    /// <summary>
+    /// Scatter a few shops with real interiors. Every street has at least one of each kind, and each stop after the
+    /// terminus has one within a short walk, so there is always somewhere to go once getting off is possible.
+    /// </summary>
+    private void PlanShops()
+    {
+        ShopKind[] kinds = [ShopKind.Convenience, ShopKind.Ramen, ShopKind.Izakaya];
+        foreach (var p in Plots)
+        {
+            var r = Rand.For(Seed, Layer.Shop, p.Index);
+            bool wanted = r.Percent(ShopPercent);
+            var kind = r.Pick(kinds);
+            if (wanted) TryShop(p, kind, ShopSpacing);
+        }
+        for (int i = 1; i < Stops.Count; i++)
+        {
+            float at = Stops[i].S;
+            if (Shops.Any(x => Math.Abs(x.S - at) < ShopNearStop)) continue;
+            var kind = kinds.OrderBy(k => Shops.Count(x => x.Kind == k)).First();
+            _ = Plots.Where(p => Math.Abs(p.Mid - at) < ShopNearStop - 6).OrderBy(p => Math.Abs(p.Mid - at)).Any(p => TryShop(p, kind, 8));
+        }
+        foreach (var kind in kinds.Where(k => Shops.All(x => x.Kind != k)))
+        {
+            int start = Rand.For(Seed, Layer.Shop, 5000 + (int)kind).Int(0, Plots.Count - 1);
+            _ = Enumerable.Range(0, Plots.Count).Any(i => TryShop(Plots[(start + i) % Plots.Count], kind, 8));
+        }
+    }
+
+    private bool TryShop(Plot p, ShopKind kind, float spacing)
+    {
+        // Corner buildings have windows on their flank where the room would be, and the last blocks are never reached.
+        bool corner = Math.Abs(p.S0 - SeafrontTo) < .1f || Junctions.Any(j => j.Opens(p.Side) && (Math.Abs(p.S0 - j.S - Junction.Half) < .1f || Math.Abs(p.S0 + p.Width - j.S + Junction.Half) < .1f));
+        if (corner || p.S0 > Stops[^1].S + 45 || p.Side < 0 && Stops.Any(b => b.Shelter && p.S0 < b.Pole + 1 && p.S0 + p.Width > b.S - 3)) return false;
+        int bays = Shop.BaysOf(kind);
+        (int Bay, float Step)? best = null;
+        foreach (int bay in (int[])[0, p.Bays - bays])
+        {
+            float a = p.S0 + bay * BayWidth, b = a + bays * BayWidth;
+            // The floor clears the highest pavement along its width; the sill hides the rest.
+            float step = Math.Max(Path.At(a).Pos.Y, Path.At(b).Pos.Y) + KerbHeight + .02f - p.BaseY;
+            if (step <= ShopMaxStep && (best is not { } q || step < q.Step)) best = (bay, step);
+        }
+        if (best is not { } pick) return false;
+        float s = p.S0 + (pick.Bay + bays / 2f) * BayWidth;
+        if (Shops.Any(x => Math.Abs(x.S - s) < (x.Side == p.Side ? spacing : spacing / 2))) return false;
+        var f = Path.At(p.Mid);
+        Shops.Add(new(kind, p.Index, p.Side, pick.Bay, s, f.At(FacadeX(p.District) * p.Side, 0, s - p.Mid) with { Y = p.BaseY + pick.Step }, f.Right * -p.Side));
+        return true;
+    }
+
+    private bool ShopTouches(Plot p, float s) => Shops.Any(x => x.Side == p.Side && x.Plot != p.Index && Plots[x.Plot] is var q && (Math.Abs(q.S0 - s) < .05f || Math.Abs(q.S0 + q.Width - s) < .05f));
+
+    private bool ByShop(float s, int side, float margin) => Shops.Any(x => x.Side == side && Math.Abs(x.S - s) < x.Bays * BayWidth / 2 + margin);
 
     private static readonly string[] OldFloors = ["tl_floor_a", "tl_floor_b", "tl_floor_c"];
     private static readonly string[] WalledFloors = ["wl_floor_a", "wl_floor_b", "wl_floor_c", "wl_floor_a"];
@@ -185,9 +254,11 @@ public sealed class StreetLayout
         var facing = f.Right * -p.Side;
         var mid = f.At(FacadeX(p.District) * p.Side, 0) with { Y = p.BaseY };
         var r = Rand.For(Seed, Layer.Facade, p.Index);
-        Front(mid, facing, p.Bays, p.Floors, p.FloorHeight, p.Palette, p.District, ref r, Path.At(p.Mid).Forward, (bay, lit, rr) => Fascia(p, bay, lit, ref rr));
+        Front(mid, facing, p.Bays, p.Floors, p.FloorHeight, p.Palette, p.District, ref r, Path.At(p.Mid).Forward, (bay, lit, rr) => Fascia(p, bay, lit, ref rr), Shops.FirstOrDefault(x => x.Plot == p.Index && x.Facing != default));
         Vector3 half = f.Forward * (p.Width / 2);
-        Masses.Add(new(mid - half, mid + half, -facing, p.BaseY, p.Top, FlankDepth, p.Palette));
+        Masses.Add(new(mid - half, mid + half, -facing, p.BaseY, p.Top, FlankDepth, p.Palette,
+            // The street bends a little, so a neighbour's party wall can lean into a shop's room.
+            ShopTouches(p, p.S0), ShopTouches(p, p.S0 + p.Width)));
         Blades(p);
         // Corner buildings turn the corner with real windows, at the same floor heights.
         foreach (int end in (int[])[-1, 1])
@@ -203,13 +274,15 @@ public sealed class StreetLayout
     private delegate void ShopSign(int bay, bool lit, Rand r);
 
     /// <summary>One building face: ground floor, storeys and roof line. mid is the middle of its base.</summary>
-    private void Front(Vector3 mid, Vector3 facing, int bays, int floors, float floorHeight, int palette, District d, ref Rand r, Vector3 order, ShopSign sign)
+    private void Front(Vector3 mid, Vector3 facing, int bays, int floors, float floorHeight, int palette, District d, ref Rand r, Vector3 order, ShopSign sign, Shop interior = default)
     {
         bool walled = d == District.Walled;
         // Bays are counted along the street where there is one, so fascias line up with their shops.
         var along = order == default ? Vector3.Cross(Vector3.UnitY, facing) : order;
         Vector3 At(int bay, float y) => mid + along * ((bay - (bays - 1) / 2f) * BayWidth) + Vector3.UnitY * y;
         int stairBay = r.Int(0, bays - 1);
+        // Tenants still need a way upstairs beside a shop.
+        if (interior.Facing != default) stairBay = interior.Bay > 0 ? 0 : bays - 1;
         string column = r.Pick(OldFloors);
         for (int b = 0; b < bays; b++)
         {
@@ -217,8 +290,15 @@ public sealed class StreetLayout
             string ground = b == stairBay && bays > 2 && !walled ? "tl_ground_stair"
                 : walled ? shop ? "wl_ground_b" : "wl_ground_a"
                 : shop ? "tl_ground_shop" : "tl_ground_shutter";
-            Modules.Add(new(ground, At(b, 0), facing, Vector3.One, palette, 100, r.Int(0, 9999)));
-            if (ground != "tl_ground_stair") sign(b, ground is "tl_ground_shop" or "wl_ground_b", new Rand(r.Next()));
+            int seed = r.Int(0, 9999);
+            var name = new Rand(r.Next());
+            if (interior.Facing != default && b >= interior.Bay && b < interior.Bay + interior.Bays)
+            {
+                if (b == interior.Bay) Modules.Add(new(interior.Module, interior.Floor, facing, Vector3.One, palette, 100, seed));
+                continue;
+            }
+            Modules.Add(new(ground, At(b, 0), facing, Vector3.One, palette, 100, seed));
+            if (ground != "tl_ground_stair") sign(b, ground is "tl_ground_shop" or "wl_ground_b", name);
         }
         for (int k = 0; k < floors; k++)
             for (int b = 0; b < bays; b++)
@@ -540,7 +620,7 @@ public sealed class StreetLayout
             bool walled = DistrictAt(s) == District.Walled;
             if (!r.Percent(walled ? 22 : 50)) continue;
             int side = r.Percent(50) ? 1 : -1;
-            if (Opening(s, side, 1) || Reserved(s, side)) continue;
+            if (Opening(s, side, 1) || Reserved(s, side) || ByShop(s, side, -.6f)) continue;
             float x = walled ? 2.75f : r.Range(3.1f, 3.9f);
             var f = Path.At(s);
             float turn = r.Percent(50) ? 1 : -1;
@@ -557,7 +637,7 @@ public sealed class StreetLayout
             foreach (int side in (int[])[-1, 1])
             {
                 var r = Rand.For(Seed, Layer.Clutter, s, side);
-                if (!r.Percent(DistrictAt(s) == District.Walled ? 60 : 42) || Opening(s, side, 1.5f) || Reserved(s, side)) continue;
+                if (!r.Percent(DistrictAt(s) == District.Walled ? 60 : 42) || Opening(s, side, 1.5f) || Reserved(s, side) || ByShop(s, side, .8f)) continue;
                 string item = r.Pick(items);
                 var f = Path.At(s);
                 float x = FacadeX(DistrictAt(s)) - .45f;
@@ -612,6 +692,7 @@ public sealed class StreetLayout
         foreach (var p in Plots) { Add(p.Side); AddF(p.S0); Add(p.Bays); Add(p.Floors); Add(p.Palette); AddF(p.FloorHeight); }
         foreach (var m in Modules) { foreach (char c in m.Module) Add(c); Add(m.Seed); Add(m.Palette); }
         foreach (var g in Signs) { Add((int)g.Kind); Add(g.Cell); AddF(g.S); AddF(g.X); AddF(g.W); }
+        foreach (var x in Shops) { Add((int)x.Kind); Add(x.Plot); AddF(x.S); }
         foreach (var a in Alleys) { Add(a.Side); AddF(a.S); AddF(a.Depth); }
         foreach (var m in Masses) { Add(m.Palette); AddF(m.Top - m.Bottom); }
         Add((int)SignalOffset); Add(Markings.Count);

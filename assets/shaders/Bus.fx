@@ -6,7 +6,9 @@ float CabinLight;
 float3 StreetLeft;       // light arriving through each side, sampled along the street by the game
 float3 StreetRight;
 float3 BusRight;
-float RainAmount;
+float GlassAmount;       // water on the glass, 0 to 1
+float GlassWater;
+float GlassFlow;         // accumulated run-off, see Weather.GlassFlow
 float DropSize;
 float Speed;
 float LedRow;            // which line of the next-stop display is showing
@@ -50,28 +52,32 @@ POut BodyPS(VOut i)
     return o;
 }
 
+// How many of the drops chosen by a random number are out at this much rain. Fades, so none pops.
+float present(float pick, float amount) { return smoothstep(0, 0.12, amount - pick * 0.96); }
+
 // Returns xy = lens offset, z = coverage, for one grid of beads that swell, hold and vanish.
-float3 beads(float2 uv, float cells, float seed)
+float3 beads(float2 uv, float cells, float seed, float amount)
 {
     float2 p = uv * cells, g = floor(p), f = frac(p) - 0.5;
     float h = hash2(g + seed), h2 = hash2(g + seed + 31.7);
     float life = frac(Time * 0.045 + h2);
     float2 c = f - (float2(hash2(g + seed + 3.1), h2) - 0.5) * 0.55;
-    c.y *= 0.85;
-    float r = (0.10 + 0.24 * h * h) * smoothstep(0, 0.12, life) * smoothstep(1, 0.85, life) * step(h2, RainAmount);
+    // Heavier drops sag and are never quite round.
+    c.x *= 1 + 0.35 * (hash2(g + seed + 8.8) - 0.3);
+    c.y *= 0.85; c.y += c.x * c.x * 0.9;
+    float r = (0.10 + 0.24 * h * h) * smoothstep(0, 0.12, life) * smoothstep(1, 0.85, life) * present(hash2(g + seed + 57.1), amount);
     float d = length(c);
     float m = smoothstep(r, r * 0.6, d) * step(0.001, r);
     return float3(c / max(r, 0.01) * m, m);
 }
 
 // Drops that run down (and backwards at speed), leaving a wiped trail. xy offset, z coverage, w trail.
-float4 runners(float2 uv, float seed)
+float4 runners(float2 uv, float seed, float2 size, float lean, float amount)
 {
-    uv.x += uv.y * Speed * 0.035;
-    float2 size = float2(0.075, 0.55) * DropSize;
+    uv.x += uv.y * lean;
     float col = floor(uv.x / size.x);
     float h = hash1(col * 0.37 + seed);
-    float fall = Time * (0.05 + 0.10 * h);
+    float fall = GlassFlow * (0.05 + 0.10 * h);
     float y = uv.y / size.y + fall / size.y + h * 7;
     float row = floor(y);
     float k = hash2(float2(col, row) + seed);
@@ -81,11 +87,18 @@ float4 runners(float2 uv, float seed)
     float x = fx - wiggle;
     float2 c = float2(x * size.x, (fy - 0.18) * size.y);
     c.y *= 0.7;
-    float r = 0.0095 * DropSize * (0.7 + 0.6 * k);
-    float on = step(k, RainAmount * 0.75);
+    float r = size.x * 0.127 * (0.7 + 0.6 * k);
+    float on = present(k, amount);
     float m = smoothstep(r, r * 0.55, length(c)) * on;
     float trail = smoothstep(0.10, 0.03, abs(x)) * smoothstep(0.18, 0.24, fy) * smoothstep(1.0, 0.5, fy) * on;
-    return float4(c / r * m, m, trail);
+    return float4(c / r * m + float2(x * 3.5 * trail, 0), m, trail);
+}
+
+// Height of the running sheet of water: ropes that wander sideways and slide down.
+float sheet(float2 uv)
+{
+    float2 p = float2(uv.x * 13 + (noise2(float2(uv.x * 5, uv.y * 3 + GlassFlow * 0.5)) - 0.5) * 2.2, uv.y * 1.5 + GlassFlow * 0.42);
+    return noise2(p) * 0.65 + noise2(p * float2(2.1, 2.7) + 5.3) * 0.35;
 }
 
 float4 GlassPS(VOut i) : COLOR0
@@ -94,20 +107,32 @@ float4 GlassPS(VOut i) : COLOR0
     float3 v = normalize(Eye - i.wp);
     float2 uv = i.uv;
     float inv = 1 / DropSize;
-    float3 a = beads(uv, 34 * inv, 1.0), b = beads(uv + 3.7, 70 * inv, 9.0);
-    float4 r = runners(uv, 2.0);
-    float keep = 1 - r.w;
-    float2 off = a.xy * keep + b.xy * 0.6 * keep + r.xy * 1.3;
-    float cover = saturate(max(a.z, b.z * 0.8) * keep + r.z);
-    // Light mist between the drops; runners wipe it clean.
-    float mist = RainAmount * (0.10 + 0.22 * fbm(uv * 3.0)) * keep;
-    float2 lens = suv + off * float2(-0.028, 0.040);
+    // Side windows lean the runs backwards with speed; the windscreens keep them upright.
+    float sideways = abs(dot(normalize(i.n), BusRight));
+    float lean = Speed * 0.035 * smoothstep(0.4, 0.8, sideways);
+    float heavy = smoothstep(0.45, 1.0, GlassAmount);
+    float3 a = beads(uv, 34 * inv, 1.0, GlassAmount), b = beads(uv + 3.7, 70 * inv, 9.0, GlassAmount * 1.1), big = beads(uv + 1.9, 17 * inv, 5.0, heavy * 0.55);
+    float4 r = runners(uv, 2.0, float2(0.075, 0.55) * DropSize, lean, GlassAmount * 0.8);
+    float4 r2 = runners(uv + 0.31, 6.0, float2(0.13, 0.95) * DropSize, lean, heavy * 0.9);
+    float keep = (1 - r.w) * (1 - r2.w);
+    float2 off = (a.xy + b.xy * 0.6 + big.xy) * keep + r.xy * 1.3 + r2.xy * 1.5;
+    float cover = saturate(max(max(a.z, b.z * 0.8), big.z) * keep + r.z + r2.z);
+
+    // The sheet bends everything a little. Windscreens keep half of it so the street stays readable.
+    float film = heavy * GlassWater * lerp(0.5, 1, smoothstep(0.4, 0.8, sideways));
+    float2 suvw = uv + float2(uv.y * lean, 0);
+    float h0 = sheet(suvw);
+    float2 slope = float2(sheet(suvw + float2(0.006, 0)) - h0, sheet(suvw + float2(0, 0.02)) - h0) * float2(7, 3.5);
+    slope = clamp(slope, -1, 1) * film;
+
+    float mist = GlassAmount * (0.08 + 0.16 * fbm(uv * 3.0)) * keep;
+    float2 lens = suv + off * float2(-0.028, 0.040) + slope * float2(-0.017, 0.012);
     lens = clamp(lens, 0.002, 0.998);
     float3 sharp = tex2Dlod(SceneS, float4(lens, 0, 0)).rgb;
     float3 soft = tex2Dlod(BlurS, float4(lens, 0, 0)).rgb;
-    float3 c = lerp(sharp, soft, saturate(mist + cover * 0.45));
+    float3 c = lerp(sharp, soft, saturate(mist + cover * 0.45 + film * 0.16));
     float rim = cover * saturate(length(off) - 0.45);
-    c = c * (1 - 0.45 * rim) + soft * cover * 0.22 * saturate(-off.y);
+    c = c * (1 - 0.45 * rim) + soft * cover * 0.22 * saturate(-off.y) + soft * saturate(slope.x) * 0.30;
     float fres = pow(saturate(1 - abs(dot(normalize(i.n), v))), 4);
     c = c * (0.93 - 0.25 * fres) + float3(1, 0.93, 0.8) * CabinLight * (0.004 + 0.05 * fres);
     return float4(c, 1);

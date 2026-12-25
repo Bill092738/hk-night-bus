@@ -43,6 +43,9 @@ public sealed class Street : IDisposable
     public List<Emitter> Moving { get; } = [];
     public IEnumerable<Emitter> AllEmitters => Emitters.Concat(Moving);
     public List<Vehicle> Parked { get; } = [];
+    /// <summary>Roof and awning edges that drip.</summary>
+    public List<(Vector3 A, Vector3 B)> Eaves { get; } = [];
+    public StreetPath Path => _l.Path;
     public int Triangles => Batches.Sum(b => b.Triangles);
 
     private readonly StreetLayout _l;
@@ -63,6 +66,8 @@ public sealed class Street : IDisposable
         "wall" => ("Surface", "plaster"),
         "tile" => ("Surface", "tiles"),
         "shutter" => ("Surface", "shutter"),
+        "pane" => ("Pane", "plaster"),
+        _ when mat.StartsWith("in") => ("Interior", "shops"),
         "flag" or "ad" or "plate" => ("Sign", "street"),
         _ when mat.StartsWith("tex_") => ("Surface", mat[4..]),
         _ => ("Surface", "concrete"),
@@ -105,6 +110,14 @@ public sealed class Street : IDisposable
         _out.Clear();
     }
 
+    /// <summary>Metres along the street nearest to a point, to a few centimetres.</summary>
+    public float SectionAt(Vector3 p)
+    {
+        float s = SectionOf(p);
+        for (int i = 0; i < 2; i++) { var f = _l.Path.At(s); s = Math.Clamp(s + Vector3.Dot(p - f.Pos, f.Forward), 0, StreetLayout.Length); }
+        return s;
+    }
+
     private float SectionOf(Vector3 p)
     {
         // The street is close to straight, so walking the centre line in 5 m steps is precise enough for culling lights.
@@ -137,8 +150,21 @@ public sealed class Street : IDisposable
         }
         foreach (var m in _l.Modules)
         {
+            var edge = m.Module switch { "tl_ground_shop" => new Vector3(1.45f, 2.38f, .96f), "shelter" => new(3, 2.42f, .10f), _ => default };
+            if (edge.X > 0)
+            {
+                var w = Vector3.Cross(Vector3.UnitY, m.Facing) * edge.X;
+                var lip = m.Pos + Vector3.UnitY * edge.Y + m.Facing * edge.Z;
+                Eaves.Add((lip - w, lip + w));
+            }
             if (m.Module == "shelter")
                 Emitters.Add(new(m.Pos - m.Facing * .48f + Vector3.UnitY * 2.35f, -Vector3.UnitY, new Vector3(.8f, .95f, 1) * 3.4f, 0, .8f, SectionOf(m.Pos)));
+            foreach (var l in _a.Lights.GetValueOrDefault(m.Module, []))
+            {
+                var across = Vector3.Cross(Vector3.UnitY, m.Facing);
+                Vector3 W(Vector3 v) => across * v.X + Vector3.UnitY * v.Y + m.Facing * v.Z;
+                Emitters.Add(new(m.Pos + W(l.Pos), W(l.Normal), l.Color, 0, l.Size, SectionOf(m.Pos)));
+            }
             if (m.Module == "signal_main")
                 for (int lamp = 0; lamp < 3; lamp++)
                     Emitters.Add(new(m.Pos + m.Facing * .3f + Vector3.UnitY * (3.34f - .32f * lamp), m.Facing, SignalColors[lamp] * 1.5f, 0, .12f, SectionOf(m.Pos), lamp));
@@ -195,6 +221,8 @@ public sealed class Street : IDisposable
         return new HalfVector4(rgb.X * .42f, rgb.Y * .42f, rgb.Z * .42f, sodium);
     }
 
+    private static HalfVector4 Baked(Vector3 l) => new(l.X, l.Y, l.Z, 0);
+
     private static Color Tint(Vector3 c) => new(c.X, c.Y, c.Z);
 
     private static List<Vtx> List(Dictionary<(string, string), List<Vtx>> o, string tech, string tex)
@@ -221,6 +249,9 @@ public sealed class Street : IDisposable
                 "flag" => new(.10f, 0, 0, 1),
                 "plate" => new(.05f, 0, 0, 1),
                 "ad" => new(1.5f, 0, 0, 0),
+                "inxe" => new(m.Module == "shop_iza" ? 1.7f : 1.5f, 0, 0, 0),
+                "ine_tube" or "ine_warm" => new(4, 0, 0, 0),
+                "ine_coal" or "ine_green" => new(2.2f, 0, 0, 0),
                 _ when part.Material.StartsWith("sig_") => new(7, 0, 2 + Array.IndexOf(Lenses, part.Material), 0),
                 _ => default,
             };
@@ -229,6 +260,7 @@ public sealed class Street : IDisposable
                 "flag" => new((u.X + m.Seed % 4) / 4, u.Y / 2),
                 "ad" => new((u.X + m.Seed / 6 % 2) / 4, .5f + u.Y / 2),
                 "plate" => new(.5f + u.X / 2, .5f + (u.Y + m.Seed % 4) / 8),
+                _ when part.Material.StartsWith("in_") || part.Material.StartsWith("ine_") => new(2016 / 2048f),   // the atlas's white cell
                 _ when part.Material.StartsWith("tex_") => u * 2,          // the surface shader halves metre UVs
                 _ => u,
             };
@@ -237,7 +269,7 @@ public sealed class Street : IDisposable
                 Vector3 q = part.Pos[i] * m.Scale, n = part.Normal[i];
                 var p = m.Pos + across * q.X + Vector3.UnitY * q.Y + m.Facing * q.Z;
                 var wn = across * n.X + Vector3.UnitY * n.Y + m.Facing * n.Z;
-                list.Add(new Vtx { Pos = p, Normal = wn, Uv = Uv(part.Uv[i]), Tint = Tint(color), Light = Bake(p, wn, near), Fx = new HalfVector4(fx.X, fx.Y, fx.Z, fx.W) });
+                list.Add(new Vtx { Pos = p, Normal = wn, Uv = Uv(part.Uv[i]), Tint = Tint(color), Light = tech == "Interior" ? Baked(part.Light![i]) : Bake(p, wn, near), Fx = new HalfVector4(fx.X, fx.Y, fx.Z, fx.W) });
             }
         }
     }
@@ -440,8 +472,8 @@ public sealed class Street : IDisposable
         var tint = Paints[m.Palette] * .7f;
         var along = Vector3.Normalize(m.B - m.A);
         var back = m.Inward * m.Depth;
-        foreach (var (p, n) in ((Vector3, Vector3)[])[(m.A + along * .02f, -along), (m.B - along * .02f, along)])
-            for (float y = m.Bottom - .5f; y < m.Top; y += 3)
+        foreach (var (p, n, open) in ((Vector3, Vector3, bool)[])[(m.A + along * .02f, -along, m.OpenA), (m.B - along * .02f, along, m.OpenB)])
+            for (float y = open ? m.Bottom + 3.4f : m.Bottom - .5f; y < m.Top; y += 3)
             {
                 float y1 = Math.Min(y + 3, m.Top);
                 Quad(list, p with { Y = y }, (p + back) with { Y = y }, (p + back) with { Y = y1 }, p with { Y = y1 }, new(0, y), new(m.Depth, y), new(m.Depth, y1), new(0, y1), n, tint, default, near);

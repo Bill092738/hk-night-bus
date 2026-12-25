@@ -129,6 +129,7 @@ POut TowerPS(VOut i)
 }
 
 float WaterReflection;
+float RainAmount;
 
 // The far shore as a function of direction, matched loosely to the real tower blocks standing there.
 float3 shore(float3 d)
@@ -161,6 +162,30 @@ POut WaterPS(VOut i)
     return Emit(c, i.wp);
 }
 
+// Shop interiors: light is baked per vertex in Blender, so this only multiplies. fx.x is the glow of lit parts.
+POut InteriorPS(VOut i)
+{
+    float3 a = toLinear(tex2D(TexS, i.uv).rgb) * i.tint.rgb;
+    return Emit(a * (i.fx.x > 0 ? i.fx.x : i.light.rgb) * WindowIntensity, i.wp);
+}
+
+// Shop glass: a faint reflection of the lights nearby, streaked where rain has run down it. Premultiplied, no depth.
+POut PanePS(VOut i)
+{
+    float3 n = normalize(i.n);
+    float3 v = normalize(Eye - i.wp);
+    float fres = 0.05 + 0.75 * pow(saturate(1 - abs(dot(n, v))), 4);
+    float along = dot(i.wp, float3(n.z, 0, -n.x));
+    float run = smoothstep(0.62, 0.8, noise2(float2(along * 42, i.wp.y * 1.3 + Time * 0.12))) * RainAmount;
+    float3 env = i.light.rgb * NeonIntensity + i.light.w * SodiumColor + Ambient;
+    POut o;
+    o.color = float4(env * (fres * 0.7 + run * 0.10), saturate(fres * 0.55 + run * 0.10));
+    o.depth = 0;
+    return o;
+}
+
+technique Interior { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 InteriorPS(); } }
+technique Pane { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 PanePS(); } }
 technique Water { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 WaterPS(); } }
 technique Surface { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 SurfacePS(); } }
 technique Window { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 WindowPS(); } }

@@ -7,13 +7,21 @@ return args switch
 {
     ["shaders", var src, var dst] => Shaders(src, dst),
     ["check", var n] => Check(int.Parse(n)),
+    ["shops", var seed] => ListShops(ulong.Parse(seed)),
     _ => Usage(),
 };
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: NightBus.Tools shaders <src-dir> <out-dir> | check <seed-count>");
+    Console.Error.WriteLine("usage: NightBus.Tools shaders <src-dir> <out-dir> | check <seed-count> | shops <seed>");
     return 2;
+}
+
+static int ListShops(ulong seed)
+{
+    foreach (var x in new StreetLayout(seed).Shops.OrderBy(x => x.S))
+        Console.WriteLine($"{x.S,6:F1} m  {(x.Side < 0 ? "left " : "right")}  {x.Kind}");
+    return 0;
 }
 
 static int Shaders(string src, string dst)

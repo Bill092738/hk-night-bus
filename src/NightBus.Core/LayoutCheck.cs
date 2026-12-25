@@ -1,3 +1,4 @@
+using System.Numerics;
 namespace NightBus.Core;
 
 /// <summary>Data-only checks: no window needed, so a thousand seeds run in seconds.</summary>
@@ -28,6 +29,33 @@ public static class LayoutCheck
             if (Math.Abs(l.Path.At(b.S).Grade) > .04f) e.Add($"{b.Name}: stop on a {l.Path.At(b.S).Grade:P1} slope");
             if (StreetLayout.Junctions.Any(j => b.S + 8 > j.StopLine && b.S - 8 < j.FarCrossing + 6)) e.Add($"{b.Name}: stop too close to a junction");
         }
+        foreach (var x in l.Shops)
+        {
+            var p = l.Plots[x.Plot];
+            string at = $"s={x.S:F0}: {x.Kind}";
+            float a = x.S - x.Bays * StreetLayout.BayWidth / 2, b = x.S + x.Bays * StreetLayout.BayWidth / 2;
+            if (a < p.S0 - .01f || b > p.S0 + p.Width + .01f) e.Add($"{at} is wider than its building");
+            foreach (float s in (float[])[a, b])
+            {
+                float step = x.Floor.Y - l.Path.At(s).Pos.Y - StreetLayout.KerbHeight;
+                if (step < 0) e.Add($"{at}: pavement rises {-step:F2} m into the shop");
+                if (step > .55f) e.Add($"{at}: {step:F2} m step at the door");
+            }
+            // No party wall may cross the room.
+            var across = Vector3.Cross(Vector3.UnitY, x.Facing);
+            foreach (var m in l.Masses.Where(m => Vector3.Distance(m.A, x.Floor) < 25))
+                foreach (var (w, open) in ((Vector3, bool)[])[(m.A, m.OpenA), (m.B, m.OpenB)])
+                    for (float d = 0; d <= 5.4f && !open; d += .6f)
+                    {
+                        var q = w + m.Inward * d - x.Floor;
+                        if (Math.Abs(Vector3.Dot(q, across)) < x.Bays * StreetLayout.BayWidth / 2 - .08f && Vector3.Dot(q, -x.Facing) is > 0 and < 5.4f) { e.Add($"{at}: a neighbour's wall crosses the room"); break; }
+                    }
+            if (x.Floor.Y - p.BaseY > StreetLayout.ShopMaxStep + .01f) e.Add($"{at}: ceiling cuts into the first floor");
+            if (l.Modules.Any(m => m.Module.StartsWith("ph_") && (m.Pos - x.Floor) is var d && Math.Abs(d.X) + Math.Abs(d.Z) < 1.2f)) e.Add($"{at}: doorway blocked");
+        }
+        foreach (ShopKind k in Enum.GetValues<ShopKind>()) if (l.Shops.All(x => x.Kind != k)) e.Add($"no {k} on this street");
+        if (l.Shops.Count > 24) e.Add($"{l.Shops.Count} modelled shops is too many");
+        foreach (var b in StreetLayout.Stops.Skip(1)) if (!l.Shops.Any(x => Math.Abs(x.S - b.S) < StreetLayout.ShopNearStop)) e.Add($"{b.Name}: no shop within a short walk");
         foreach (var j in StreetLayout.Junctions)
         {
             // Side streets reuse the main street's coordinates, which only works where it is straight.

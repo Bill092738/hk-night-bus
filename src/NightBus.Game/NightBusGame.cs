@@ -94,6 +94,8 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         _layout = new(seed);
         _street = new(GraphicsDevice, _layout, _assets);
         _ride = new(_layout.SignalOffset);
+        _weather = new(seed, _weather?.Mode ?? _o.Weather) { Fixed = _weather?.Fixed ?? _o.Rain };
+        _weather.Settle();
         Console.WriteLine($"seed {seed}: {_street.Triangles:N0} triangles, {_street.Emitters.Count} lights, built in {sw.ElapsedMilliseconds} ms");
     }
 
@@ -114,6 +116,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         return new((a.Pos + b.Pos) / 2 + up * bounce, right, up, fwd, _ride.S, _ride.Speed);
     }
 
+    private Weather _weather = null!;
     private readonly float[] _signals = new float[8];
     private readonly List<Vehicle> _traffic = [];
 
@@ -139,15 +142,15 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
             }
             foreach (int dir in (int[])[1, -1])
             {
-                float t = phase - (dir > 0 ? 0 : 2.5f), x;
+                float t = phase - (dir > 0 ? 0 : 2.5f), x, v = 0;
                 if (t < Arrive) continue;
-                if (t < Settle) { float u = 1 - (t - Arrive) / (Settle - Arrive); x = -Wait - (Far - Wait) * u * u; }
+                if (t < Settle) { float u = 1 - (t - Arrive) / (Settle - Arrive); x = -Wait - (Far - Wait) * u * u; v = 2 * (Far - Wait) * u / (Settle - Arrive); }
                 else if (t < Go) x = -Wait;
-                else { float g = t - Go; x = -Wait + (g < 5 ? .8f * g * g : 20 + 8 * (g - 5)); }
+                else { float g = t - Go; x = -Wait + (g < 5 ? .8f * g * g : 20 + 8 * (g - 5)); v = Math.Min(8, 1.6f * g); }
                 if (x > Far) continue;
                 var f = _layout.Path.At(j.S);
                 Vector3 d = f.Right * dir, pos = f.At(x * dir, 0, 1.75f * dir);
-                _traffic.Add(new("taxi", new(pos, Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, j.S, 0), 0));
+                _traffic.Add(new("taxi", new(pos, Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, j.S, v), 0));
                 _street.Moving.Add(new(pos + d * 2.5f + Vector3.UnitY * .65f, d, new Vector3(1, .9f, .7f) * 2.4f, 0, .3f, j.S));
                 _street.Moving.Add(new(pos - d * 2.5f + Vector3.UnitY * .72f, -d, new Vector3(1, .05f, .03f) * .9f, 0, .3f, j.S));
             }
@@ -203,7 +206,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
     {
         float dt = _o.Unattended ? 1f / _o.Fps : Math.Min((float)gt.ElapsedGameTime.TotalSeconds, .1f);
         // An unattended run advances exactly one step per drawn frame, so recordings are repeatable.
-        if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Update(dt); }
+        if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Update(dt); _weather.Update(dt, _ride.Speed); }
         if (_move < 1) _move = Math.Min(1, _move + dt / (_from?.Deck == _seat.Deck ? MoveSeconds : MoveSeconds * 1.8f));
         if (_ride.Ended > Ride.FadeSeconds) NewStreet(_seed + 1);
         if (!_o.Unattended) Input();
@@ -221,6 +224,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         if (Hit(Keys.C)) { _outside = !_outside; _yaw = _pitch = 0; }
         if (Hit(Keys.Space)) _ride.Paused = !_ride.Paused;
         if (Hit(Keys.N)) NewStreet(_seed + 1);
+        if (Hit(Keys.R)) { _weather.Mode = (WeatherMode)(((int)_weather.Mode + 1) % 6); Say("天氣　" + WeatherNames[(int)_weather.Mode]); }
         if (Hit(Keys.H)) _hud = !_hud;
         if (Hit(Keys.F11)) _gdm.ToggleFullScreen();
         if (Hit(Keys.F12)) Screenshot(Path.Combine("out", $"shot_{_seed}_{_ride.S:F0}_{_seat.Id}_{DateTime.Now:HHmmss}.png"));
@@ -255,6 +259,8 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         _focused = capture;
     }
 
+    private static readonly string[] WeatherNames = ["自動", "雨停", "小雨", "中雨", "大雨", "暴雨"];
+
     private void Sit(Seat s)
     {
         _outside = false;
@@ -269,7 +275,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         float phase = _ride.SignalPhase;
         for (int i = 0; i < _signals.Length; i++) _signals[i] = Signals.On((Lens)i, phase) ? 1 : 0;
         MoveTraffic(phase);
-        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals), _traffic, _time, _o.Unattended ? 1 : _ride.Fade);
+        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals), _traffic, _weather, _time, _o.Unattended ? 1 : _ride.Fade);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);
         if (_hud) Hud(output.Width, output.Height);
@@ -304,7 +310,7 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         {
             float a = Math.Clamp(Math.Min(_ride.Clock - 1, 8 - _ride.Clock), 0, 1);
             Text(font, "香港夜間巴士　樣片", h * .80f, a);
-            Text(small, "滑鼠 轉頭　1–5 座位　E 坐下　C 車外　空白鍵 停車　N 新街道　Tab 調參　F12 截圖　H 隱藏文字", h * .85f, a * .9f);
+            Text(small, "滑鼠 轉頭　1–5 座位　E 坐下　C 車外　空白鍵 停車　N 新街道　R 天氣　Tab 調參　F12 截圖　H 隱藏文字", h * .85f, a * .9f);
         }
         if (_ride.Clock > 8 || _ride.NextStop > 0)
         {
@@ -337,6 +343,12 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
             float v = get(p);
             if (ImGui.SliderFloat(label, ref v, min, max)) set(p, v);
         }
+        ImGui.SeparatorText("Weather");
+        int mode = (int)_weather.Mode;
+        if (ImGui.Combo("mode", ref mode, "Auto\0Clear\0Light\0Moderate\0Heavy\0Storm\0")) _weather.Mode = (WeatherMode)mode;
+        float strength = _weather.Rain;
+        if (ImGui.SliderFloat("rain", ref strength, 0, 1)) _weather.Fixed = strength;
+        ImGui.Text($"wet {_weather.Wet:F2}   puddles {_weather.Puddles:F2}   glass {_weather.Glass:F2}");
         ImGui.SeparatorText("Air");
         F("fogDensity", x => x.FogDensity, (x, v) => x.FogDensity = v, 0, .08f);
         var fog = new Vector3(p.FogColor[0], p.FogColor[1], p.FogColor[2]) * 5;
@@ -356,6 +368,10 @@ public sealed class NightBusGame : Microsoft.Xna.Framework.Game
         F("wetness", x => x.Wetness, (x, v) => x.Wetness = v, 0, 1);
         F("waterReflection", x => x.WaterReflection, (x, v) => x.WaterReflection = v, 0, 3);
         F("streakLength", x => x.StreakLength, (x, v) => x.StreakLength = v, .1f, 3);
+        F("puddles", x => x.Puddles, (x, v) => x.Puddles = v, 0, 1);
+        F("rainStreaks", x => x.RainStreaks, (x, v) => x.RainStreaks = v, 0, 3);
+        F("glassWater", x => x.GlassWater, (x, v) => x.GlassWater = v, 0, 2);
+        F("rainFog", x => x.RainFog, (x, v) => x.RainFog = v, 0, 2);
         F("rainAmount", x => x.RainAmount, (x, v) => x.RainAmount = v, 0, 1);
         F("dropSize", x => x.DropSize, (x, v) => x.DropSize = v, .4f, 2.5f);
         ImGui.SeparatorText("Grade");

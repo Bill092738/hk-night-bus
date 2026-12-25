@@ -14,7 +14,7 @@ public readonly record struct View(Vector3 Eye, Vector3 Forward, Vector3 Up, flo
 public readonly record struct BusState(float Doors, int LedRow, float[] Signals);
 public readonly record struct BusPose(Vector3 Pos, Vector3 Right, Vector3 Up, Vector3 Forward, float S, float Speed);
 
-/// <summary>Frame order: street, fog, halos, then (inside) cabin and wet glass, then bloom and grading.</summary>
+/// <summary>Frame order: street, fog, halos, rain, then (inside) cabin and wet glass, then bloom and grading.</summary>
 public sealed class Renderer : IDisposable
 {
     private const int MaxRoadLights = 32, BloomLevels = 6;
@@ -22,6 +22,7 @@ public sealed class Renderer : IDisposable
     private readonly GraphicsDevice _gd;
     private readonly Assets _a;
     private readonly Effect _world, _road, _bus, _glow, _post;
+    private readonly RainRenderer _rain;
     private readonly Dictionary<string, List<(bool Glass, VertexBuffer Vb, int Tris)>> _vehicles = [];
     private readonly VertexPositionTexture[] _screen =
         [new(new(-1, -1, 0), new(0, 1)), new(new(-1, 3, 0), new(0, -1)), new(new(3, -1, 0), new(2, 1))];
@@ -51,6 +52,7 @@ public sealed class Renderer : IDisposable
     public Renderer(GraphicsDevice gd, Assets a)
     {
         (_gd, _a) = (gd, a);
+        _rain = new(gd, a);
         (_world, _road, _bus, _glow, _post) = (a.Effect("World"), a.Effect("Road"), a.Effect("Bus"), a.Effect("Glow"), a.Effect("Post"));
         foreach (string v in (string[])["bus", "bus_door", "taxi", "ped", "ped_umbrella"]) _vehicles[v] = BuildVehicle(v);
     }
@@ -99,7 +101,7 @@ public sealed class Renderer : IDisposable
     private static void Set(Effect e, string n, XMatrix v) => e.Parameters[n]?.SetValue(v);
     private static void Set(Effect e, string n, Texture2D v) => e.Parameters[n]?.SetValue(v);
 
-    public void Draw(Street street, Preset p, View view, BusPose bus, BusState state, IReadOnlyList<Vehicle> traffic, float time, float fade)
+    public void Draw(Street street, Preset p, View view, BusPose bus, BusState state, IReadOnlyList<Vehicle> traffic, Weather weather, float time, float fade)
     {
         var eye = view.Eye;
         var right = Vector3.Normalize(Vector3.Cross(view.Forward, view.Up));
@@ -107,13 +109,14 @@ public sealed class Renderer : IDisposable
         float aspect = Output.Width / (float)Output.Height, tan = MathF.Tan(view.Fov / 2);
         var vp = XMatrix.CreateLookAt(X(eye), X(eye + view.Forward), X(up)) * XMatrix.CreatePerspectiveFieldOfView(view.Fov, aspect, .04f, 700);
         var sodium = Vector3.Lerp(new(1, .82f, .62f), new(1, .40f, .07f), p.SodiumWarmth) * p.SodiumIntensity;
+        float rain = weather.Rain * p.RainAmount, fogDensity = p.FogDensity * (1 + p.RainFog * rain);
         var ambient = new Vector3(.020f, .024f, .036f) * p.Ambient;
 
-        foreach (var e in (Effect[])[_world, _road, _bus, _glow, _post])
+        foreach (var e in (Effect[])[_world, _road, _bus, _glow, _post, _rain.Effect])
         {
             Set(e, "World", XMatrix.Identity); Set(e, "ViewProj", vp); Set(e, "Eye", eye); Set(e, "Time", time);
             Set(e, "SodiumColor", sodium); Set(e, "NeonIntensity", p.NeonIntensity); Set(e, "WindowIntensity", p.WindowIntensity);
-            Set(e, "Ambient", ambient); Set(e, "RainAmount", p.RainAmount); Set(e, "FogDensity", p.FogDensity);
+            Set(e, "Ambient", ambient); Set(e, "RainAmount", rain); Set(e, "FogDensity", fogDensity);
             e.Parameters["SignalOn"]?.SetValue(state.Signals);
             Set(e, "HeadPos", bus.Pos + bus.Forward * 6.1f + bus.Up * .75f);
             Set(e, "HeadDir", Vector3.Normalize(bus.Forward - bus.Up * .10f));
@@ -127,15 +130,18 @@ public sealed class Renderer : IDisposable
         for (int i = 0; i < 2; i++) _gd.SamplerStates[i] = SamplerState.AnisotropicWrap;
         _road.Parameters["LightPos"].SetValue(_lp); _road.Parameters["LightCol"].SetValue(_lc);
         Set(_world, "WaterReflection", p.WaterReflection);
-        Set(_road, "Wetness", p.Wetness); Set(_road, "StreakLength", p.StreakLength); Set(_road, "SkyGlow", V(p.FogColor) + haze * .5f);
+        Set(_road, "Wetness", p.Wetness * weather.Wet); Set(_road, "Puddles", Math.Min(1, p.Puddles * weather.Puddles));
+        Set(_bus, "GlassAmount", weather.Glass * p.RainAmount); Set(_bus, "GlassWater", p.GlassWater); Set(_bus, "GlassFlow", weather.GlassFlow);
+        Set(_road, "StreakLength", p.StreakLength); Set(_road, "SkyGlow", V(p.FogColor) + haze * .5f);
         Set(_road, "NormalTex", _a.Textures["asphalt_n"]);
         Set(_bus, "LedRow", state.LedRow); Set(_bus, "LedTex", _a.Textures["led"]);
-        foreach (var b in street.Batches.OrderBy(b => b.Technique == "Paint"))
+        foreach (var b in street.Batches.OrderBy(b => b.Technique is "Pane" ? 2 : b.Technique is "Paint" ? 1 : 0))
         {
             bool paint = b.Technique == "Paint";
             // Paint lies on the tarmac: nudge it towards the eye rather than trust 24-bit depth at range.
             _gd.RasterizerState = paint ? Decal : RasterizerState.CullNone;
-            if (paint) _gd.DepthStencilState = DepthStencilState.DepthRead;
+            if (paint || b.Technique == "Pane") _gd.DepthStencilState = DepthStencilState.DepthRead;
+            if (b.Technique == "Pane") _gd.BlendState = Premultiplied;
             var e = b.Technique is "Road" or "Paint" ? _road : _world;
             Set(e, "Tex", _a.Textures[b.Texture]);
             DrawBuffer(e, b.Technique, b.Vb, b.Triangles);
@@ -156,6 +162,8 @@ public sealed class Renderer : IDisposable
         Set(_post, "DepthTex", _depth);
         Pass("Fog", _scene, _fogged);
         DrawHalos(street, p, eye, view.Forward, right, up, sodium, state.Signals);
+
+        _rain.Draw(street, p, weather, view, bus, traffic, _depth, _lp, _lc, haze, fogDensity, 2 * tan / _fogged.Height, time, Add);
 
         // 4. cabin and glass, drawn over the finished street
         var final = _fogged;
@@ -317,5 +325,5 @@ public sealed class Renderer : IDisposable
     private static XV3 X(Vector3 v) => new(v.X, v.Y, v.Z);
     private static Vector3 V(float[] c) => new(c[0], c[1], c[2]);
 
-    public void Dispose() { foreach (var t in Targets()) t?.Dispose(); }
+    public void Dispose() { _rain.Dispose(); foreach (var t in Targets()) t?.Dispose(); }
 }
