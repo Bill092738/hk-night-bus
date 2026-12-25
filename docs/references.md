@@ -29,6 +29,20 @@ After photographs of air-conditioned double-deckers of the Kowloon Motor Bus and
 | Lower deck | Straps on a rail, posts at the doors, luggage space over the front wheel, machinery boxes over the doors | Same |
 | Headroom | 2.05 m and 1.75 m on a later Hong Kong model | 1.97 m and 1.86 m |
 
+## Outside of the bus
+
+After photographs of three-axle air-conditioned double-deckers with bodies of the 1990s and around 2000, by day and by night. The shape is made of what several of them have in common and follows no single model; there is no maker's badge.
+
+| Feature | Seen on real buses | In the game |
+|---|---|---|
+| Axles | One in front, two close together behind | At 3.70, -3.05 and -4.30 m from the middle |
+| Front | Black mask round windscreens and blind, large lower windscreen with two wipers, round or square lamps low down, deep bumper, mirrors on arms | Same; twin round lamps |
+| Corners and roof | Rounded, roof edge curved | 160 mm radius |
+| Sides | Glass set in black, rubbing strips, joints between panels, wheel arches with rubber edges, side markers, a small blind by the entrance | Same |
+| Back | Engine cover with grilles, lamps stacked at both sides, number above, yellow plate | Same |
+| Livery | Red with a cream band and roof was common on older buses | Red and cream, but the operator 海旁巴士 (Hoi Pong Bus), its moon, fleet number and the herbal tea advert are invented |
+| Number plate | Hong Kong plates do not use the letters I, O and Q | OQ 028, so it cannot be anybody's |
+
 The signal cycle (48 s) and walking speed are design choices, not taken from the manual.
 
 Sources:
@@ -38,5 +52,6 @@ Sources:
 - TPDM volume 9: https://www.td.gov.hk/filemanager/en/content_5055/V9_12_2026.pdf
 - Pedestrian crossings: https://www.td.gov.hk/en/transport_in_hong_kong/pedestrians/pedestrian_crossing_facilities/at_grade_pedestrian_crossings/index.html
 - Bus interiors: photographs in Wikimedia Commons, categories [Bus interiors of Kowloon Motor Bus](https://commons.wikimedia.org/wiki/Category:Bus_interiors_of_Kowloon_Motor_Bus), [Double-decker bus interiors in Hong Kong](https://commons.wikimedia.org/wiki/Category:Double-decker_bus_interiors_in_Hong_Kong) and [Driving cabs of buses in Hong Kong](https://commons.wikimedia.org/wiki/Category:Driving_cabs_of_buses_in_Hong_Kong); colours: https://hkbus.fandom.com/wiki/%E4%B8%B9%E5%B0%BC%E5%A3%AB%E4%B8%89%E5%8F%89%E6%88%9F/%E4%B9%9D%E5%B7%B4
+- Bus exteriors: Wikimedia Commons, categories [Duple Metsec DM5000-bodied Dennis Trident 3 buses of Kowloon Motor Bus](https://commons.wikimedia.org/wiki/Category:Duple_Metsec_DM5000-bodied_Dennis_Trident_3_buses_of_Kowloon_Motor_Bus), [Alexander ALX500-bodied Dennis Trident 3](https://commons.wikimedia.org/wiki/Category:Alexander_ALX500-bodied_Dennis_Trident_3) and [Duple Metsec-bodied Dennis Dragon buses of Kowloon Motor Bus](https://commons.wikimedia.org/wiki/Category:Duple_Metsec-bodied_Dennis_Dragon_buses_of_Kowloon_Motor_Bus)
 - Headroom: https://www.alexander-dennis.com/site-content/uploads/2023/06/Enviro500-Hong-Kong-2023-07.pdf
 - Pier termini: https://www.hk01.com/article/288580

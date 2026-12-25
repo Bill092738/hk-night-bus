@@ -43,7 +43,7 @@ block. The city, the bus company, the route and all shop names are fictional.
 
 Checked ones work today.
 
-- [x] **A bus ride.** Double-decker with free seats on both decks, its inside modelled after Hong Kong buses of the time. You walk from seat to seat, stairs included. It keeps to the left, calls at every stop, opens its doors and waits at red lights.
+- [x] **A bus ride.** Double-decker with free seats on both decks, modelled inside and out after Hong Kong buses of the time, with an invented operator. You walk from seat to seat, stairs included. It keeps to the left, calls at every stop, opens its doors and waits at red lights.
 - [x] **Generated routes.** Every ride has its own: 6 to 10 stops, crossroads where the bus waits for the green light and turns, and things that happen on the way, from a stalled taxi to a power cut.
 - [x] **Generated streets.** Another seed is another street: buildings, signs, shops, people and traffic. The same seed is always the same street.
 - [x] **Weather.** Clear to rainstorm, or changing by itself. Rain falls, runs down the glass, drips from awnings, fills puddles and dries up again.

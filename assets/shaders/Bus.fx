@@ -173,6 +173,25 @@ POut BodyPS(VOut i)
         float ny = saturate(0.75 + 0.25 * n.y);
         c = i.tint.rgb * (Ambient * 0.6 + street * ny + headlight(i.wp, n) * step(1.5, i.fx.y));
         c += street * pow(saturate(1 - abs(dot(n, v))), 4) * 0.30;
+        if (i.fx.y < 1.5)
+        {
+            // Paint: every lamp near by shapes the body and draws a wet highlight on it.
+            c = i.tint.rgb * (Ambient * 0.6 + street * ny * 0.45);
+            float nv = saturate(dot(m, w)), sheen = 0.04 + 0.96 * pow(1 - nv, 5), power = lerp(24, 260, i.fx.w);
+            for (int q = 0; q < SUNS; q++)
+            {
+                float3 d = SunPos[q].xyz - p;
+                float d2 = dot(d, d);
+                d /= sqrt(d2);
+                float3 e = SunCol[q].rgb / (d2 + 1.5);
+                float facing = saturate(dot(m, d) * 0.9 + 0.1);
+                c += i.tint.rgb * e * facing + e * pow(saturate(dot(m, normalize(d + w))), power) * (power + 8) * 0.05 * i.fx.w * facing;
+            }
+            // Low down it mirrors the road, higher up the glow of the street.
+            float3 r = reflect(-w, m);
+            c += (street * (0.25 + 0.5 * saturate(r.y + 0.2)) + Ambient) * (sheen * (0.4 + i.fx.w) + i.fx.w * i.fx.w * 0.10);
+            c *= 1 - 0.45 * saturate(0.55 - p.y) - 0.10 * noise2(i.lp.yz * float2(9, 1.7));     // road dirt
+        }
         c += i.tint.rgb * i.fx.x;
     }
     else

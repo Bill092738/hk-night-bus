@@ -117,15 +117,15 @@ public sealed class Renderer : IDisposable
     private void Samplers() { for (int i = 0; i < 16; i++) _gd.SamplerStates[i] = SamplerState.LinearClamp; }
 
     /// <summary>Which clothes a part needs bound; anything that is not a person takes whatever is there.</summary>
-    private static string Cloth(Part p) => p.Material.StartsWith("who") ? p.Material : p.Material == "cab_dials" ? "cab_sheet" : p.Material.StartsWith("cab_") ? p.Material : "who_" + Cast.Driver;
+    private static string Cloth(Part p) => p.Material.StartsWith("who") ? p.Material : p.Material == "cab_dials" ? "cab_sheet" : p.Material.StartsWith("cab_") || p.Material == "ext_sheet" ? p.Material : "who_" + Cast.Driver;
 
     private static IEnumerable<Vtx> Vertices(string name, Part p)
     {
-        bool outside = name is "taxi" or "walker" || p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest";
+        bool outside = name is "taxi" or "walker" || p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest" || p.Material.StartsWith("ext_");
         float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, "cab_dials" => 1.2f, _ => 0 };
-        bool textured = p.Material.StartsWith("cab_");
+        bool textured = p.Material.StartsWith("cab_") || p.Material == "ext_sheet";
         var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, name is "taxi" or "walker" ? 2 : outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : p.Material.StartsWith("who") ? 3 : textured ? 4 : 0,
-            p.Material switch { "cab_rail" => .6f, "metal_dark" => .6f, "shell" => .45f, "red_box" => .5f, "cab_floor" => .42f, "ledge" => .4f, "bus_black" => .4f, "cab_sheet" => .35f, "cabin_wall" => .3f, "cab_seat" => .22f, _ => 0 });
+            p.Material switch { "bus_paint" or "bus_trim" => .55f, "ext_black" => .75f, "ext_chrome" => .95f, "ext_lens" or "ext_amber" => .8f, "ext_grey" => .35f, "ext_sheet" => .4f, "ext_tyre" => .08f, "cab_rail" => .6f, "metal_dark" => .6f, "shell" => .45f, "red_box" => .5f, "cab_floor" => .42f, "ledge" => .4f, "bus_black" => .4f, "cab_sheet" => .35f, "cabin_wall" => .3f, "cab_seat" => .22f, _ => 0 });
         for (int i = 0; i < p.Pos.Length; i++)
             yield return new Vtx { Pos = p.Pos[i], Normal = p.Normal[i], Uv = p.Uv[i], Tint = textured ? Color.White : new Color(p.Color.X, p.Color.Y, p.Color.Z), Fx = fx,
                 Light = p.Map is { } m && m[i].X >= 0 ? new(m[i].X, m[i].Y, 1, 0) : default };

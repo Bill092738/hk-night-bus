@@ -11,7 +11,7 @@ import people
 from kit import MATERIALS
 
 SIZE, ZONES = 2048, 6
-OUTSIDE = ("bus_paint", "bus_trim", "em_head", "em_tail", "dest", "glass")      # lit by the street, not by lightmaps
+OUTSIDE = ("bus_paint", "bus_trim", "em_head", "em_tail", "dest", "glass", "ext_black", "ext_grey", "ext_chrome", "ext_tyre", "ext_sheet", "ext_amber", "ext_lens")      # lit by the street, not by lightmaps
 STREET = ["bm02", "fa05", "ma10", "bf03", "ma03", "fa12", "bm01", "ma07", "fa03", "ma09", "bm06", "ma02"]      # Cast.Street
 
 

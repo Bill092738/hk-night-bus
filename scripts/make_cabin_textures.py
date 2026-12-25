@@ -84,4 +84,30 @@ def sheet():
     save("cab_sheet.jpg", a); (OUT / "cab_sheet.json").write_text(json.dumps(SHEET, indent=1) + "\n")
 
 
-cloth(); floor(); rail(); sheet()
+OUT_SHEET = {}
+def outside():
+    """Lettering, plates and grilles for the outside, cut out by their transparency. Operator, number and advertiser do not exist;
+    number plates here never use the letters O and Q."""
+    W, H = 2048, 1024; im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    kai = lambda size: ImageFont.truetype(str(ROOT / "assets/fonts/LXGWWenKaiTC-Bold.ttf"), size)
+    def cell(name, x0, y0, x1, y1): OUT_SHEET[name] = [(x0 + 1) / W, (y0 + 1) / H, (x1 - 1) / W, (y1 - 1) / H]; return (x0 + x1) / 2, (y0 + y1) / 2
+    def say(s, x, y, f, c, anchor="mm"): d.text((x, y), s, font=f, fill=c, anchor=anchor)
+    cream = (236, 220, 178, 255)
+    x, y = cell("name", 0, 0, 1024, 204)                                      # a wave under a moon, and the name
+    d.ellipse((30, 22, 190, 182), fill=cream); d.ellipse((74, 10, 214, 150), fill=(0, 0, 0, 0)); d.line([(22 + i * 12, 158 + 10 * np.sin(i * .9)) for i in range(17)], fill=cream, width=11, joint="curve")
+    say("海旁巴士", 520, 78, kai(140), cream); say("HOI PONG BUS", 520, 178, font(36), cream); say("夜 行", 916, 92, kai(84), cream)
+    x, y = cell("badge", 0, 210, 512, 338); say("海旁巴士  HOI PONG BUS", x, y, font(40), cream)
+    x, y = cell("fleet", 520, 210, 860, 310); say("HP 028", x, y, font(76), cream)
+    x, y = cell("plate_front", 0, 344, 512, 454); d.rounded_rectangle((3, 347, 508, 450), 10, fill=(232, 232, 226, 255), outline=(20, 20, 22, 255), width=5); say("OQ 028", x, y - 4, font(74), (18, 18, 20, 255))
+    x, y = cell("plate_rear", 520, 344, 1032, 454); d.rounded_rectangle((523, 347, 1028, 450), 10, fill=(238, 190, 34, 255), outline=(20, 20, 22, 255), width=5); say("OQ 028", x, y - 4, font(74), (18, 18, 20, 255))
+    cell("grille", 1040, 210, 1552, 466); d.rectangle((1040, 210, 1551, 465), fill=(34, 35, 37, 255)); [d.rectangle((1052, 222 + i * 20, 1539, 230 + i * 20), fill=(9, 9, 10, 255)) for i in range(12)]; [d.rectangle((1052, 231 + i * 20, 1539, 233 + i * 20), fill=(62, 64, 66, 255)) for i in range(12)]
+    x, y = cell("enter", 1560, 210, 1690, 470); d.rounded_rectangle((1562, 212, 1687, 467), 12, fill=(228, 226, 216, 255)); say("上", x, 286, font(92), (20, 70, 130, 255)); say("車", x, 392, font(92), (20, 70, 130, 255))
+    x, y = cell("advert", 0, 480, 1660, 740); g = np.linspace(0, 1, 1660)[None, :, None]; a = np.array([14, 60, 52.]) * (1 - g) + np.array([28, 92, 70.]) * g
+    im.paste(Image.fromarray(np.concatenate([np.broadcast_to(a, (260, 1660, 3)), np.full((260, 1660, 1), 255.)], 2).astype(np.uint8), "RGBA"), (0, 480)); d = ImageDraw.Draw(im)
+    d.ellipse((60, 512, 256, 708), fill=(238, 196, 84, 255)); d.ellipse((92, 544, 224, 676), fill=(20, 72, 58, 255)); say("茶", 158, 608, kai(104), (238, 196, 84, 255))
+    d.text((640, 590), "夜半一杯", font=kai(150), fill=(248, 238, 214, 255), anchor="mm"); d.text((640, 700), "廿四味　落足料　慢火煎", font=font(38), fill=(238, 196, 84, 255), anchor="mm"); d.text((1300, 590), "合益涼茶", font=kai(150), fill=(238, 196, 84, 255), anchor="mm"); d.text((1300, 700), "HOP YIK HERBAL TEA", font=font(36), fill=(248, 238, 214, 255), anchor="mm")
+    a = np.asarray(im).astype(float); a[..., :3] *= (.93 + .10 * noise(2048, 9, 4)[:H])[..., None]                # weather
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").save(OUT / "ext_sheet.png", optimize=True); (OUT / "ext_sheet.json").write_text(json.dumps(OUT_SHEET, indent=1) + "\n"); print("ext_sheet.png")
+
+
+cloth(); floor(); rail(); sheet(); outside()

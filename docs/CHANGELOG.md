@@ -19,6 +19,18 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
 
+## 2026-12-25 · The bus from outside
+
+### Changed
+
+- **The body of the bus is modelled**: three axles in proper wheel arches,
+  round corners and roof edges, a black mask round the windscreens, wipers,
+  mirrors on arms, twin lamps, grilles and stacked lamps at the back, a
+  small blind by the entrance. It follows no single make.
+- It belongs to an operator that does not exist, 海旁巴士, with a moon for a
+  sign and herbal tea on its sides.
+- The paint takes the light of the lamps and signs near by and shines wet.
+
 ## 2026-12-25 · Routes that turn
 
 ### Added

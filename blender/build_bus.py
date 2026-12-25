@@ -8,60 +8,13 @@ from kit import Mesh, export
 import cabin
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]; ASSETS = pathlib.Path(ARGS[0]).resolve(); SAMPLES = int(ARGS[1]) if len(ARGS) > 1 else 1536
-SEATS = json.loads((ASSETS / "seats.json").read_text()); SHEET = json.loads((ASSETS / "textures/cab_sheet.json").read_text())
+SEATS = json.loads((ASSETS / "seats.json").read_text())
 X, Z, T = 1.25, 6.0, .06
 IN = X - T                                  # inner face of the side walls
 random.seed(28)
-add = lambda a, b, k=1: tuple(p + q * k for p, q in zip(a, b)); dot = lambda a, b: sum(p * q for p, q in zip(a, b))
-def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-def unit(a): l = math.sqrt(dot(a, a)) or 1; return tuple(c / l for c in a)
-
-
-class Bus(Mesh):
-    """Mirrors z on the way in and reverses winding so faces still point outwards."""
-    def quad(self, p, mat, uv=None):
-        super().quad([(x, y, -z) for x, y, z in p][::-1], mat, uv[::-1] if uv else None)
-
-    def face(self, p, mat, uv, toward):
-        """A face that is seen from the direction `toward`, whichever way round its points are given."""
-        n = cross(add(p[1], p[0], -1), add(p[2], p[0], -1))
-        self.quad(p, mat, uv) if dot(n, toward) > 0 else self.quad(p[::-1], mat, uv[::-1] if uv else None)
-
-    def grid(self, rows, mat, uv, middle, inside=False):
-        """A curved sheet through rows of points; it faces away from `middle`, or towards it. uv(i, j) in texture units."""
-        for i in range(len(rows) - 1):
-            for j in range(len(rows[0]) - 1):
-                k = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; p = [rows[a][b] for a, b in k]
-                c = tuple(sum(q[t] for q in p) / 4 for t in range(3)); out = add(c, middle, -1)
-                if len({tuple(round(v, 5) for v in q) for q in p}) < 4: continue
-                self.face(p, mat, [uv(a, b) for a, b in k], tuple(-v for v in out) if inside else out)
-
-    def pipe(self, pts, r, mat="cab_rail", n=10, turn=.05, closed=False):
-        """A tube along a path, its corners rounded; the texture goes round it once."""
-        path = []
-        for i, p in enumerate(pts):
-            if 0 < i < len(pts) - 1:
-                a, b = add(pts[i - 1], p, -1), add(pts[i + 1], p, -1); la, lb = math.dist(pts[i - 1], p), math.dist(pts[i + 1], p); t = min(turn, la * .45, lb * .45)
-                p0, p1 = add(p, a, t / la), add(p, b, t / lb)
-                if abs(dot(unit(a), unit(b))) < .999: path += [tuple((1 - s) ** 2 * u + 2 * s * (1 - s) * v + s * s * w for u, v, w in zip(p0, p, p1)) for s in (0, .33, .67, 1)]; continue
-            path.append(p)
-        d = [unit(add(path[min(i + 1, len(path) - 1)], path[max(i - 1, 0)], -1)) for i in range(len(path))]
-        if closed: d[0] = d[-1] = unit(add(path[1], path[-2], -1))
-        u = unit(cross(d[0], (0, 1, 0) if abs(d[0][1]) < .9 else (1, 0, 0))); rings, at = [], 0
-        for i, p in enumerate(path):
-            u = unit(add(u, d[i], -dot(u, d[i]))); w = cross(d[i], u); at += math.dist(p, path[i - 1]) if i else 0
-            rings.append(([add(add(p, u, r * math.cos(2 * math.pi * k / n)), w, r * math.sin(2 * math.pi * k / n)) for k in range(n)], at / .06, p))
-        for (a, va, pa), (b, vb, pb) in zip(rings, rings[1:]):
-            for k in range(n):
-                j = (k + 1) % n; p = [a[k], a[j], b[j], b[k]]; c = tuple(sum(q[t] for q in p) / 4 for t in range(3)); m = tuple((q + s) / 2 for q, s in zip(pa, pb))
-                self.face(p, mat, [(k / n, va), ((k + 1) / n, va), ((k + 1) / n, vb), (k / n, vb)], add(c, m, -1))
-
-    def decal(self, name, c, right, up, w, h, mat="cab_sheet"):
-        """A piece of the sheet around c, as its reader sees it."""
-        r, u = unit(right), unit(up); u0, v0, u1, v1 = SHEET[name]; at = lambda a, b: add(add(c, r, a * w / 2), u, b * h / 2)
-        # The reader looks along the direction that has `right` on the right hand: in this left-handed space, right x up.
-        self.face([at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], mat, [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], tuple(-v for v in cross(r, u)))
-
+from bus_mesh import *
+import bus_shell
+sheets(ASSETS)
 
 m, sm, soft = Bus(), Bus(), []                                               # flat, curved, and boxes to be rounded off in cabin.py
 def moulded(x0, x1, y0, y1, z0, z1, mat="cabin_wall"): soft.append((x0, x1, y0, y1, -z1, -z0, mat))
@@ -70,28 +23,26 @@ FLOOR, DECK, CEIL, ROOF = .35, 2.42, 2.32, 4.28
 DOORS = [(4.35, 5.55), (-.6, .6)]           # on the left, because Hong Kong drives on the left
 STAIR = (.3, IN, 1.25, 3.25)
 
-# ---- shell
+# ---- walls as seen from inside; the outside is in bus_shell.py
+END = Z - .10                                # the corners outside are round, so nothing straight may reach into them
 for s in (-1, 1):
-    a, b = sorted((s * X, s * IN)); out, inn = ("l", "r") if s < 0 else ("r", "l")
-    def panel(z0, z1, y0, y1, paint):
-        """Outer skin and inner trim as separate thin layers so each gets its own material."""
-        mid = (a + b) / 2; o, i = ((a, mid), (mid, b)) if s < 0 else ((mid, b), (a, mid))
-        m.box(*o, y0, y1, z0, z1, paint, inn); m.box(*i, y0, y1, z0, z1, "cabin_wall", out)
+    out = "l" if s < 0 else "r"
+    def panel(z0, z1, y0, y1): m.box(*sorted((s * IN, s * (IN + .03))), y0, y1, max(z0, -END), min(z1, END), "cabin_wall", out)
     def lining(z0, z1, y0, y1, d, mat): m.box(*sorted((s * IN, s * (IN - d))), y0, y1, z0, z1, mat, out)
     spans, z = [], -Z
     for d0, d1 in (sorted(DOORS) if s < 0 else []): spans.append((z, d0)); z = d1
     spans.append((z, Z))
-    for z0, z1 in spans: panel(z0, z1, .32, LOW[0], "bus_paint")
-    panel(-Z, Z, LOW[1] + .1, UP[0], "bus_paint"); panel(-Z, Z, LOW[1], LOW[1] + .1, "bus_trim"); panel(-Z, Z, UP[1], 4.32, "bus_trim")
+    for z0, z1 in spans: panel(z0, z1, .32, LOW[0])
+    panel(-Z, Z, LOW[1], UP[0]); panel(-Z, Z, UP[1], 4.32)
     for (y0, y1), n, floor in ((LOW, 8, FLOOR), (UP, 7, DECK)):
         runs = spans if y0 == LOW[0] else [(-Z, Z)]
         for i in range(n + 1):
             zc = -Z + 2 * Z * i / n; z0, z1 = max(-Z, zc - .045), min(Z, zc + .045)
             if s < 0 and y0 == LOW[0] and any(d0 < zc < d1 for d0, d1 in DOORS): continue
-            panel(z0, z1, y0, y1, "bus_black")
-            if 0 < i < n: lining(zc - .055, zc + .055, y0, y1, .022, "cabin_wall"); [lining(min(e, e + g), max(e, e + g), y0, y1, .010, "bus_black") for e, g in ((zc - .055, -.014), (zc + .055, .014))]
+            if 0 < i < n: panel(z0, z1, y0, y1); m.box(*sorted((s * (IN + .03), s * (X - .002))), y0, y1, z0, z1, "bus_black", "ud"); lining(zc - .055, zc + .055, y0, y1, .022, "cabin_wall"); [lining(min(e, e + g), max(e, e + g), y0, y1, .010, "bus_black") for e, g in ((zc - .055, -.014), (zc + .055, .014))]
         g = s * (X - .035)
         for g0, g1 in runs:                 # the doorways stay open: door leaves are a separate module
+            g0, g1 = max(g0, -Z + .16), min(g1, Z - .16)
             m.quad([(g, y0, g0), (g, y0, g1), (g, y1, g1), (g, y1, g0)], "glass", [(g0, y0), (g1, y0), (g1, y1), (g0, y1)])
             e0, e1 = max(g0, -Z + T), min(g1, Z - T)
             lining(e0, e1, y0 - .002, y0 + .014, .012, "bus_black"); lining(e0, e1, y1 - .014, y1 + .002, .012, "bus_black")      # rubber round the glass
@@ -104,30 +55,26 @@ for s in (-1, 1):
             m.decal("step", (-IN + .1315, LOW[1] + .095, (d0 + d1) / 2), (0, 0, 1), (0, 1, 0), .42, .14)
 
 for zc, front in ((Z, True), (-Z, False)):                                    # ends
-    z0, z1 = (zc - T, zc) if front else (zc, zc + T)
+    z0, z1 = (zc - T, zc - .02) if front else (zc + .02, zc + T); W = X - .16
     holes = [(1.05, 2.12), (2.9, 4.2)] if front else [(3.1, 3.95)]
     y = .32
     for c, d in holes + [(4.32, 4.32)]:
-        zi = z0 + .02 if front else z1 - .02                # paint outside, trim inside
-        m.box(-X, X, y, c, zi if front else z0, z1 if front else zi, "bus_paint", "ud")
-        m.box(-X + T, X - T, y, c, z0 if front else zi, zi if front else z1, "cabin_wall"); y = d
+        m.box(-IN, IN, y, c, z0, z1, "cabin_wall", "f" if front else "b"); y = d
         if d > c:
-            for y0, y1 in ((c - .01, c + .025), (d - .025, d + .01)): m.box(-X, X, y0, y1, z0 - .004, z1 + .004, "bus_black")  # rubber seal
-            for s in (-1, 1): m.box(*sorted((s * X, s * (X - .09))), c, d, z0, z1, "bus_black")
+            for y0, y1 in ((c - .01, c + .025), (d - .025, d + .01)): m.box(-IN, IN, y0, y1, z0 - .004, z1, "bus_black")  # rubber seal
+            for s in (-1, 1): m.box(*sorted((s * IN, s * W)), c, d, z0, z1, "bus_black")
             g = zc - .03 if front else zc + .03
-            m.quad([(-X, c, g), (X, c, g), (X, d, g), (-X, d, g)], "glass", [(-X, c), (X, c), (X, d), (-X, d)])
-    q = zc + (.012 if front else -.012)
-    if front: m.quad([(.95, 2.36, q), (-.95, 2.36, q), (-.95, 2.8, q), (.95, 2.8, q)][::-1], "dest", [(0, 1), (1, 1), (1, 0), (0, 0)][::-1])
-    for s in (-1, 1):
-        lo, hi = sorted((s * .75, s * 1.12)); m.box(lo, hi, .62 if front else .8, .82 if front else 1.15, min(zc, q), max(zc, q), "em_head" if front else "em_tail")
-for zc in (3.7, -3.6):                                                        # wheels
-    for s in (-1, 1):
-        for k in range(12):
-            t0, t1 = (2 * math.pi * (k + d) / 12 for d in (0, 1)); c = s * (X + .004); r = .48
-            m.quad([(c, .48, zc), (c, .48 + r * math.sin(t0), zc + r * math.cos(t0)), (c, .48 + r * math.sin(t1), zc + r * math.cos(t1))], "bus_black")
+            m.quad([(-W, c, g), (W, c, g), (W, d, g), (-W, d, g)], "glass", [(-W, c), (W, c), (W, d), (-W, d)])
+
+for sx in (-1, 1):                                                            # posts in the corners, or the round skin would show from inside
+    for sz in (-1, 1):
+        m.box(*sorted((sx * (X - .16), sx * IN)), .32, 4.30, *sorted((sz * (Z - .16), sz * (Z - T))), "bus_black", "ud")
+        m.box(*sorted((sx * (IN - .01), sx * (X - .002))), .32, 4.30, *sorted((sz * (Z - .175), sz * (Z - .155))), "bus_black", "ud")      # out to the skin, past the edge of the glass
+        m.box(*sorted((sx * (X - .175), sx * (X - .155))), .32, 4.30, *sorted((sz * (Z - T - .01), sz * (Z - .002))), "bus_black", "ud")
+bus_shell.build(m, sm, soft, X, Z, LOW, UP, DOORS)
 
 # ---- floors, ceilings
-m.box(-X, X, 4.32, 4.4, -Z, Z, "bus_trim", "d"); m.box(-IN, IN, ROOF, 4.32, -Z + T, Z - T, "cabin_wall", "ulrbf")
+m.box(-IN, IN, ROOF, 4.32, -Z + T, Z - T, "cabin_wall", "ulrbf")
 m.box(-IN, IN, .3, FLOOR, -Z + T, Z - T, "cab_floor")
 for x0, x1, z0, z1 in ((-IN, STAIR[0], -Z + T, Z - T), (STAIR[0], IN, -Z + T, STAIR[2]), (STAIR[0], IN, STAIR[3], Z - T)):
     m.box(x0, x1, 2.38, DECK, z0, z1, "cab_floor", "d"); m.box(x0, x1, CEIL, 2.38, z0, z1, "cabin_wall", "u")
