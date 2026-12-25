@@ -19,6 +19,19 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
 
+## 2026-12-25 · A dot to aim with
+
+### Added
+
+- A small white dot in the middle shows where you look. Over something you can
+  use it opens into a ring; **E** or a click uses it. It can be turned off in
+  the settings, and goes with the text on **H**.
+
+### Changed
+
+- A seat is chosen by pointing at it exactly, and seats in front hide those
+  behind.
+
 ## 2026-12-25 · A new cabin, and walking through it
 
 ### Added

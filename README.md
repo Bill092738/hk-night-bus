@@ -81,7 +81,7 @@ The keys that work are listed along the bottom of the picture; the settings can 
 | --- | --- |
 | Mouse | Look around |
 | 1–5 | Walk to a seat: three upstairs, two downstairs |
-| E | Walk to the free seat you are looking at; Space sits down at once |
+| E / click | Walk to the free seat the dot is on; Space sits down at once |
 | C | Watch from the street |
 | Space | Stop or start the bus |
 | R | Weather: automatic, clear, light, moderate, heavy, storm |

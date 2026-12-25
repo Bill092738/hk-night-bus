@@ -146,6 +146,7 @@ public sealed partial class NightBusGame
             Pick(L("環境音量", "Sound volume"), L("雨、引擎、車門、街上的聲音", "Rain, engine, doors, the street"), Volume(s.SoundVolume), d => Change((x, v) => x.SoundVolume = v, Math.Clamp(s.SoundVolume + d, 0, 10))),
             Pick(L("按鍵提示", "Key hints"), L("乘車時常駐的按鍵說明", "What the keys do, always there during the ride"), s.Hints switch { HintPlace.Bottom => L("下方", "Bottom"), HintPlace.Top => L("上方", "Top"), _ => L("關", "Off") },
                 d => Change((x, v) => x.Hints = v, Next([HintPlace.Bottom, HintPlace.Top, HintPlace.Off], s.Hints, d))),
+            Pick(L("準星", "Dot"), L("畫面中央的小白點，對準可以互動的東西時會張開", "A white dot in the middle. It opens over things you can use"), s.Dot ? L("開", "On") : L("關", "Off"), _ => Change((x, v) => x.Dot = v, !s.Dot)),
             Pick(L("步行晃動", "View bobbing"), L("換座位時，畫面隨腳步起伏。覺得暈可以關掉", "The picture sways with every step on the way to another seat. Turn it off if it makes you dizzy"), s.Bobbing ? L("開", "On") : L("關", "Off"), _ => Change((x, v) => x.Bobbing = v, !s.Bobbing)),
             new(L("畫面…", "Picture..."), L("畫質、幀率、全螢幕、亮度", "Quality, frame rate, fullscreen, brightness"), () => Into(Page.Picture)),
             new(L("返回", "Back"), "", Leave),

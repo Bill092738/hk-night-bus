@@ -323,6 +323,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_story == null && _ride.Ended > Ride.FadeSeconds) FreeRide();
         if (_loader == null) StoryUpdate(dt);
         KeepNow(dt);
+        if (_o.Dot && _loader == null) Aim(true);
         if (!_o.Unattended && _loader == null) Input();
     }
 
@@ -348,16 +349,8 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (Hit(Keys.H) && !(_hud = !_hud)) Say(L("文字已隱藏，再按 H 顯示", "Text hidden. Press H to bring it back"));
         for (int i = 0; i < Quick.Length && roam && _walk == null; i++) if (Hit(Keys.D1 + i)) Sit(_seats.Find(s => s.Id == Quick[i])!);
 
-        _looking = null;
-        if (!_outside && _eye == null && _walk == null && roam)
-        {
-            float cp = MathF.Cos(_pitch);
-            var dir = new Vector3(MathF.Sin(_yaw) * cp, MathF.Sin(_pitch), MathF.Cos(_yaw) * cp);
-            _looking = _seats.Where(s => !s.Occupied && s != _seat && s.Deck == _seat.Deck)
-                .Select(s => (s, a: Vector3.Dot(Vector3.Normalize(new Vector3(s.X, s.Y + .7f, s.Z) - _seat.Eye), dir)))
-                .Where(x => x.a > .985f).OrderByDescending(x => x.a).Select(x => x.s).FirstOrDefault();
-            if (_looking != null && Hit(Keys.E)) Sit(_looking);
-        }
+        Aim(roam);
+        if (_looking != null && (Hit(Keys.E) || click)) Sit(_looking);
 
         bool capture = IsActive && !_panel;
         IsMouseVisible = !capture;
@@ -374,6 +367,16 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             Mouse.SetPosition(cx, cy);
         }
         _focused = capture;
+    }
+
+    /// <summary>What the dot is on.</summary>
+    private void Aim(bool roam)
+    {
+        _looking = null;
+        if (!_outside && _eye == null && _walk == null && roam)
+        {
+            _looking = Ray.Looking(_seat.Eye, _yaw, _pitch).Seat(_seats.Where(s => s.Deck == _seat.Deck), _seat);
+        }
     }
 
     private void BrightnessInput(float dt)
@@ -476,6 +479,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             }
             if (_now < _messageUntil && !boxed) _pixels.Centred(_message, _floor - 18, Quiet);
             _pixels.End(output);
+            DrawDot(output.Width, output.Height, (float)gt.ElapsedGameTime.TotalSeconds);
         }
         if (_panel && !_brightness) Panel(output.Width, output.Height, (float)gt.ElapsedGameTime.TotalSeconds);
         GraphicsDevice.SetRenderTarget(null);
@@ -492,6 +496,39 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         base.Draw(gt);
     }
 
+    private Texture2D? _dot, _ring;
+    private float _aim;             // 1 when the dot is on something that can be used
+
+    /// <summary>Where the player looks: a white dot in the middle, which opens into a ring over anything that can be used.</summary>
+    private void DrawDot(int w, int h, float dt)
+    {
+        bool boxed = _story != null && (_story.Line != null || _story.Choice != null || _story.Title != null);
+        if (!_settings.Dot || !_hud || _page != Page.None || _log || _panel || boxed || _story != null && (_eye != null || _outside) || _o.Unattended && !_o.Dot) return;
+        _aim += Math.Clamp((_looking != null ? 1 : 0) - _aim, -dt * 9, dt * 9);
+        Texture2D Round(Func<float, float> white, Func<float, float> dark)
+        {
+            const int N = 64;
+            var t = new Texture2D(GraphicsDevice, N, N);
+            var px = new Color[N * N];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float r = new Vector2(i % N - 31.5f, i / N - 31.5f).Length() / 32, a = white(r);
+                px[i] = new Color(a, a, a, Math.Max(a, dark(r)));      // premultiplied: white in the middle, a breath of black round it
+            }
+            t.SetData(px);
+            return t;
+        }
+        static float Step(float from, float to, float r) { float t = Math.Clamp((r - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); }
+        _dot ??= Round(r => 1 - Step(.42f, .56f, r), r => .45f * (1 - Step(.5f, 1, r)));
+        _ring ??= Round(r => Step(.66f, .74f, r) * (1 - Step(.80f, .88f, r)), r => .30f * Step(.55f, .7f, r) * (1 - Step(.85f, 1, r)));
+        float size = Math.Max(8, h / 95f), big = size * (1.4f + .8f * _aim);
+        _batch.Begin(blendState: BlendState.AlphaBlend, samplerState: SamplerState.LinearClamp);
+        void At(Texture2D t, float d, float a) => _batch.Draw(t, new XV2(w / 2f, h / 2f), null, Color.White * a, 0, new XV2(32), d / 64, SpriteEffects.None, 0);
+        At(_dot, size, .80f);
+        if (_aim > .01f) At(_ring, big, .85f * _aim);
+        _batch.End();
+    }
+
     private void Hud(int w, int h)
     {
         var stops = _scene.Route.Stops;
@@ -500,7 +537,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_eye == null && _ride.Phase == RidePhase.DoorsOpen) _pixels.Centred(Named(stops[_ride.NextStop]), y, Words);
         else if (_eye == null && _ride.NextStop > 0 && _ride.S - stops[_ride.NextStop - 1].S is > 4 and < 38) _pixels.Centred(L("下一站　", "Next stop: ") + Named(stops[_ride.NextStop]), y, Words);
         if (_looking == null) return;
-        string sit = L("坐到 ", "Sit in ") + _looking.Id;
+        string sit = L("坐這裡", "Sit here");
         int x = (w - KeyWidth("E") - 5 - _pixels.Measure(sit)) / 2;
         DrawKey("E", x, h * 56 / 100, 1);
         _pixels.Text(sit, x + KeyWidth("E") + 5, h * 56 / 100 + 2, Words);

@@ -35,6 +35,8 @@ public sealed class Settings
     public int Fps { get; set; }
     public bool Fullscreen { get; set; }
     public HintPlace Hints { get; set; }
+    /// <summary>The white dot in the middle.</summary>
+    public bool Dot { get; set; } = true;
     /// <summary>The picture sways with every step while walking to another seat.</summary>
     public bool Bobbing { get; set; } = true;
 

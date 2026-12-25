@@ -105,4 +105,18 @@ public class WalkTests
         s.Skip();
         Assert.True(s.Done && s.Look(1).Eye == At("L04C").Eye);
     }
+
+    [Fact]
+    public void TheDotPicksTheSeatItIsOn()
+    {
+        var own = At("U10B");
+        Ray To(Vector3 p) { var d = p - own.Eye; return Ray.Looking(own.Eye, MathF.Atan2(d.X, d.Z), MathF.Atan2(d.Y, new Vector2(d.X, d.Z).Length())); }
+        Seat? Pick(string id, float y) { var s = At(id); return To(new(s.X, s.Y + y, s.Z)).Seat(Seats.Where(x => x.Deck == own.Deck), own); }
+        Assert.Equal("U09C", Pick("U09C", .8f)?.Id);
+        Assert.Equal("U11B", Pick("U11B", .5f)?.Id);         // looking back
+        Assert.Null(Pick("U09B", .8f));                      // somebody sits there
+        Assert.Null(Ray.Looking(own.Eye, 0, 1).Seat(Seats, own));
+        Assert.Equal(0, new Ray(Vector3.Zero, Vector3.UnitX).Box(-Vector3.One, Vector3.One));
+        Assert.Null(new Ray(Vector3.Zero, Vector3.UnitX).Box(new(-3, -1, -1), new(-2, 1, 1)));
+    }
 }

@@ -19,7 +19,7 @@ public sealed class Options
     public Core.VoiceLanguage? Voice;
     public HintPlace? Hints;
     public int Width = 1920, Height = 1080, Fps = 60, Bench;
-    public bool Outside, Exit, Panel, Hud = true, Fullscreen, Brightness, Glide;
+    public bool Outside, Exit, Panel, Hud = true, Fullscreen, Brightness, Glide, Dot;
     /// <summary>Asked for a place to be, so the main menu is skipped.</summary>
     public bool Direct;
     /// <summary>For the player's screen; null takes the saved value, or 1 without a window.</summary>
@@ -50,7 +50,7 @@ public sealed class Options
           --lang zh|en        language of the menus, hints and stories
           --voice yue|cmn|en|off  language of the voices
           --walk ID           walk from --seat to this seat; --glide does it without view bobbing
-          --hints PLACE       key hints at the bottom, top or off (off without a window)
+          --hints PLACE       key hints at the bottom, top or off (off without a window); --dot shows the dot in the middle
           --brightness        start on the brightness page; --gamma X sets it for this run (default 1, or as saved)
           --panel --no-hud --fullscreen --exit
         """;
@@ -98,6 +98,7 @@ public sealed class Options
                     case "--lang": o.English = Next() switch { "en" => true, "zh" => false, var x => throw new FormatException($"no language {x}") }; break;
                     case "--voice": o.Voice = Next() switch { "yue" => Core.VoiceLanguage.Cantonese, "cmn" => Core.VoiceLanguage.Mandarin, "en" => Core.VoiceLanguage.English, "off" => Core.VoiceLanguage.Off, var x => throw new FormatException($"no voice {x}") }; break;
                     case "--walk": o.Walk = Next(); o.Direct = true; break;
+                    case "--dot": o.Dot = true; break;
                     case "--glide": o.Glide = true; break;
                     case "--level": o.Level = Math.Clamp(int.Parse(Next()), 0, 3); break;
                     case "--hints": o.Hints = Enum.TryParse<HintPlace>(Next(), true, out var hp) && Enum.IsDefined(hp) ? hp : throw new FormatException($"no place {a[i]}"); break;
