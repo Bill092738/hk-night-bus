@@ -92,6 +92,14 @@ public sealed class Sound : IDisposable
 
     private void Loop(string name, Soundscape.Level l, float volume) => Loop(name, l.Gain * volume, l.Cut, l.Speed);
 
+    /// <summary>A shoe on the vinyl floor, or on the hollow stairs.</summary>
+    public void Footstep(Settings s, bool stairs)
+    {
+        var r = Rand.For(7, Layer.Weather, _foot++);
+        if (Effect($"step{r.Int(1, 4)}") is { } c) _mixer.Play(new Track { Clip = c, Gain = Loudness(s.SoundVolume) * r.Range(.30f, .42f) * (stairs ? 1.25f : 1), Speed = r.Range(.93f, 1.07f) * (stairs ? .88f : 1), Cut = stairs ? 5000 : 7000, Pan = _foot % 2 == 0 ? -.08f : .08f });
+    }
+    private int _foot;
+
     private void Once(string name, float gain, float cut = 20000, float pan = 0) { if (gain > .001f && Effect(name) is { } c) _mixer.Play(new Track { Clip = c, Gain = gain, Cut = cut, Pan = pan }); }
 
     /// <param name="near">Null while a street is loading.</param>

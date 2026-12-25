@@ -13,7 +13,8 @@ float DropSize;
 float Speed;
 float LedRow, LedRows;   // which line of the next-stop display is showing, of how many
 texture LedTex; sampler2D LedS = sampler_state { Texture = <LedTex>; };
-texture WhoTex; sampler2D WhoS = sampler_state { Texture = <WhoTex>; };      // clothes and faces
+// Clothes and faces, or what covers seats, floor and rails; the game sets it to repeat.
+texture WhoTex; sampler2D WhoS = sampler_state { Texture = <WhoTex>; };
 
 // The cabin's light, path traced beforehand (blender/cabin.py): what the tubes give, and what each group of windows gives.
 texture TubeMap; sampler2D TubeS = sampler_state { Texture = <TubeMap>; };
@@ -140,8 +141,7 @@ float3 glimpse(float3 p, float3 r, float rough)
     {
         float2 q = p.xz + r.xz * t;
         float blur = 0.03 + rough * t;
-        float z = abs(frac((q.y + 4.7) / 2.3 + 0.5) - 0.5) * 2.3;
-        float tube = smoothstep(0.09 + blur, 0.09 - blur, abs(abs(q.x) - 0.61)) * smoothstep(0.55 + blur, 0.55 - blur, z) * step(abs(q.y), 5.6) * saturate(0.18 / (0.18 + blur));
+        float tube = smoothstep(0.05 + blur, 0.05 - blur, abs(abs(q.x) - 0.785)) * step(abs(q.y), 5.5) * saturate(0.10 / (0.10 + blur));
         c += TubeLight * 9 * tube;
     }
     float side = r.x > 0 ? 1 : -1;
@@ -156,11 +156,12 @@ float3 glimpse(float3 p, float3 r, float rough)
     return c;
 }
 
-// fx: x emissive, y = 1 exterior skin, z = 1 destination blind, 2 next-stop display, 3 a person, w polish
+// fx: x emissive, y = 1 exterior skin, z = 1 destination blind, 2 next-stop display, 3 a person, 4 a textured part of the cabin, w polish
 POut BodyPS(VOut i)
 {
     clip(dot(i.wp, ClipN) + ClipD);
     float4 who = tex2D(WhoS, i.uv);
+    float person = step(2.5, i.fx.z) * step(i.fx.z, 3.5);
     if (i.fx.z > 2.5) { clip(who.a - 0.4); i.tint.rgb = toLinear(who.rgb); }
     float3 n = normalize(i.n);
     float3 v = normalize(Eye - i.wp);
@@ -206,8 +207,8 @@ POut BodyPS(VOut i)
         float fres = 0.04 + 0.96 * pow(saturate(1 - dot(m, w)), 5);
         c += shine + glimpse(p, reflect(-w, m), 0.32 * (1 - i.fx.w)) * fres * i.fx.w * open;
         // Cloth and skin catch a soft rim.
-        if (i.fx.z > 2.5) c += light * pow(saturate(1 - dot(m, w)), 4) * 0.10;
-        c += TubeLight * i.fx.x;
+        if (person > 0.5) c += light * pow(saturate(1 - dot(m, w)), 4) * 0.10;
+        c += TubeLight * i.fx.x * (i.fx.z > 3.5 ? i.tint.rgb : 1);
     }
     if (i.fx.z > 1.5 && i.fx.z < 2.5) c = toLinear(tex2D(LedS, float2(i.uv.x, (LedRow + i.uv.y) / LedRows)).rgb) * 1.6;
     else if (i.fx.z > 0.5 && i.fx.z < 1.5) c = toLinear(tex2D(TexS, i.uv).rgb) * 3;

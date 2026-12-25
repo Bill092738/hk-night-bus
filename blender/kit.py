@@ -12,6 +12,8 @@ MATERIALS = {
     "silhouette": (.05, .05, .06), "umbrella": (.09, .10, .15),
     "bus_paint": (.62, .12, .10), "bus_trim": (.80, .74, .58), "bus_black": (.03, .03, .035), "glass": (1, 1, 1),
     "cabin_wall": (.62, .62, .58), "cabin_floor": (.20, .21, .23), "seat": (.13, .23, .42), "seat_back": (.35, .37, .40),
+    "cab_seat": (.27, .085, .13), "cab_floor": (.12, .14, .16), "cab_rail": (.68, .42, .03), "cab_sheet": (.35, .33, .30), "cab_dials": (.02, .02, .02),   # textured: averages, for bounced light
+    "shell": (.075, .077, .085), "ledge": (.13, .135, .145), "red_box": (.42, .02, .015),
     "rail": (.80, .56, .10), "em_cabin": (1, .94, .82), "em_head": (1, .93, .78), "em_tail": (1, .06, .03), "dest": (1, 1, 1),
     "led": (1, 1, 1), "flag": (1, 1, 1), "ad": (1, 1, 1), "plate": (1, 1, 1),        # textured, see Street.cs
     "sig_main_r": (1, .08, .03), "sig_main_a": (1, .50, .04), "sig_main_g": (.05, 1, .55),

@@ -31,15 +31,6 @@ def thing(name, v, faces, mats, index, uv, smooth, assets, image):
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
 
 
-def split(mesh, name):
-    """Takes one material's faces out of a kit mesh, so that round things can share vertices and be shaded smooth."""
-    from kit import Mesh
-    a, b, at = Mesh(), Mesh(), 0; b.names = a.names = mesh.names
-    for f, m in zip(mesh.f, mesh.m):
-        o = b if mesh.names[m] == name else a; o.f.append(tuple(range(len(o.v), len(o.v) + len(f)))); o.v += [mesh.v[i] for i in f]; o.uv += mesh.uv[at:at + len(f)]; o.m.append(m); at += len(f)
-    return a, b
-
-
 def bevelled(name, boxes, r, segments, assets, image):
     """Boxes with rounded edges: (x0, x1, y0, y1, z0, z1, material) in glTF space."""
     from kit import Mesh
@@ -63,15 +54,14 @@ def rider(assets, data, who, pose, x, y, z, image):
     return thing(who, v, f, mats, index, uv, True, assets, image)
 
 
-def finish(mesh, soft, seats, assets, samples):
-    """mesh: hard surfaces from kit; soft: boxes to round off. Writes bus.glb and the lightmaps."""
+def finish(mesh, smooth, soft, seats, assets, samples):
+    """mesh: flat faces; smooth: curved ones; soft: boxes to round off. Writes bus.glb and the lightmaps."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene; s.render.engine = "CYCLES"; s.world = bpy.data.worlds.new("w"); s.world.use_nodes = True
     s.world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
     image = bpy.data.images.new("bake", SIZE, SIZE, float_buffer=True, alpha=True); image.colorspace_settings.name = "Non-Color"
     data = json.loads((assets / "people/people.json").read_text())
-    mesh, rails = split(mesh, "rail")
-    parts = [thing("bus", mesh.v, mesh.f, mesh.names, mesh.m, mesh.uv, False, assets, image), thing("rails", rails.v, rails.f, rails.names, rails.m, rails.uv, True, assets, image), bevelled("seats", soft, .022, 2, assets, image)]
+    parts = [thing("bus", mesh.v, mesh.f, mesh.names, mesh.m, mesh.uv, False, assets, image), thing("smooth", smooth.v, smooth.f, smooth.names, smooth.m, smooth.uv, True, assets, image), bevelled("soft", soft, .025, 2, assets, image)]
     taken = [q for q in seats if q["occupied"]]
     parts += [rider(assets, data, STREET[(i * 5 + 2) % 12], "sit", q["x"], q["y"] + .46, q["z"] - .02, image) for i, q in enumerate(taken)]
     parts.append(rider(assets, data, "bm06", "table", .7, 1.0, 4.5, image))

@@ -28,5 +28,7 @@ sounds/door_close.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,13FPanska_S
 sounds/bell.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,Dr. Macak,CC0-1.0,2026-12-25,freesound 434627 ding.wav; cut and equalised by scripts/make_sounds.py
 sounds/thunder.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,ragamuffin,CC0-1.0,2026-12-25,freesound 197738 thunder-rain-middle-distance.wav; cut and equalised by scripts/make_sounds.py
 sounds/city.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,kmyers1316,CC0-1.0,2026-12-25,freesound 344573 City_Ambience_Cars_Night.wav; cut and equalised by scripts/make_sounds.py
+sounds/step1.ogg;step2.ogg;step3.ogg;step4.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,carrigsound,CC0-1.0,2026-12-25,freesound 32635 Step 1; 32642 Step 5; 32643 Step 6; 32644 Step 7; cut and equalised by scripts/make_sounds.py
 sounds/knock_green.ogg;knock_flash.ogg;knock_red.ogg,scripts/make_sounds.py,this project,CC-BY-4.0,2026-12-25,generated
 voice/*;../stories/last-bus/voice/*,scripts/make_voices.py,this project,CC-BY-4.0,2026-12-25,computer-generated speech; invented voices; made with Ming-3.0-tts-0.5B (MIT)
+textures/cab_seat.jpg;cab_floor.jpg;cab_rail.jpg;cab_sheet.jpg,scripts/make_cabin_textures.py,this project,CC-BY-4.0,2026-12-25,generated; own patterns and wording; lettering in Noto Sans CJK (OFL-1.1)

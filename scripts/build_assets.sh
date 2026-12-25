@@ -10,7 +10,7 @@ signs() { /usr/bin/python3 scripts/make_signs.py assets && /usr/bin/python3 scri
 modules() { blend blender/build_modules.py -- assets/modules; }
 furniture() { blend blender/build_street.py -- assets/modules; }
 shops() { local p=() n; for n in shop_conv shop_ramen shop_iza; do blend blender/build_shops.py -- assets/modules $n & p+=($!); done; local r=0; for n in "${p[@]}"; do wait "$n" || r=1; done; return $r; }
-bus() { blend blender/build_bus.py -- assets; }
+bus() { /usr/bin/python3 scripts/make_cabin_textures.py && blend blender/build_bus.py -- assets; }
 shaders() { dotnet run --project src/NightBus.Tools -c Release -- shaders assets/shaders assets/shaders/bin; }
 pids=()
 for job in ${@:-signs modules furniture shops bus shaders}; do "$job" & pids+=($!); done

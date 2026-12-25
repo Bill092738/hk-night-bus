@@ -43,7 +43,7 @@ block. The city, the bus company, the route and all shop names are fictional.
 
 Checked ones work today.
 
-- [x] **A bus ride.** Double-decker with free seats on both decks. It keeps to the left, calls at every stop, opens its doors and waits at red lights.
+- [x] **A bus ride.** Double-decker with free seats on both decks, its inside modelled after Hong Kong buses of the time. You walk from seat to seat, stairs included. It keeps to the left, calls at every stop, opens its doors and waits at red lights.
 - [x] **Generated streets.** Another seed is another street: buildings, signs, shops, people and traffic. The same seed is always the same street.
 - [x] **Weather.** Clear to rainstorm, or changing by itself. Rain falls, runs down the glass, drips from awnings, fills puddles and dries up again.
 - [x] **Shops with interiors.** A convenience store, a ramen bar and an izakaya, a few on each street.
@@ -80,8 +80,8 @@ The keys that work are listed along the bottom of the picture; the settings can 
 | Key | |
 | --- | --- |
 | Mouse | Look around |
-| 1–5 | Jump to a seat: three upstairs, two downstairs |
-| E | Move to the free seat you are looking at |
+| 1–5 | Walk to a seat: three upstairs, two downstairs |
+| E | Walk to the free seat you are looking at; Space sits down at once |
 | C | Watch from the street |
 | Space | Stop or start the bus |
 | R | Weather: automatic, clear, light, moderate, heavy, storm |

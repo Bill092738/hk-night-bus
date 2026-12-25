@@ -19,6 +19,33 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows.** Run the package on a real Windows computer; so far it has only
   been built.
 
+## 2026-12-25 · A new cabin, and walking through it
+
+### Added
+
+- **The inside of the bus is rebuilt** after Hong Kong buses of about 2000 to
+  2005: shaped seats with headrests, shells and grab handles; ribbed yellow
+  posts that swing out to the ceiling, with bell pushes; strips of light and
+  curved panels with air nozzles; speckled floor; stairs with yellow edges
+  and rails; straps, luggage space and machinery boxes on the lower deck; a
+  driver's place with door, wheel, dials, farebox and card reader; notices,
+  hammers and emergency exit signs. [references.md](references.md) says what
+  was looked at.
+- **Changing seats is a walk**: get up, step into the aisle, go along it, up
+  or down the stairs one step at a time, and sit down. The head turns the way
+  the feet go, the mouse still looks around, and footsteps are heard. Space
+  sits down at once.
+- **View bobbing** with every step, like in block-building games. It can be
+  turned off in the settings.
+- `--walk SEAT` and `--glide` on the command line.
+
+### Changed
+
+- The seats are dusty plum instead of blue, the posts and rails textured.
+- The light in the cabin is baked anew for all this. Frame times are
+  about the same.
+- `@seat` in a story waits until the player sits.
+
 ## 2026-12-25 · Saves
 
 ### Added

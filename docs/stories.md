@@ -43,7 +43,7 @@ A line holds up to 96 Chinese characters or about 170 Latin letters, a choice 18
 | `@wait drive` | Until the bus has left the stop | yes |
 | `@bus hold`, `@bus go` | Stop the bus or keep it at its stop; `go` shuts the doors and leaves | |
 | `@look 36 -4 1.8` | Turn the head: degrees right, degrees up, seconds | |
-| `@seat U05A` | Walk to another free seat (`assets/seats.json`) | |
+| `@seat U05A` | Walk to another free seat (`assets/seats.json`). Between the decks that takes about 25 seconds. | yes |
 | `@camera seat`, `outside`, `street 493 -0.3 1.6` | In the bus, in front of it, or standing: metres along, right of the middle, up | |
 | `@fade out 2`, `@fade in 2` | To black and back; words stay readable on black | yes |
 | `@weather storm`, `@rain 0.4` | auto, clear, light, moderate, heavy, storm; or a strength from 0 to 1 | |

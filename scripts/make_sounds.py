@@ -11,7 +11,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/"
 SOURCES = {"heavy_rain": "dev/380153", "patter": "eval/238016", "car_roof": "dev/369492", "bus_inside": "dev/379379", "bus_outside": "dev/379383", "door_open": "dev/379372",
-           "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "city": "eval/344573"}
+           "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "step1": "dev/32635", "step2": "dev/32642", "step3": "dev/32643", "step4": "dev/32644", "city": "eval/344573"}
 RATE = 44100
 rng = np.random.default_rng(28)
 
@@ -97,6 +97,9 @@ def main(d):
     save("bell", ends(b, .001, .3), peak=.6)
     t = shape(x("thunder"), [(25, -12), (45, 6), (300, 0), (1200, -8), (4000, -36)])
     save("thunder", ends(t, 1.5, 5), peak=.8)
+    for i in range(1, 5):                   # one shoe at a time; the game varies and alternates them
+        k = shape(x(f"step{i}"), [(50, -18), (110, 0), (3500, 0), (9000, -14)]); k = k[max(0, np.argmax(np.abs(k) > .08 * np.abs(k).max()) - 150):][:int(.42 * RATE)]
+        save(f"step{i}", ends(k, .002, .12), peak=.7)
     # The box at the crossing knocks: ten a second for the green man, five while he flashes, slowly for the red.
     n = int(.045 * RATE); s = np.arange(n) / RATE
     knock = (np.sin(2 * np.pi * 1180 * s) * np.exp(-s * 160) + .5 * np.sin(2 * np.pi * 2630 * s) * np.exp(-s * 260) + .25 * rng.standard_normal(n) * np.exp(-s * 900)) * np.minimum(1, s * 4000)

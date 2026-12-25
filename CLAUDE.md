@@ -20,6 +20,7 @@
 - Saves: `docs/saves.md` is the convention; keep it in step with `Save.cs`, and raise `Save.Current` if old files stop working. Whatever a script can change for good belongs in `StageState`.
 - Words on screen go through `PixelLayer` (pixel font, 360 rows). Graphics calls only on the main thread: in loading code use `Loader.Gpu`.
 - Rain has one source, `Weather`; look at `--weather clear`, `heavy` and `storm`. Look parameters scale it in `Preset`.
+- Cabin: shapes in `blender/build_bus.py` (`face` and `decal` take the side a face is seen from: a wrong one bakes black), textures `cab_*` from `scripts/make_cabin_textures.py`, what it should look like in `docs/references.md`. `build_bus.py -- assets 24` is a rough bake in half a minute. The stairs and the aisle are also in `src/NightBus.Core/Walk.cs`; change both, `WalkTests` walks between all seats.
 - Units are metres, Y up, module origin at bottom centre, front facing +Z. Module budgets: A 2,000 triangles, B 500, bus 60,000 without its riders.
 - Traffic drives on the left; bus doors are on the left. Signs over the road hang above 5.5 m.
 - Period is about 2005: no LED video walls, smartphones, QR codes. No real brands. The walled block is not called Kowloon Walled City.

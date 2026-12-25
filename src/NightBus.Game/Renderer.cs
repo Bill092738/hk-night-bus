@@ -105,19 +105,29 @@ public sealed class Renderer : IDisposable
         }
     }
 
+    private int _whoSlot = -1;
+
+    /// <summary>Seat cloth, floor and rails repeat. Which slot the compiler gave that texture shows once the effect has been applied.</summary>
+    private void Repeat(Texture2D t)
+    {
+        if (_whoSlot < 0) for (int i = 0; i < 16 && _whoSlot < 0; i++) if (_gd.Textures[i] == t) _whoSlot = i;
+        if (_whoSlot >= 0) _gd.SamplerStates[_whoSlot] = SamplerState.AnisotropicWrap;
+    }
+
     private void Samplers() { for (int i = 0; i < 16; i++) _gd.SamplerStates[i] = SamplerState.LinearClamp; }
 
     /// <summary>Which clothes a part needs bound; anything that is not a person takes whatever is there.</summary>
-    private static string Cloth(Part p) => p.Material.StartsWith("who") ? p.Material : "who_" + Cast.Driver;
+    private static string Cloth(Part p) => p.Material.StartsWith("who") ? p.Material : p.Material == "cab_dials" ? "cab_sheet" : p.Material.StartsWith("cab_") ? p.Material : "who_" + Cast.Driver;
 
     private static IEnumerable<Vtx> Vertices(string name, Part p)
     {
         bool outside = name is "taxi" or "walker" || p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest";
-        float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, _ => 0 };
-        var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, name is "taxi" or "walker" ? 2 : outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : p.Material.StartsWith("who") ? 3 : 0,
-            p.Material switch { "rail" => .85f, "metal_dark" => .6f, "seat_back" => .5f, "cabin_floor" => .45f, "bus_black" => .4f, "cabin_wall" => .3f, "seat" => .15f, _ => 0 });
+        float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, "cab_dials" => 1.2f, _ => 0 };
+        bool textured = p.Material.StartsWith("cab_");
+        var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, name is "taxi" or "walker" ? 2 : outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : p.Material.StartsWith("who") ? 3 : textured ? 4 : 0,
+            p.Material switch { "cab_rail" => .6f, "metal_dark" => .6f, "shell" => .45f, "red_box" => .5f, "cab_floor" => .42f, "ledge" => .4f, "bus_black" => .4f, "cab_sheet" => .35f, "cabin_wall" => .3f, "cab_seat" => .22f, _ => 0 });
         for (int i = 0; i < p.Pos.Length; i++)
-            yield return new Vtx { Pos = p.Pos[i], Normal = p.Normal[i], Uv = p.Uv[i], Tint = new Color(p.Color.X, p.Color.Y, p.Color.Z), Fx = fx,
+            yield return new Vtx { Pos = p.Pos[i], Normal = p.Normal[i], Uv = p.Uv[i], Tint = textured ? Color.White : new Color(p.Color.X, p.Color.Y, p.Color.Z), Fx = fx,
                 Light = p.Map is { } m && m[i].X >= 0 ? new(m[i].X, m[i].Y, 1, 0) : default };
     }
 
@@ -430,7 +440,12 @@ public sealed class Renderer : IDisposable
             _gd.DepthStencilState = isGlass ? DepthStencilState.DepthRead : DepthStencilState.Default;
             Set(_bus, "WhoTex", _a.Textures[tex]);
             Samplers();
-            DrawBuffer(_bus, isGlass ? glass : body, vb, tris);
+            string technique = isGlass ? glass : body;
+            _bus.CurrentTechnique = _bus.Techniques[technique];
+            _bus.CurrentTechnique.Passes[0].Apply();
+            if (technique == "Body") Repeat(_a.Textures[tex]);
+            _gd.SetVertexBuffer(vb);
+            _gd.DrawPrimitives(PrimitiveType.TriangleList, 0, tris);
         }
     }
 

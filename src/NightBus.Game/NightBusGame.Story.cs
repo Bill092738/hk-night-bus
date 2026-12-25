@@ -28,6 +28,7 @@ public sealed partial class NightBusGame : IStage
     void IStage.SetWeather(WeatherMode mode) => _weather.Mode = mode;
     void IStage.SetRain(float strength) => _weather.Fixed = strength;
     void IStage.Sit(string seat) => Sit(_seats.Find(s => s.Id == seat)!);
+    bool IStage.Moving => _walk != null;
     void IStage.Look(float right, float up, float seconds)
     {
         const float Rad = MathF.PI / 180;

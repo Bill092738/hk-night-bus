@@ -66,7 +66,7 @@ public sealed partial class NightBusGame
         _weather.Mode = g.Weather;
         _weather.Fixed = g.Rain is { } r ? Math.Clamp(r, 0, 1) : null;
         _weather.Settle();
-        if (_seats.Find(x => x.Id == g.Seat && !x.Occupied) is { } seat) (_seat, _from, _move) = (seat, null, 1);
+        if (_seats.Find(x => x.Id == g.Seat && !x.Occupied) is { } seat) (_seat, _walk) = (seat, null);
         _hold = g.Preset != null && _presets.ContainsKey(g.Preset) ? g.Preset : null;
         const float Rad = MathF.PI / 180;
         (_outside, _eye, _yaw, _pitch) = (g.Outside, g.Street, g.LookRight * Rad, Math.Clamp(g.LookUp, -69, 69) * Rad);

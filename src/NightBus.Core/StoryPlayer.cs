@@ -10,7 +10,9 @@ public interface IStage
     void Load(Scene scene);
     void SetWeather(WeatherMode mode);
     void SetRain(float strength);
+    /// <summary>Walk to another seat, which takes as long as it takes.</summary>
     void Sit(string seat);
+    bool Moving => false;
     /// <summary>Turns the player's head, in degrees; afterwards they may look where they like.</summary>
     void Look(float right, float up, float seconds);
     /// <summary>kind is seat, outside or street; street takes metres along, right of the middle, and up.</summary>
@@ -196,7 +198,10 @@ public sealed class StoryPlayer(Story story, IStage stage)
             case "title": (Title, TitleAge) = (first, 0); return true;
             case "weather": stage.SetWeather(Enum.Parse<WeatherMode>(first, true)); break;
             case "rain": stage.SetRain(d.Number(0)); break;
-            case "seat": stage.Sit(first); break;
+            case "seat":
+                stage.Sit(first);
+                _until = () => !stage.Moving;
+                return true;
             case "look": stage.Look(d.Number(0), d.Number(1), d.Number(2, 1.2f)); break;
             case "camera": stage.Camera(first, first == "street" ? [d.Number(1), d.Number(2), d.Number(3)] : []); break;
             case "preset": stage.Hold(first == "auto" ? null : first); break;
