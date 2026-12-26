@@ -1,0 +1,115 @@
+using System.Text.Json.Serialization;
+
+namespace NightBus.Core;
+
+/// <summary>
+/// A stretch of expressway in a route. The bus comes out of a street, crosses a road at its foot, climbs a ramp between
+/// the houses and drives in the lane by the hard shoulder; at the other end everything happens the other way round.
+/// All measures here are across the way of the bus: x = 0 is the middle of its lane, right is towards the other carriageway.
+/// Everything that is drawn, stands or drives on it asks these functions, so a change of width happens in one place.
+/// </summary>
+public sealed record Highway([property: JsonPropertyName("from")] int From, [property: JsonPropertyName("to")] int To)
+{
+    /// <summary>Lanes each way.</summary>
+    public int Lanes { get; init; } = 2;
+    /// <summary>Where the middle of the bus halts at the platforms beside the carriageway, or 0 without any.</summary>
+    public float Interchange { get; init; }
+    /// <summary>Both portals of a tunnel, or 0 and 0.</summary>
+    public int TunnelFrom { get; init; }
+    public int TunnelTo { get; init; }
+    /// <summary>Its name, without the word for expressway, and the number on the yellow shield.</summary>
+    public string Name { get; init; } = "海旁";
+    public string English { get; init; } = "Hoi Pong";
+    public int Number { get; init; } = 6;
+
+    /// <summary>Level ground at the foot of each ramp, with the road that crosses there; the first Cross metres are its opening between the houses.</summary>
+    public const float Apron = 18, Cross = 12;
+    /// <summary>How high the deck lies above the streets, and the steepness of the ramps (TPDM allows 8 % at most).</summary>
+    public const float Height = 8, Slope = .06f, Ease = 20, Ramp = Height / Slope + Ease;
+    public const float LaneWidth = 3.65f, Reserve = 2.6f, Shoulder = 2.0f, RightStrip = .6f;
+    /// <summary>From the edge of the deck to the houses.</summary>
+    public const float StreetBeside = 6.6f;
+    public const float Limit = 17f;
+
+    public bool Has(float s) => s > From && s < To;
+    [JsonIgnore] public float MainFrom => From + Apron + Ramp;
+    [JsonIgnore] public float MainTo => To - Apron - Ramp;
+    [JsonIgnore] public bool HasTunnel => TunnelTo > TunnelFrom;
+    [JsonIgnore] public bool HasInterchange => Interchange > 0;
+
+    /// <summary>Height of the way of the bus above the streets at both ends.</summary>
+    public float Lift(float s)
+    {
+        float d = Math.Min(s - From, To - s) - Apron;
+        return d <= 0 ? 0 : d < Ease ? Slope * d * d / (2 * Ease) : d < Ramp - Ease ? Slope * (d - Ease / 2) : d < Ramp ? Height - Slope * (Ramp - d) * (Ramp - d) / (2 * Ease) : Height;
+    }
+
+    /// <summary>Metres of taper before and after the platforms, how long they are, and how far over the carriageway lies there.</summary>
+    public const float Taper = 84, PlatformBefore = 34, PlatformAfter = 26, Aside = 9.2f;
+
+    private static float Smooth(float t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+    /// <summary>1 beside the platforms, 0 in the lane, and in between on the way in and out.</summary>
+    public float ByPlatform(float s) => !HasInterchange ? 0 : Math.Min(Smooth((s - (Interchange - PlatformBefore - Taper)) / Taper), Smooth((Interchange + PlatformAfter + Taper - s) / Taper));
+    /// <summary>The bus leaves the carriageway for the platforms: the carriageway then lies this much further right.</summary>
+    public float Shift(float s) => Aside * ByPlatform(s);
+    public float Veer(float s) => Shift(s + .5f) - Shift(s - .5f);
+
+    /// <summary>Middle of a lane. 0 is by the hard shoulder.</summary>
+    public float Lane(int lane, float s) => Shift(s) + lane * LaneWidth;
+    public float NearLeft(float s) => Shift(s) - LaneWidth / 2;
+    public float NearRight(float s) => NearLeft(s) + Lanes * LaneWidth;
+    public float Middle(float s) => NearRight(s) + Reserve / 2;
+    public float FarLeft(float s) => NearRight(s) + Reserve;
+    public float FarRight(float s) => FarLeft(s) + Lanes * LaneWidth;
+    /// <summary>Lane 0 of the other carriageway is by its own hard shoulder, furthest right.</summary>
+    public float FarLane(int lane, float s) => FarRight(s) - (lane + .5f) * LaneWidth;
+    /// <summary>Inner faces of the parapets.</summary>
+    public float DeckLeft(float s) => -LaneWidth / 2 - Shoulder - PlatformWidth * Smooth(ByPlatform(s) * 2 - 1);
+    public float DeckRight(float s) => FarRight(s) + Shoulder;
+    public const float PlatformWidth = 3.4f, Parapet = .32f;
+    /// <summary>The houses along the streets below.</summary>
+    public float Wall(int side, float s) => side < 0 ? DeckLeft(s) - Parapet - StreetBeside : DeckRight(s) + Parapet + StreetBeside;
+
+    /// <summary>Hills: here the ground comes up to the road.</summary>
+    [JsonIgnore] public (float From, float To) Land
+    {
+        get
+        {
+            float a = float.MaxValue, b = float.MinValue;
+            if (HasInterchange) (a, b) = (Interchange - PlatformBefore - Taper, Interchange + PlatformAfter + Taper);
+            if (HasTunnel) (a, b) = (Math.Min(a, TunnelFrom - 30), Math.Max(b, TunnelTo + 30));
+            return a < b ? (a, b) : (0, 0);
+        }
+    }
+    public const float Foot = 60;
+    /// <summary>1 where the road lies on the ground of a hill, 0 on the viaduct.</summary>
+    public float OnLand(float s) => Land is not { To: > 0 } l ? 0 : Math.Min(Smooth((s - l.From + Foot) / Foot), Smooth((l.To + Foot - s) / Foot));
+    /// <summary>How far below the road the ground is.</summary>
+    public float Under(float s) => Lift(s) * (1 - OnLand(s));
+    public bool InTunnel(float s, float margin = 0) => HasTunnel && s > TunnelFrom - margin && s < TunnelTo + margin;
+
+    /// <summary>What the driver keeps to at s.</summary>
+    public float Speed(float s, float street)
+    {
+        const float Up = .75f, Down = .85f;
+        float a = From + Apron, b = To - Apron, v = Limit;
+        if (HasInterchange && s > Interchange - PlatformBefore - Taper && s < Interchange + PlatformAfter + Taper * .5f) v = 11.5f;
+        return Math.Min(v, s < a || s > b ? street : Math.Min(MathF.Sqrt(street * street + 2 * Up * (s - a)), MathF.Sqrt(street * street + 2 * Down * (b - s))));
+    }
+
+    public IEnumerable<string> Problems(Route r)
+    {
+        if (Lanes is < 2 or > 3) yield return $"an expressway has 2 or 3 lanes each way, not {Lanes}";
+        if (From % 3 != 0) yield return $"expressway from {From} must be a multiple of 3";
+        if (To != r.WalledFrom) yield return $"the expressway must end where the walled block begins, at {r.WalledFrom}, not {To}";
+        if (From < Route.SeafrontTo + 60) yield return $"expressway from {From}: use {Route.SeafrontTo + 60} or more";
+        if (MainTo - MainFrom < 90) yield return $"expressway from {From} to {To} is too short for its ramps; it needs {2 * (Apron + Ramp) + 90:F0} m";
+        if (Land is { To: > 0 } l && (l.From - Foot < MainFrom || l.To + Foot > MainTo)) yield return "the interchange and the tunnel must lie between the ramps";
+        if (HasTunnel && TunnelTo - TunnelFrom < 60) yield return "a tunnel is at least 60 m long";
+        if (HasTunnel && HasInterchange && !(Interchange + PlatformAfter + Taper + 20 <= TunnelFrom || Interchange - PlatformBefore - Taper - 20 >= TunnelTo)) yield return "the interchange must not lie in the tunnel";
+        if (HasInterchange && r.Stops.All(b => b.S != Interchange)) yield return $"the interchange at {Interchange} needs a stop there";
+        foreach (var b in r.Stops) if (b.S != Interchange && b.S > From - 30 && b.S < To + 25) yield return $"{b.Name}: no stops on the expressway or within 30 m of it, except at its interchange";
+        foreach (var j in r.Junctions) if (j.S > From - 45) yield return $"{j.Name}: side streets must lie 45 m before the expressway";
+        foreach (var h in r.Happenings) if (h.S + h.Half > From - 20 && h.S - h.Half < To + 10) yield return $"{h.Kind} at {h.S}: not on the expressway";
+    }
+}

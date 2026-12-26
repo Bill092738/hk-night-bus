@@ -20,6 +20,25 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-26 · Up on the expressway
+
+### Added
+
+- About every second free ride takes to an expressway: up a ramp between the
+  houses, along a viaduct at the height of their third and fourth floors, and
+  down again. Two or three lanes each way, a reserve with tall lamps, parapets,
+  glass screens where bedrooms are near, and the streets still alive below.
+- Green signs over the lanes, with the place the bus is going to, and bars
+  counting down to the exit.
+- Traffic: private cars, taxis, vans, light buses and lorries. They come out of
+  the road at the foot of the ramp, overtake, and make way for each other.
+- A preset of its own for the look up there, `highway`, with a longer view.
+
+### Changed
+
+- Some seeds lead somewhere else than before. The fixed N28 and the stories
+  have not moved.
+
 ## 2026-12-26 · Someone is home
 
 ### Added

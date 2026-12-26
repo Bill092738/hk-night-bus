@@ -53,7 +53,15 @@ public sealed class StreetPath
                 double m = Smooth((Math.Abs(s - b.S) - 10) / 15.0);
                 curve *= .15 + .85 * m; grade *= .5 + .5 * m;
             }
-            var fwd = new Vector3((float)Math.Sin(heading), 0, (float)-Math.Cos(heading));
+            double veer = 0;
+            if (route.Highway is { } h)
+            {
+                // Level where the houses stand; the ramps are the expressway's own, and its bends are wide ones.
+                double m = Smooth((Math.Max(h.From - s, s - h.To) - 2) / 18.0), foot = Smooth((Math.Abs(s < (h.From + h.To) / 2 ? s - h.From - 9 : h.To - 9 - s) - 14) / 20.0);
+                grade *= m; curve *= foot * (h.Has(s) ? .34 * (1 - h.ByPlatform(s)) : 1);
+                if (h.Has(s)) { grade += h.Lift(s + .5f) - h.Lift(s - .5f); veer = -Math.Atan(h.Veer(s)); }
+            }
+            var fwd = new Vector3((float)Math.Sin(heading + veer), 0, (float)-Math.Cos(heading + veer));
             _f[s] = new Frame(pos, fwd, new Vector3(-fwd.Z, 0, fwd.X), (float)grade);
             // Round a corner each metre runs along the middle of its own arc, so that both arms come out equally long.
             var step = bend == 0 ? fwd : new Vector3((float)Math.Sin(heading + bend / 2), 0, (float)-Math.Cos(heading + bend / 2));

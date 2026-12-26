@@ -217,6 +217,7 @@ def taxi():
     return m
 
 
-mesh = taxi()
-assert mesh.tris() <= 6000, f"taxi: {mesh.tris()} tris"
-export(mesh, "taxi", OUT, {"type": "vehicle", "tags": ["vehicle"], "tier": "A", "faces": ["all"], "weight": 1.0})
+if __name__ == "__main__":
+    mesh = taxi()
+    assert mesh.tris() <= 6000, f"taxi: {mesh.tris()} tris"
+    export(mesh, "taxi", OUT, {"type": "vehicle", "tags": ["vehicle"], "tier": "A", "faces": ["all"], "weight": 1.0})

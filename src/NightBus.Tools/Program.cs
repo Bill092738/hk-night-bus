@@ -7,7 +7,9 @@ using ShadowDusk.Core;
 return args switch
 {
     ["shaders", var src, var dst] => Shaders(src, dst),
-    ["check", var n] => Check(int.Parse(n)),
+    ["check", var n] => Check(int.Parse(n), false),
+    ["check", var n, "made"] => Check(int.Parse(n), true),
+    ["route", var seed] => ShowRoute(RouteMaker.Make(ulong.Parse(seed))),
     ["shops", var seed] => ListShops(ulong.Parse(seed)),
     ["details", var seed] => ListDetails(new(ulong.Parse(seed))),
     ["details", var seed, "made"] => ListDetails(new(ulong.Parse(seed), RouteMaker.Make(ulong.Parse(seed)))),
@@ -19,7 +21,7 @@ return args switch
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: NightBus.Tools shaders <src-dir> <out-dir> | check <seed-count> | shops <seed> | details <seed> [made] | story <folder> | voices [story folder]");
+    Console.Error.WriteLine("usage: NightBus.Tools shaders <src-dir> <out-dir> | check <seed-count> [made] | shops <seed> | details <seed> [made] | route <seed> | story <folder> | voices [story folder]");
     return 2;
 }
 
@@ -103,20 +105,41 @@ static int Shaders(string src, string dst)
     return failed == 0 ? 0 : 1;
 }
 
-static int Check(int count)
+/// <summary>What the bus of a seed passes, in order.</summary>
+static int ShowRoute(Route r)
+{
+    var at = new List<(float S, string What)> { (r.WalledFrom, "walled block") };
+    at.AddRange(r.Stops.Select(b => (b.S, $"stop {b.Name} {b.English}")));
+    at.AddRange(r.Junctions.Select(j => (j.S, $"{(j.Turn == Turn.None ? "street" : $"turn {j.Turn}")} {j.Name}")));
+    at.AddRange(r.Happenings.Select(h => (h.S, h.Kind.ToString())));
+    if (r.Highway is { } h)
+    {
+        at.AddRange([(h.From, $"expressway {h.Number} {h.Name}, {h.Lanes} lanes"), (h.MainFrom, "viaduct"), (h.MainTo, "ramp down")]);
+        if (h.HasTunnel) at.AddRange([(h.TunnelFrom, "tunnel"), (h.TunnelTo, "end of the tunnel")]);
+    }
+    Console.WriteLine($"{r.Number} to {r.Destination}, {r.Length} m");
+    foreach (var (s, what) in at.OrderBy(x => x.S)) Console.WriteLine($"{s,7:F0}  {what}");
+    return 0;
+}
+
+/// <param name="made">Each seed on its own route instead of the fixed one.</param>
+static int Check(int count, bool made)
 {
     var sw = Stopwatch.StartNew();
-    int bad = 0;
+    int bad = 0, fast = 0, fixedOnes = 0;
     var prints = new System.Collections.Concurrent.ConcurrentDictionary<ulong, byte>();
     Parallel.For(1, count + 1, i =>
     {
-        var l = new StreetLayout((ulong)i);
+        StreetLayout Build() => new((ulong)i, made ? RouteMaker.Make((ulong)i) : null);
+        var l = Build();
         var errors = LayoutCheck.Run(l);
-        if (l.Fingerprint() != new StreetLayout((ulong)i).Fingerprint()) errors.Add("not deterministic");
+        if (l.Route.Highway != null) Interlocked.Increment(ref fast);
+        if (made && ReferenceEquals(l.Route, Route.Default)) Interlocked.Increment(ref fixedOnes);
+        if (l.Fingerprint() != Build().Fingerprint()) errors.Add("not deterministic");
         prints.TryAdd(l.Fingerprint(), 0);
         if (errors.Count == 0) return;
         if (Interlocked.Increment(ref bad) <= 10) Console.WriteLine($"seed {i}: {errors.Count} problems, e.g. {string.Join("; ", errors.Take(3))}");
     });
-    Console.WriteLine($"{count - bad}/{count} seeds pass, {prints.Count} distinct streets, {sw.Elapsed.TotalSeconds:F1}s");
+    Console.WriteLine($"{count - bad}/{count} seeds pass, {prints.Count} distinct streets, {fast} with an expressway, {fixedOnes} on the fixed route for want of another, {sw.Elapsed.TotalSeconds:F1}s");
     return bad == 0 && prints.Count == count ? 0 : 1;
 }

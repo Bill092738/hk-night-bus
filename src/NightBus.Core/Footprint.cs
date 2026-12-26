@@ -12,6 +12,12 @@ public static class Footprint
     {
         var p = new List<Point>();
         for (int s = Route.SeafrontTo; s <= route.Length; s += 8) p.Add(new(path.At(s).Pos, s, 0));
+        // An expressway takes up more room, most of it to the right of the bus, and the road at its feet leads off both ways.
+        if (route.Highway is { } h)
+        {
+            for (float s = h.From; s <= h.To; s += 8) p.Add(new(path.At(s).At(h.Middle(s) + 6, 0), s, .01f));
+            foreach (float s in (float[])[h.From + Highway.Cross / 2, h.To - Highway.Cross / 2]) foreach (int side in (int[])[-1, 1]) for (float d = 30; d <= 78; d += 8) p.Add(new(path.At(s).At(d * side, 0), s, d));
+        }
         foreach (var j in route.Junctions)
         {
             var (from, arms) = j.Turn == Turn.None

@@ -12,11 +12,89 @@ public static class RouteSigns
 {
     private static readonly Color Ink = new(20, 20, 24), Cream = new(255, 240, 210);
 
+    /// <summary>Signs of the expressway share one sheet.</summary>
+    public const int PanelColumns = 4, PanelRows = 4, PanelWide = 512, PanelHigh = 307;
+    public static List<(PanelKind Kind, string Name, string English, string Tag)> PanelCells(StreetLayout l) => [.. l.Panels.Where(p => p.Kind != PanelKind.Back).Select(p => p.Face).Distinct().Take(PanelColumns * PanelRows)];
+
+    /// <summary>White on green, English above Chinese, as the Transport Department has it for expressways.</summary>
+    private static void Overhead(StreetLayout l, Action<float, float, float, float, Color> fill, Action<string, float, float, float, float, Color> text)
+    {
+        Color green = new(0, 92, 62), white = new(238, 240, 236), black = new(14, 14, 14), yellow = new(246, 196, 30);
+        int i = 0;
+        foreach (var (kind, name, english, tag) in PanelCells(l))
+        {
+            float x = i % PanelColumns * PanelWide, y = i / PanelColumns * PanelHigh; i++;
+            // An arrow of rows: dx is how far it leans for every row it goes up.
+            void Arrow(float cx, float top, float high, bool down)
+            {
+                fill(cx - 9, y + top + (down ? 0 : high * .4f), 18, high * .6f, white);
+                for (int r = 0; r < high * .5f; r++) { float half = down ? high * .5f - r : r; fill(cx - half, y + top + (down ? high * .5f + r : r), 2 * half, 1, white); }
+            }
+            void Slant(float cx, float cy)      // up and to the left: off the road here
+            {
+                for (int r = 0; r < 74; r++) fill(cx - 34 + r, y + cy - 34 + r, 20, 1, white);
+                for (int r = 0; r < 52; r++) fill(cx - 44, y + cy - 44 + r, 52 - r, 1, white);
+            }
+            if (kind is PanelKind.Count1 or PanelKind.Count2 or PanelKind.Count3)
+            {
+                // Narrow signs use the middle of their cell: white bars rising to the right, one for each hundred metres.
+                float wide = PanelHigh * .8f / 1.3f, x0 = x + (PanelWide - wide) / 2;
+                int bars = kind == PanelKind.Count3 ? 3 : kind == PanelKind.Count2 ? 2 : 1;
+                fill(x0, y, wide, PanelHigh, white); fill(x0 + 8, y + 8, wide - 16, PanelHigh - 16, green);
+                for (int b = 0; b < bars; b++) for (int c = 0; c < (int)wide - 60; c++) fill(x0 + 30 + c, y + 188 + b * 70 - (bars - 1) * 35 - c * .55f, 1, 30, white);
+                continue;
+            }
+            if (kind is PanelKind.Start or PanelKind.End)
+            {
+                float wide = PanelHigh * 1.3f / 1.7f, x0 = x + (PanelWide - wide) / 2, mid = x + PanelWide / 2f;
+                fill(x0, y, wide, PanelHigh, white); fill(x0 + 7, y + 7, wide - 14, PanelHigh - 14, green);
+                // Two carriageways running away under a bridge.
+                foreach (int side in (int[])[-1, 1]) for (int r = 0; r < 120; r++) { float half = 8 + r * .19f, c = mid + side * (12 + r * .30f); fill(c - half, y + 34 + r, 2 * half, 1, white); }
+                fill(mid - 74, y + 66, 148, 18, green); fill(mid - 74, y + 70, 148, 10, white);
+                if (kind == PanelKind.End) for (int r = 0; r < 150; r++) fill(mid + 76 - r, y + 22 + r * .95f, 16, 2, new(196, 24, 24));
+                if (kind == PanelKind.Start)
+                {
+                    text(english, 24, mid, y + 184, wide - 34, white); text(name, 36, mid, y + 214, wide - 34, white);
+                    fill(mid - 34, y + 240, 68, 50, black); fill(mid - 31, y + 243, 62, 44, yellow); text(tag, 40, mid, y + 265, 56, black);
+                }
+                else { text("End", 28, mid, y + 200, wide - 40, white); text("終止", 50, mid, y + 246, wide - 40, white); }
+                continue;
+            }
+            fill(x, y, PanelWide, PanelHigh, white); fill(x + 8, y + 8, PanelWide - 16, PanelHigh - 16, green);
+            float cxm = x + PanelWide / 2f;
+            switch (kind)
+            {
+                case PanelKind.Ahead:
+                    bool shield = tag != "";
+                    text(english, 50, cxm + (shield ? 44 : 0), y + 52, shield ? 370 : 450, white); text(name, 92, cxm + (shield ? 44 : 0), y + 128, shield ? 370 : 450, white);
+                    if (shield) { fill(x + 24, y + 48, 76, 88, black); fill(x + 28, y + 52, 68, 80, yellow); text(tag, 56, x + 62, y + 92, 60, black); }
+                    Arrow(cxm, 196, 84, true);
+                    break;
+                case PanelKind.Exit:
+                    fill(x + 24, y + 24, 178, 66, white); fill(x + 28, y + 28, 170, 58, black); text("出口 " + tag, 46, x + 113, y + 57, 160, white);
+                    text(english, 46, cxm, y + 124, 450, white); text(name, 88, cxm - 30, y + 204, 370, white);
+                    Slant(x + 446, 214);
+                    break;
+                case PanelKind.Interchange:
+                    text(english, 40, cxm, y + 48, 460, white); text(name, 76, cxm, y + 118, 460, white);
+                    // A bus from the side.
+                    fill(x + 36, y + 184, 150, 78, white); for (int w = 0; w < 4; w++) { fill(x + 46 + w * 34, y + 192, 27, 20, green); fill(x + 46 + w * 34, y + 220, 27, 18, green); }
+                    foreach (float w in (float[])[66, 150]) for (int r = -13; r <= 13; r++) { float half = MathF.Sqrt(13 * 13 - r * r); fill(x + w - half, y + 262 + r, 2 * half, 1, r * r + 0 < 200 ? white : green); }
+                    if (tag == "exit") Slant(x + 400, 232); else text(tag, 74, x + 350, y + 228, 250, white);
+                    break;
+                case PanelKind.Tunnel:
+                    text(english, 50, cxm, y + 72, 450, white); text(name, 100, cxm, y + 178, 450, white);
+                    break;
+            }
+        }
+    }
+
     /// <param name="hand">The outline font of the painted signs.</param>
     /// <param name="dots">The pixel font of the lamp displays; size 16 puts it on whole dots.</param>
     /// <param name="depot">The buses at the terminus, with what the board says about each.</param>
-    public static void Draw(GraphicsDevice gd, Assets a, Route route, FontSystem hand, FontSystem dots, IReadOnlyList<(Departure Bus, string About)> depot)
+    public static void Draw(GraphicsDevice gd, Assets a, StreetLayout layout, FontSystem hand, FontSystem dots, IReadOnlyList<(Departure Bus, string About)> depot)
     {
+        var route = layout.Route;
         using var batch = new SpriteBatch(gd);
         using var white = new Texture2D(gd, 1, 1); white.SetData([Color.White]);
         void Fill(float x, float y, float w, float h, Color c) => batch.Draw(white, new Rectangle((int)x, (int)y, (int)w, (int)h), c);
@@ -77,6 +155,8 @@ public static class RouteSigns
                 Text(route.Junctions[i].English.ToUpperInvariant(), 38, 256, y0 + 38, 290, Ink); Text(route.Junctions[i].Name, 56, 256, y0 + 86, 290, Ink);
             }
         }));
+
+        if (layout.Panels.Count > 0) Keep("panels", Sheet(PanelColumns * PanelWide, PanelRows * PanelHigh, () => Overhead(layout, Fill, Text)));
 
         // The terminus: a lightbox at every bay, the name on the regulator's hut, and the board with a map.
         static Color Of(int lane) { var c = Terminus.Colours[lane]; return new(MathF.Sqrt(c.X), MathF.Sqrt(c.Y), MathF.Sqrt(c.Z)); }

@@ -16,7 +16,7 @@ What this repository contains, where it came from and whether it may be passed o
 | `knock_*` sounds | Made by `scripts/make_sounds.py` | CC BY 4.0 | Yes, with credit | Yes |
 | Pictures in `art/pictures`, also as `rooms.jpg` and `shopfronts.jpg` | Computer-generated from the prompts in `art/`, made with [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) and [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (both Apache 2.0; the models themselves are not included). The people in them are not real | CC0 1.0 | Yes, no conditions | Yes |
 | Shop signs, adverts, packaging, road markings and tile textures | Drawn by `scripts/make_*.py` and `import_textures.py`; lettering set in LXGW WenKai TC and Noto CJK, whose OFL puts no conditions on images | CC BY 4.0 | Yes, with credit | Yes |
-| Buildings, street furniture, bus with its lightmaps, taxi, umbrella, three shop interiors (without the people in them) | Built by `blender/*.py` | CC BY 4.0 | Yes, with credit | Yes |
+| Buildings, street furniture, bus with its lightmaps, taxi and other traffic, umbrella, three shop interiors (without the people in them) | Built by `blender/*.py` | CC BY 4.0 | Yes, with credit | Yes |
 | Code, shaders, presets | Written for this project | MIT | Yes, with the notice | Yes |
 
 No asset is under a non-commercial or share-alike licence. All shop, product, operator and place names in the game are fictional.

@@ -64,6 +64,7 @@ public sealed partial class NightBusGame
     {
         var g = s.Stage!;
         _ride.Restore(s.Ride!);
+        _cars.CatchUp(_ride.S, _ride.Speed);
         _weather.Mode = g.Weather;
         _weather.Fixed = g.Rain is { } r ? Math.Clamp(r, 0, 1) : null;
         _weather.Settle();

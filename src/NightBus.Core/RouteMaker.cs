@@ -19,17 +19,25 @@ public static class RouteMaker
         ("望月街", "MONG YUET STREET"), ("白鷺街", "PAK LO STREET"), ("青磚街", "TSING CHUEN STREET"), ("晚燈街", "MAN TANG STREET"), ("紙鳶里", "CHI YUEN LANE"), ("石墩街", "SHEK TUN STREET"),
     ];
 
-    public static Route Make(ulong seed)
+    /// <summary>Stops beside an expressway, by the tunnel of the same name or without one.</summary>
+    public static readonly (string Name, string English, bool Tunnel)[] InterchangeNames =
+        [("望月隧道轉車站", "Mong Yuet Tunnel Interchange", true), ("青磚隧道轉車站", "Tsing Chuen Tunnel Interchange", true), ("長坡轉車站", "Cheung Po Interchange", false), ("石澗轉車站", "Shek Kan Interchange", false)];
+    /// <summary>So many routes in a hundred take to an expressway on the way.</summary>
+    public const int HighwayPercent = 55;
+
+    /// <param name="highway">With or without an expressway; null leaves it to the seed.</param>
+    public static Route Make(ulong seed, bool? highway = null)
     {
-        for (int attempt = 0; attempt < 400; attempt++)
+        bool fast = highway ?? Rand.For(seed, Layer.Highway, 0).Percent(HighwayPercent);
+        for (int attempt = 0; attempt < 600; attempt++)
         {
-            var route = Try(seed, attempt);
+            var route = Try(seed, attempt, fast && attempt < 250);
             if (route.Problems().Count == 0 && Footprint.Clash(new StreetPath(seed, route), route) == null) return route;
         }
         return Route.Default;
     }
 
-    private static Route Try(ulong seed, int attempt)
+    private static Route Try(ulong seed, int attempt, bool fast)
     {
         var r = Rand.For(seed, Layer.Route, attempt);
         static float Bay(float s) => MathF.Round(s / 3) * 3;
@@ -39,7 +47,7 @@ public static class RouteMaker
         var ends = Shuffled(LastNames, ref r);
 
         // What the bus meets in the old town, in order. Between two turns there is room for one other street at most.
-        int turns = attempt < 200 ? r.Int(3, 4) : 2;
+        int turns = fast ? r.Int(1, 2) : attempt % 250 < 200 ? r.Int(3, 4) : attempt < 340 ? 2 : 1;
         var way = r.Percent(55) ? Turn.Left : Turn.Right;
         var junctions = new List<Junction>();
         float s = Route.SeafrontTo + 39 + 3 * r.Int(0, 12);
@@ -64,13 +72,19 @@ public static class RouteMaker
             else s += 141 + 3 * r.Int(0, 18);
         }
         int walled = (int)Bay(junctions[^1].S + 75 + 3 * r.Int(0, 12));
+        Highway? fly = null;
+        (string Name, string English) hub = default;
+        if (fast) (fly, hub) = Expressway(seed, attempt, walled + 24);
+        if (fly != null) walled = fly.To;
 
         // Stops about every 150 m, never where a street comes in.
         var stops = new List<BusStop> { Route.Default.Stops[0] };
         int last = walled + r.Int(150, 210);
-        bool Fits(float at, bool shelter) => at >= Route.SeafrontTo + 36 && Math.Abs(at - walled) >= 27 && !junctions.Any(j => at + 9 > j.StopLine && at - 9 < j.FarCrossing + 7);
+        bool Fits(float at, bool shelter) => at >= Route.SeafrontTo + 36 && Math.Abs(at - walled) >= 27 && !(fly != null && at > fly.From - 32 && at < fly.To + 27) && !junctions.Any(j => at + 9 > j.StopLine && at - 9 < j.FarCrossing + 7);
+        bool Beyond() => fly is { HasInterchange: true } && stops.Count > 0 && stops[^1].S < fly.Interchange;
         for (float want = stops[0].S + r.Int(130, 170); want < last - 80 && stops.Count < Route.MaxStops - 1; )
         {
+            if (Beyond() && want > fly!.From - 32) { stops.Add(new(hub.Name, hub.English, fly.Interchange, true)); want = fly.To + r.Int(30, 60); continue; }
             float? at = Enumerable.Range(0, 40).SelectMany(d => new[] { want + d, want - d }).Where(x => x > stops[^1].S + 95 && x < last - 85 && Fits(x, true)).Select(x => (float?)x).FirstOrDefault();
             if (at is { } a)
             {
@@ -82,7 +96,7 @@ public static class RouteMaker
             want += r.Int(125, 175);
         }
         stops.Add(new(ends[0].Name, ends[0].English, last, false));
-        var route = new Route() { Number = $"N{r.Int(11, 98)}", Destination = ends[0].Name, Length = last + 100, WalledFrom = walled, Junctions = junctions, Stops = stops };
+        var route = new Route() { Number = $"N{r.Int(11, 98)}", Destination = ends[0].Name, Length = last + 100, WalledFrom = walled, Junctions = junctions, Stops = stops, Highway = fly };
         // One of each kind, in any order, wherever there is room; now and then a second crossing.
         var kinds = new List<HappeningKind>(Shuffled(Enum.GetValues<HappeningKind>(), ref r));
         if (r.Percent(50)) kinds.Add(HappeningKind.Crossing);
@@ -100,4 +114,24 @@ public static class RouteMaker
         }
         return route with { Happenings = happenings };
     }
+
+    /// <summary>Ramp, viaduct, then perhaps platforms and a tunnel through a hill, viaduct and ramp.</summary>
+    private static (Highway, (string, string)) Expressway(ulong seed, int attempt, int from)
+    {
+        var r = Rand.For(seed, Layer.Highway, 2, attempt);
+        static int Bay(float s) => (int)MathF.Ceiling(s / 3) * 3;
+        const float Before = Highway.PlatformBefore + Highway.Taper, After = Highway.PlatformAfter + Highway.Taper;
+        var h = new Highway(from, from) { Lanes = r.Percent(65) ? 2 : 3, Number = r.Int(11, 19) };
+        float at = h.MainFrom + r.Int(90, 200);
+        int kind = !Hills ? 0 : r.Int(0, 99) switch { < 25 => 1, < 50 => 2, _ => 3 };       // platforms, a tunnel, both
+        bool hub = (kind & 1) != 0, tunnel = (kind & 2) != 0;
+        var named = r.Pick(InterchangeNames.Where(n => n.Tunnel == (tunnel || !hub)).ToArray());
+        h = h with { Name = named.Name[..2], English = named.English[..named.English.LastIndexOf(' ')].Replace(" Tunnel", "") };
+        if (kind > 0) at += Highway.Foot;
+        if (hub) { h = h with { Interchange = Bay(at + Before) }; at = h.Interchange + After; }
+        if (tunnel) { int a = Bay(at + 30), b = Bay(a + r.Int(170, 290)); h = h with { TunnelFrom = a, TunnelTo = b }; at = b + 30; }
+        at += kind > 0 ? Highway.Foot + r.Int(60, 170) : r.Int(160, 260);
+        return (h with { To = Bay(at + Highway.Ramp + Highway.Apron) }, (named.Name, named.English));
+    }
+    private const bool Hills = false;
 }

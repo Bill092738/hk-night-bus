@@ -21,7 +21,7 @@ public static class Soundscape
     /// <summary>The night when it is not raining over it.</summary>
     public static Level City(Hearing h) => new((1 - .7f * h.Rain) * (h.Inside ? .35f + .35f * h.Doors : .8f), h.Inside ? float.Lerp(900, 12000, h.Doors) : 20000);
 
-    private static readonly float[] Gears = [0, 1.9f, 3.6f, 5.4f];
+    private static readonly float[] Gears = [0, 1.9f, 3.6f, 5.4f, 8.1f, 11.8f];
 
     /// <summary>Engine speed against idling: climbs through each gear and drops at the change.</summary>
     public static float Revs(float speed)
@@ -29,7 +29,7 @@ public static class Soundscape
         if (speed < .05f) return 1;
         int g = 0;
         while (g + 1 < Gears.Length && speed >= Gears[g + 1]) g++;
-        float to = g + 1 < Gears.Length ? Gears[g + 1] : 7.6f, k = Math.Clamp((speed - Gears[g]) / (to - Gears[g]), 0, 1);
+        float to = g + 1 < Gears.Length ? Gears[g + 1] : Highway.Limit + .6f, k = Math.Clamp((speed - Gears[g]) / (to - Gears[g]), 0, 1);
         return (g == 0 ? 1 : 1.12f) + (g == 0 ? .42f : .30f) * k;
     }
 

@@ -138,7 +138,7 @@ public sealed class RainRenderer : IDisposable
 
         int n = Splashes(path, eyeS, rain);
         n = Spray(n, bus, w.Wet, true);
-        foreach (var v in traffic) if (v.Module == "taxi") n = Spray(n, v.Pose, w.Wet, false);
+        foreach (var v in traffic) if (v.Module != "walker") n = Spray(n, v.Pose, w.Wet, false);
         if (n == 0) return;
         Apply("Puff");
         _gd.DrawUserPrimitives(PrimitiveType.TriangleList, _puffs, 0, n * 2);

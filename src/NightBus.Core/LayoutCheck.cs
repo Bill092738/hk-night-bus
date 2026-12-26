@@ -55,8 +55,8 @@ public static class LayoutCheck
         }
         foreach (ShopKind k in Enum.GetValues<ShopKind>()) if (l.Shops.All(x => x.Kind != k)) e.Add($"no {k} on this street");
         if (l.Shops.Count > 24 * Math.Max(1, l.Route.Length / 800f)) e.Add($"{l.Shops.Count} modelled shops is too many");
-        foreach (var b in l.Route.Stops.Skip(1)) if (!l.Shops.Any(x => Math.Abs(x.S - b.S) < StreetLayout.ShopNearStop)) e.Add($"{b.Name}: no shop within a short walk");
-        if (l.Route.Junctions.Any(j => j.Turn != Turn.None) && Footprint.Clash(l.Path, l.Route) is { } clash) e.Add(clash);
+        foreach (var b in l.Route.Stops.Skip(1).Where(b => b.S != l.Route.Highway?.Interchange)) if (!l.Shops.Any(x => Math.Abs(x.S - b.S) < StreetLayout.ShopNearStop)) e.Add($"{b.Name}: no shop within a short walk");
+        if ((l.Route.Highway != null || l.Route.Junctions.Any(j => j.Turn != Turn.None)) && Footprint.Clash(l.Path, l.Route) is { } clash) e.Add(clash);
         foreach (var j in l.Route.Junctions.Where(j => j.Turn != Turn.None))
         {
             var (a, b) = (l.Path.At(j.S - Junction.ArcHalf), l.Path.At(j.S + Junction.ArcHalf));
@@ -97,6 +97,7 @@ public static class LayoutCheck
             var spans = l.Plots.Where(p => p.Side == side).Select(p => (p.S0, End: p.S0 + p.Width))
                 .Concat(l.Alleys.Where(a => a.Side == side).Select(a => (S0: a.S - a.Width / 2, End: a.S + a.Width / 2)))
                 .Concat(l.Route.Junctions.Where(j => j.Opens(side)).Select(j => (S0: j.S - j.Gap, End: j.S + j.Gap)))
+                .Concat(l.Route.Highway is { } h ? [(S0: (float)h.From, End: (float)h.To)] : Array.Empty<(float S0, float End)>())
                 .OrderBy(x => x.S0);
             foreach (var (s0, end) in spans)
             {

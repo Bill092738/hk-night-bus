@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace NightBus.Core;
 
-public enum District { Seafront, OldTown, Walled }
+public enum District { Seafront, OldTown, Walled, Highway }
 
 /// <summary>One building front. Base is levelled to the lowest road height along its width.</summary>
 public sealed record Plot(int Index, District District, int Side, float S0, float Width, int Bays, int Floors,
@@ -28,7 +28,11 @@ public enum SignKind { Blade, Fascia, Overhead }
 public sealed record Sign(SignKind Kind, bool Vertical, int Cell, int Side, float S, float X, float Y, float W, float H,
     Vector3 Centre, Vector3 Normal, Vector3 Across, bool Flicker);
 
-public readonly record struct Lamp(int Side, float S, float X, float Y, Vector3 Pos, bool Lit);
+public readonly record struct Lamp(int Side, float S, float X, float Y, Vector3 Pos, bool Lit)
+{
+    /// <summary>Tall ones are stronger; 1 is a lamp in a street.</summary>
+    public float Power { get; init; } = 1;
+}
 public readonly record struct Alley(int Side, float S, float Width, float Depth);
 /// <summary>The hollow body of a building. OpenA and OpenB: no ground-floor party wall at that end, because a modelled shop is behind it.</summary>
 public readonly record struct Mass(Vector3 A, Vector3 B, Vector3 Inward, float Bottom, float Top, float Depth, int Palette, bool OpenA = false, bool OpenB = false)
@@ -45,6 +49,8 @@ public readonly record struct Marking(Mark Kind, float S, float X, float W, floa
 {
     /// <summary>Set for paint that is not on the way of the bus: S and X are then metres along this frame's forward and right.</summary>
     public Frame? On { get; init; }
+    /// <summary>How far it moves to the right over its length, for lines that run at a slant to the way of the bus.</summary>
+    public float Drift { get; init; }
     /// <summary>Paint that is neither white nor yellow.</summary>
     public Vector3? Colour { get; init; }
 }
@@ -97,7 +103,7 @@ public sealed partial class StreetLayout
     public List<Shop> Shops { get; } = [];
     public float SignalOffset { get; }
 
-    public static float FacadeX(District d) => d == District.Walled ? 3.5f : 4.75f;
+    public static float FacadeX(District d) => d switch { District.Walled => 3.5f, District.Highway => 10, _ => 4.75f };
 
     public StreetLayout(ulong seed, Route? route = null)
     {
@@ -117,13 +123,14 @@ public sealed partial class StreetLayout
                 if (round) AddRound(j, side);
                 from = j.S + gap;
             }
-            BuildSide(side, District.OldTown, from, WalledFrom);
+            BuildSide(side, District.OldTown, from, Route.Highway?.From ?? WalledFrom);
             BuildSide(side, District.Walled, WalledFrom, Length - 2);
         }
         PlanShops();
         foreach (var p in Plots) BuildFacade(p);
         for (int i = 0; i < Junctions.Count; i++) if (Junctions[i].Turn == Turn.None) BuildJunction(Junctions[i], i); else BuildTurn(Junctions[i], i);
         BuildTerminus();
+        if (Route.Highway is { } way) BuildHighway(way);
         BuildStops();
         BuildLamps();
         BuildWires();
@@ -192,6 +199,7 @@ public sealed partial class StreetLayout
         for (int i = 1; i < Stops.Count; i++)
         {
             float at = Stops[i].S;
+            if (at == Route.Highway?.Interchange) continue;
             if (Shops.Any(x => Math.Abs(x.S - at) < ShopNearStop)) continue;
             var kind = kinds.OrderBy(k => Shops.Count(x => x.Kind == k)).First();
             _ = Plots.Where(p => Math.Abs(p.Mid - at) < ShopNearStop - 6).OrderBy(p => Math.Abs(p.Mid - at)).Any(p => TryShop(p, kind, 8));
@@ -206,7 +214,7 @@ public sealed partial class StreetLayout
     private bool TryShop(Plot p, ShopKind kind, float spacing)
     {
         // Corner buildings have windows on their flank where the room would be, and the last blocks are never reached.
-        bool corner = Math.Abs(p.S0 - SeafrontTo) < .1f || Junctions.Any(j => j.Opens(p.Side) && (Math.Abs(p.S0 - j.S - j.Gap) < .1f || Math.Abs(p.S0 + p.Width - j.S + j.Gap) < .1f));
+        bool corner = Math.Abs(p.S0 - SeafrontTo) < .1f || Route.Highway is { } w && (p.S0 + p.Width > w.From - .1f && p.S0 < w.From || Math.Abs(p.S0 - w.To) < .1f) || Junctions.Any(j => j.Opens(p.Side) && (Math.Abs(p.S0 - j.S - j.Gap) < .1f || Math.Abs(p.S0 + p.Width - j.S + j.Gap) < .1f));
         if (corner || p.Round || Route.Bends(p.Mid, 6) || p.S0 > Stops[^1].S + 45 || p.Side < 0 && Stops.Any(b => b.Shelter && p.S0 < b.Pole + 1 && p.S0 + p.Width > b.S - 3)) return false;
         int bays = Shop.BaysOf(kind);
         (int Bay, float Step)? best = null;
@@ -249,7 +257,7 @@ public sealed partial class StreetLayout
         foreach (int end in (int[])[-1, 1])
         {
             float s = end < 0 ? p.S0 : p.S0 + p.Width;
-            if (p.District != District.OldTown || !(Math.Abs(s - SeafrontTo) < .1f || Junctions.Any(j => j.Opens(p.Side) && Math.Abs(Math.Abs(s - j.S) - j.Gap) < .1f))) continue;
+            if (p.District != District.OldTown || !(Math.Abs(s - SeafrontTo) < .1f || Math.Abs(s - (Route.Highway?.From ?? -1)) < .1f || Junctions.Any(j => j.Opens(p.Side) && Math.Abs(Math.Abs(s - j.S) - j.Gap) < .1f))) continue;
             var c = mid + half * end + f.Right * (p.Side * FlankDepth / 2);
             var rr = Rand.For(Seed, Layer.Junction, p.Index, end);
             Front(c, f.Forward * end, (int)(FlankDepth / BayWidth), p.Floors, p.FloorHeight, p.Palette, p.District, 0, ref rr, default, SideFascia(c, f.Forward * end), flank: true);
@@ -837,6 +845,7 @@ public sealed partial class StreetLayout
         for (int i = 0, s0 = SeafrontTo + 8; s0 < Length - 5; i++, s0 += 24)
         {
             int side = i % 2 == 0 ? -1 : 1, s = s0;
+            if (Route.Highway is { } way && s0 > way.From - 9 && s0 < way.To + 4) continue;
             while (Opening(s, side, 3) || Reserved(s, side) || Works(s, side)) s += 3;
             bool walled = DistrictAt(s) == District.Walled;
             // Fewer lamps work inside the walled block.
@@ -937,6 +946,7 @@ public sealed partial class StreetLayout
             // Keep clear of the side streets, which reach 60 m out.
             bool near = Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < 34);
             var at = Path.At(s).At(side * (near ? r.Int(84, 110) : r.Int(32, 95)), -6);
+            if (Route.Highway is { } way && s > way.From - 30 && s < way.To + 30) at = Path.At(s).At(side < 0 ? -r.Int(38, 90) : way.Wall(1, s) + r.Int(24, 75), -6 - way.Lift(s));
             if (turns)
             {
                 // A route that turns can come past the back of its own street.

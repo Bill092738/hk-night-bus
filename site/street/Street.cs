@@ -30,7 +30,7 @@ public static partial class Street
     [JSExport]
     internal static string Make(int seed)
     {
-        var l = new StreetLayout((ulong)seed, RouteMaker.Make((ulong)seed));
+        var l = new StreetLayout((ulong)seed, RouteMaker.Make((ulong)seed, false));
         Faces.Clear(); Lights.Clear(); Way.Clear();
         var level = new Level(l);
         Ground(l);

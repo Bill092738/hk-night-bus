@@ -60,7 +60,7 @@ public sealed record Route
 {
     public const int SeafrontTo = 108;
     public const float TerminusStop = 46;
-    public const int MaxLength = 2000, MaxStops = 12;
+    public const int MaxLength = 3600, MaxStops = 12;
 
     public string Number { get; init; } = "N28";
     public string Destination { get; init; } = "渡輪碼頭";
@@ -79,9 +79,12 @@ public sealed record Route
     /// <summary>In order. Most routes written by hand have none.</summary>
     public IReadOnlyList<Happening> Happenings { get; init; } = [];
 
+    /// <summary>Between the old town and the walled block, or null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Highway? Highway { get; init; }
+
     public static readonly Route Default = new();
 
-    public District DistrictAt(float s) => s < SeafrontTo ? District.Seafront : s < WalledFrom ? District.OldTown : District.Walled;
+    public District DistrictAt(float s) => s < SeafrontTo ? District.Seafront : Highway?.Has(s) == true ? District.Highway : s < WalledFrom ? District.OldTown : District.Walled;
 
     /// <summary>0 in the old town, 1 in the walled block, eased across the boundary (used for presets).</summary>
     public float WalledBlend(float s)
@@ -96,9 +99,12 @@ public sealed record Route
         return 1 - t * t * (3 - 2 * t);
     }
 
+    /// <summary>0 in the streets, 1 up on the expressway.</summary>
+    public float HighwayBlend(float s) => Highway is { } h ? Math.Clamp(h.Lift(s) / Highway.Height, 0, 1) : 0;
+
     /// <summary>True where the pavement on this side is interrupted (plus a margin), so street furniture keeps off.</summary>
     public bool Opening(float s, int side, float margin = 0)
-        => s < SeafrontTo + margin || Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < j.Gap + margin);
+        => s < SeafrontTo + margin || Highway is { } h && s > h.From - margin && s < h.To + margin || Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < j.Gap + margin);
 
     /// <summary>No lamps, no signs, no light in any window.</summary>
     public bool Dark(float s) => Happenings.Any(h => h.Kind == HappeningKind.Dark && Math.Abs(s - h.S) < Happening.DarkHalf);
@@ -111,7 +117,7 @@ public sealed record Route
         => side < 0 && Stops.Any(b => s > b.S - 4 && s < b.Pole + 1.5f) || Junctions.Any(j => j.Signals && s > j.StopLine - 2 && s < j.FarCrossing + 5);
 
     public float RoadHalf(float s)
-        => 2.25f - 0.25f * Math.Clamp((s - (WalledFrom - 15)) / 15f, 0, 1);
+        => Highway?.Has(s) == true ? 2.25f : 2.25f - 0.25f * Math.Clamp((s - (WalledFrom - 15)) / 15f, 0, 1);
 
     /// <summary>In plain words, for whoever wrote the route. Empty means the generator can build it.</summary>
     public List<string> Problems()
@@ -137,6 +143,7 @@ public sealed record Route
             if (b.S < Stops[i - 1].S + 60) e.Add($"{b.Name}: stops must be in order and 60 m apart");
             if (b.S < SeafrontTo + 30) e.Add($"{b.Name}: too close to the terminus; use {SeafrontTo + 30} or more");
             if (Math.Abs(b.S - WalledFrom) < 25) e.Add($"{b.Name}: within 25 m of walledFrom, where the road narrows");
+            if (Highway is { } way && b.S == way.Interchange) { if (!b.Shelter) e.Add($"{b.Name}: an interchange has a shelter"); continue; }
             if (b.Shelter && b.S > WalledFrom) e.Add($"{b.Name}: the pavement of the walled block is too narrow for a shelter");
             if (Junctions.Any(j => b.S + 8 > j.StopLine && b.S - 8 < j.FarCrossing + 6)) e.Add($"{b.Name}: too close to a side street");
         }
@@ -153,6 +160,7 @@ public sealed record Route
                 e.Add($"{j.Name}: turns must be 120 m apart, and left and right in turn, or the route would run into itself");
             if (i > 0 && j.S < Junctions[i - 1].S + 72) e.Add($"{j.Name}: side streets must be in order and 72 m apart");
         }
+        if (Highway is { } h0) e.AddRange(h0.Problems(this));
         for (int i = 0; i < Happenings.Count; i++)
         {
             var h = Happenings[i];

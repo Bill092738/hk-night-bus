@@ -150,7 +150,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             }
             var layout = scene.Build();
             var street = new Street(GraphicsDevice, layout, _assets!, l);
-            l.Gpu(() => { RouteSigns.Draw(GraphicsDevice, _assets!, scene.Route, _fonts, _dots, depot); (_layout, _street) = (layout, street); });
+            l.Gpu(() => { RouteSigns.Draw(GraphicsDevice, _assets!, layout, _fonts, _dots, depot); (_layout, _street) = (layout, street); });
         });
         if (!_o.Unattended) return;
         _loader.Finish();
@@ -163,7 +163,8 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _lane = _home;
         _ride = NewRide();
         _ride.WaitAtEnd = _story != null;
-        if (_scene.At is { } at) _ride.Start(at);
+        _cars = new(_layout);
+        if (_scene.At is { } at) { _ride.Start(at); _cars.CatchUp(_ride.S, _ride.Speed); }
         if (_o.Signal is { } t && !_signalSet) { _ride.SetSignal(t); _signalSet = true; }
         _weather = new(_seed, _scene.Weather) { Fixed = _scene.Rain };
         _weather.Settle();
@@ -206,7 +207,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     }
 
     private Preset Current => _hold != null ? _presets[_hold] : 
-        Preset.Lerp(Preset.Lerp(_presets["oldtown"], _presets["walled"], _scene.Route.WalledBlend(_ride.S)), _presets["seafront"], Route.SeafrontBlend(_ride.S));
+        Preset.Lerp(Preset.Lerp(Preset.Lerp(_presets["oldtown"], _presets["walled"], _scene.Route.WalledBlend(Here)), _presets["seafront"], Route.SeafrontBlend(Here)), _presets["highway"], _scene.Route.HighwayBlend(Here));
+    /// <summary>Where the picture is taken from: the bus, or the camera that stands somewhere of its own.</summary>
+    private float Here => _eye != null && !_atTitle ? _eye[0] : _ride.S;
 
     private BusPose Pose()
     {
@@ -230,12 +233,20 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private Sound _sound = null!;
     private readonly float[] _signals = new float[8];
     private readonly List<Vehicle> _traffic = [];
+    private Traffic _cars = null!;
 
     /// <summary>People on the crossing, and two taxis on the side street: they pull up at the red, wait, and drive across when it turns green.</summary>
     private void MoveTraffic(float phase)
     {
         _traffic.Clear();
         _street.Moving.Clear();
+        foreach (var c in _cars.Cars)
+        {
+            var right = Vector3.Normalize(Vector3.Cross(c.Forward, Vector3.UnitY));
+            _traffic.Add(new(c.Model, new(c.Pos, right, Vector3.Cross(right, c.Forward), c.Forward, c.S, c.Speed), 0));
+            _street.Moving.Add(new(c.Pos + c.Forward * (c.Length / 2 + .12f) + Vector3.UnitY * .66f, c.Forward, new Vector3(1, .9f, .72f) * 3.2f, 0, .32f, c.S));
+            _street.Moving.Add(new(c.Pos - c.Forward * (c.Length / 2 + .12f) + Vector3.UnitY * .75f, -c.Forward, new Vector3(1, .05f, .03f) * 1.0f, 0, .3f, c.S));
+        }
         const float Far = 57, Wait = 12.2f, Arrive = 4, Settle = 15, Go = Signals.SideFrom + .8f;
         foreach (var j in _scene.Route.Junctions.Where(j => j.Signals))
         {
@@ -380,7 +391,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         // An open menu stops everything behind it; the main menu only keeps the bus at its stop.
         if (_atTitle) TitleUpdate(dt);
         if (_page != Page.None && !_o.Unattended || _atTitle) { if (!_o.Unattended) Input(); return; }
-        if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Update(dt); _weather.Update(dt, _ride.Speed); }
+        if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Update(dt); _cars.Update(dt, _ride.S, _ride.Speed); _weather.Update(dt, _ride.Speed); }
         if (_stroll != null && (!_o.Unattended || _frames > 0)) StrollOn(dt);
         if (_walk != null && (!_o.Unattended || _frames > 0)) WalkOn(dt);
         if (_boarded is { } id && (_boardedIn -= dt) <= 0) { _boarded = null; Tell(id); return; }
@@ -615,7 +626,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         ImGui.SetNextWindowPos(new(16, 16), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowSize(new Vector2(400, 640) * ImGui.GetIO().FontGlobalScale, ImGuiCond.FirstUseEver);
         ImGui.Begin("Look (Tab to close)");
-        string region = _hold ?? (Route.SeafrontBlend(_ride.S) > .5f ? "seafront" : _scene.Route.WalledBlend(_ride.S) < .5f ? "oldtown" : "walled");
+        string region = _hold ?? (_scene.Route.HighwayBlend(_ride.S) > .5f ? "highway" : Route.SeafrontBlend(_ride.S) > .5f ? "seafront" : _scene.Route.WalledBlend(_ride.S) < .5f ? "oldtown" : "walled");
         ImGui.Text($"{ImGui.GetIO().Framerate:F0} fps   seed {_seed}   {_ride.S / 1000:F3} km   {_ride.Speed * 3.6f:F0} km/h");
         ImGui.Text($"Editing preset: {region}");
         bool hold = _hold != null;

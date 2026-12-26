@@ -22,12 +22,13 @@ public class RouteTests
         Assert.True(Some.Select(r => (r.Length, r.Junctions[0].S)).Distinct().Count() > 250);
         Assert.All(Some.Where(r => !ReferenceEquals(r, Route.Default)), r =>
         {
-            Assert.InRange(r.Stops.Count, 5, Route.MaxStops);
-            Assert.InRange(r.Junctions.Count(j => j.Turn != Turn.None), 2, 4);
+            Assert.InRange(r.Stops.Count, r.Highway == null ? 5 : 3, Route.MaxStops);
+            Assert.InRange(r.Junctions.Count(j => j.Turn != Turn.None), 1, 4);
             Assert.True(r.Stops.Select(b => b.Name).Distinct().Count() == r.Stops.Count, "a stop has the name of another");
             Assert.True(r.Happenings.Count >= 2);
         });
-        Assert.True(Some.Average(r => r.Stops.Count) > 7);
+        Assert.True(Some.Where(r => r.Highway == null).Average(r => r.Stops.Count) > 7);
+        Assert.InRange(Some.Count(r => r.Highway != null), 300 * RouteMaker.HighwayPercent / 100 - 40, 300 * RouteMaker.HighwayPercent / 100 + 30);
         Assert.Contains(Some, r => r.Junctions.Any(j => j.Turn == Turn.Right) && r.Junctions.First(j => j.Turn != Turn.None).Turn == Turn.Right);
     }
 

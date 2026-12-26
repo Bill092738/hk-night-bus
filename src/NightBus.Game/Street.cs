@@ -38,7 +38,7 @@ public readonly record struct Vehicle(string Module, BusPose Pose, float Cabin, 
 public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, int Triangles, Vector3 Centre, float Radius);
 
 /// <summary>Turns a layout into vertex buffers. Everything is static, so light is baked per vertex on the CPU.</summary>
-public sealed class Street : IDisposable
+public sealed partial class Street : IDisposable
 {
     public List<Batch> Batches { get; } = [];
     public List<Emitter> Emitters { get; } = [];
@@ -104,6 +104,7 @@ public sealed class Street : IDisposable
                 foreach (int side in (int[])[-1, 1])
                     if (j.Opens(side)) jobs.Add(o => SideStreet(o, j, side, Near(j.S)));
         jobs.Add(o => Terminus(o, Near));
+        if (_l.Route.Highway is { } way) Highway(jobs, way, Near);
         foreach (var m in _l.Markings) jobs.Add(o => Paint(o, m, Near(m.On is { } f ? SectionOf(f.At(m.X, 0, m.S)) : m.S)));
         foreach (var m in _l.Masses) jobs.Add(o => Building(o, m, Near(SectionOf((m.A + m.B) / 2))));
         foreach (var a in _l.Alleys) jobs.Add(o => AlleyWalls(o, a, Near(a.S)));
@@ -167,7 +168,7 @@ public sealed class Street : IDisposable
     private void CollectEmitters()
     {
         foreach (var l in _l.Lamps.Where(l => l.Lit))
-            Emitters.Add(new(l.Pos, -Vector3.UnitY, Vector3.Zero, 20, 0.22f, l.S));
+            Emitters.Add(new(l.Pos, -Vector3.UnitY, Vector3.Zero, 20 * l.Power, 0.22f, l.S));
         foreach (var g in _l.Signs.Where(g => !_l.Route.Dark(g.S)))
         {
             var info = _a.Signs[g.Vertical ? "vertical" : "horizontal"][g.Cell];
@@ -252,11 +253,13 @@ public sealed class Street : IDisposable
         {
             var d = e.Pos - p;
             float d2 = d.LengthSquared();
-            if (d2 > 24 * 24) continue;
+            // Tall lamps reach further.
+            float reach = e.Sodium > 25 ? 34 : 24;
+            if (d2 > reach * reach) continue;
             float len = MathF.Sqrt(d2) + 1e-4f;
             float facing = Math.Max(0, Vector3.Dot(n, d) / len * .85f + .15f);
             if (e.Normal != Vector3.Zero) facing *= Math.Clamp(-Vector3.Dot(e.Normal, d) / len * .8f + .25f, 0, 1);
-            float edge = 1 - d2 / (24 * 24);
+            float edge = 1 - d2 / (reach * reach);
             float w = facing * edge * edge / (d2 + .5f + e.Size * e.Size);
             // Faint contributions are not worth a ray. The last stretch belongs to the lamp's own housing.
             if (w * (e.Neon.X + e.Neon.Y + e.Neon.Z + e.Sodium) > .005f && _blockers.Between(from, d / len, len - e.Size - .4f)) w *= Bounced;
@@ -349,6 +352,7 @@ public sealed class Street : IDisposable
         var pave = List(o, "Road", "paving");
         for (int s = from; s < Math.Min(from + 4, _l.Route.Length - 1); s++)
         {
+            if (_l.Route.Highway?.Has(s + .5f) == true) continue;
             Frame f0 = _l.Path.At(s), f1 = _l.Path.At(s + 1);
             float h0 = _l.Route.RoadHalf(s), h1 = _l.Route.RoadHalf(s + 1);
             var n = Vector3.Normalize(new Vector3(-f0.Forward.X * f0.Grade, 1, -f0.Forward.Z * f0.Grade));
@@ -610,7 +614,8 @@ public sealed class Street : IDisposable
             Frame On(float s) => m.On is { } f ? f with { Pos = f.Pos + f.Forward * s } : _l.Path.At(Math.Max(s, 0));
             Frame a = On(m.S + (t0 - .5f) * m.L), b = On(m.S + (t1 - .5f) * m.L);
             float Y = m.Y + .012f;
-            Quad(list, a.At(m.X - m.W / 2, Y), a.At(m.X + m.W / 2, Y), b.At(m.X + m.W / 2, Y), b.At(m.X - m.W / 2, Y), At(0, t0), At(1, t0), At(1, t1), At(0, t1), Vector3.UnitY, tint, new(1, 0, 0, 0), near);
+            float xa = m.X + (t0 - .5f) * m.Drift, xb = m.X + (t1 - .5f) * m.Drift;
+            Quad(list, a.At(xa - m.W / 2, Y), a.At(xa + m.W / 2, Y), b.At(xb + m.W / 2, Y), b.At(xb - m.W / 2, Y), At(0, t0), At(1, t0), At(1, t1), At(0, t1), Vector3.UnitY, tint, new(1, 0, 0, 0), near);
         }
     }
 

@@ -58,6 +58,7 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
     public float CruiseAt(float s)
     {
         float v = 6.6f - 1.2f * route.WalledBlend(s);
+        if (route.Highway is { } way && way.Has(s)) return way.Speed(s, v);
         // Slow before the front wheels start to turn, and faster again once the rear ones are straight.
         foreach (var h in route.Happenings)
             if (h.Kind == HappeningKind.Works && s < h.S + h.Half + HalfLength)
@@ -111,7 +112,7 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
             while (NextStop < route.Stops.Count - 1 && route.Stops[NextStop].S <= S) NextStop++;
             while (NextStop > 1 && route.Stops[NextStop - 1].S > S) NextStop--;
             NextStop = Math.Max(1, NextStop);
-            (Speed, Phase, Doors) = (Real(r.Speed, 0, 8), RidePhase.Driving, 0);
+            (Speed, Phase, Doors) = (Real(r.Speed, 0, Highway.Limit), RidePhase.Driving, 0);
         }
         (Paused, _committed, Ended) = (r.Paused, r.Committed, 0);
         (_happening, _held, Now, Past) = (0, 0, null, null);
