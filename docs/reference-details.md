@@ -477,3 +477,74 @@ the same way — shrink the footprint, stack uses, separate flows:
   over empty tarmac is the tell that it is not Hong Kong.
 - Separate stacking from boarding; give the taxi rank one lane.
 - Fix markings per the cage rule above.
+
+## Ambient sound candidates (licence-checked)
+
+Same inclusion rule. CC0 = use for anything, no credit needed;
+CC BY = credit line required (goes in THIRD_PARTY.md); royalty-free
+packs = paid licence, usable commercially per their agreement, but
+not redistributable as raw files. Verify the licence on the file
+page at download time and record it next to the asset.
+
+### Pedestrian crossing audible signal (the classic HK beep)
+
+The sound: slow regular beeps on red ("wait"), fast grouped beeps
+on green ("cross"), faster still as green flashes. Electronic
+audible traffic signals (eATS) replaced the mechanical units from
+April 2003 (Siemens RTB Kombi-III HK), deliberately keeping the
+recognisable tone; volume auto-adjusts to ambient noise (~80 dB
+day, ~60 dB night). So in 2005 the electronic version is correct,
+and its night-time level sits under traffic rather than over it.
+The tactile unit is the yellow box at elbow height on the pole,
+with a raised direction arrow; some have a push button.
+Source: https://www.td.gov.hk/tc/transport_in_hong_kong/pedestrians/pedestrian_crossing_facilities/electronic_audible_traffic_signal/index.html
+
+- [ ] **Best route: synthesise it.** The signal is a simple pulsed
+  tone; generating it in code (like the existing generated sounds)
+  is criterion (2), zero licence risk, and lets the game sync beep
+  rate to the actual light phase. Use recordings only as a timbre
+  reference.
+- [ ] Reference recording, **CC0**: "Hong Kong Pedestrian Crossing
+  Signal" by al.barbosa (Freesound, mirrored with licence note):
+  https://sfxfree.com/license/fs-150856
+- [ ] Reference recording, **CC BY 4.0**: "VOC_190213-1342_HK_Stoplight.wav"
+  by kevp888 via Freesound (credit required if shipped).
+- [ ] Reference recording, licence to verify on page: Lok Wah
+  crossing, evening, taxi pass-by, Zoom H5:
+  https://freesound.org/people/jumpbug99/sounds/699220/
+
+### Cantonese street chatter and shop spill
+
+- [ ] Freesound Hong Kong recordings (check each licence; many are
+  CC0/CC BY): street ambience Tai Ping Shan Street Sheung Wan;
+  wet-market and vendor-call recordings from 2007 (period-perfect);
+  "hong kong peak - mall entrance cantonese crowd walk and talk".
+  Search: https://freesound.org/browse/tags/?f=tag%3A%22kong%22+samplerate%3A48000
+- [ ] Mirrors with licence summaries (verify against Freesound
+  original before shipping): Hong Kong mall-entrance Cantonese
+  walla https://sfxfree.com/sound/fs-201290-hong-kong-mall-entrance-chatter ;
+  street-market chatter https://sfxfree.com/sound/fs-563718-hong-kong-street-market
+- [ ] Paid royalty-free packs (commercial use allowed, raw files not
+  redistributable — buy only if a specific bed is needed):
+  freetousesounds Hong Kong traffic library (Nathan Road signal
+  beeping + chatter, Kowloon Road night bus stop, taxi stand):
+  https://freetousesounds.bandcamp.com/album/hong-kong-traffic-sound-effects-library
+  Sham Shui Po / Choi Hung market Cantonese walla and vendor calls:
+  https://freetousesounds.bandcamp.com/album/market-sounds-hong-kong-sham-shui-po-market-ambience
+  Backstreet beds (air-conditioner drip, kitchen movements, light
+  Cantonese chatter) — very night-bus:
+  https://freetousesounds.bandcamp.com/album/hong-kong-urban-soundscape-backstreets
+- [ ] Shop spill specifics to look for or synthesise: convenience
+  store door chime, cha chaan teng cup/clatter and order calls,
+  mahjong tiles from an upper floor, TV/radio murmur from a shop
+  (avoid recognisable broadcast content — licence and period both),
+  air-conditioner condenser hum and condensate drip in alleys.
+
+### Wind, rain, harbour
+
+- [ ] Generic wind/rain beds are abundant CC0 on Freesound; prefer
+  recordings without birdsong or traffic signatures that read as
+  another country. Harbour edge: water lapping on seawall, distant
+  ferry horn (synthesise or CC0), rigging/mast clink at a typhoon
+  shelter. Wind through street-canyon gaps and awning flap pair
+  with the existing weather system.
