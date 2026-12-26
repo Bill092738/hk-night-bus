@@ -1,9 +1,10 @@
 # Changelog
 
 Notable changes to HK Night Bus, newest first. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There are no
-releases or version numbers yet, so each entry is one update pushed to
-`main`, named by its date and subject. What comes next is listed first.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each entry is one
+update pushed to `main`, named by its date and subject; an entry that starts
+with a version number is a [release](releasing.md) and includes everything
+below it. What comes next is listed first.
 
 ## Planned
 
@@ -18,6 +19,24 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **More city.** Other districts.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
+
+## 0.1.0 · 2026-12-25 · The first release
+
+The first packages to download. HK Night Bus is a small 3D game about sitting
+on the top deck of a night bus and looking out of the window, in an invented
+Hong Kong of about 2005.
+
+- **A free ride** on a route of its own every time: neon streets, rain,
+  crossroads, six to ten stops, and things that happen on the way.
+- **Two stories**, The Last Bus and Fourteen Upstairs, with choices, and
+  voices in Cantonese, Mandarin and English.
+- **A terminus** to walk about in: find your bus, tap your card, choose a seat
+  on either deck.
+- Weather, picture settings, saves, and menus in Chinese and English.
+- **A web page**, <https://bill092738.github.io/hk-night-bus/>, where every
+  number builds its street in the browser, with the game's own generator.
+- Known limits: you cannot get off on the way, and a new street takes a few
+  seconds to load.
 
 ## 2026-12-25 · An app for the Mac
 

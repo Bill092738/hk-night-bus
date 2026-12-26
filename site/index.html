@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HK Night Bus: a night ride through a rainy, invented Hong Kong</title>
+    <meta
+      name="description"
+      content="A small 3D game about sitting on the top deck of a night bus and looking out of the window. Free for Linux, Windows and macOS." />
+    <meta name="theme-color" content="#161616" />
+    <meta property="og:title" content="HK Night Bus" />
+    <meta property="og:description" content="Take the last bus. Look out of the window." />
+    <meta property="og:image" content="https://bill092738.github.io/hk-night-bus/ride.jpg" />
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <cds-skip-to-content href="#main"></cds-skip-to-content>
+    <cds-header aria-label="HK Night Bus">
+      <cds-header-name href="#" prefix="">
+        <img class="header-icon" src="./logo.png" alt="" width="24" height="24" />
+        HK Night Bus
+      </cds-header-name>
+      <cds-header-nav menu-bar-label="HK Night Bus">
+        <cds-header-nav-item href="#features" data-i18n="nav.features">Features</cds-header-nav-item>
+        <cds-header-nav-item href="#street" data-i18n="nav.street">Try a street</cds-header-nav-item>
+        <cds-header-nav-item href="#download" data-i18n="nav.download">Download</cds-header-nav-item>
+        <cds-header-nav-item href="https://github.com/Bill092738/hk-night-bus">GitHub</cds-header-nav-item>
+      </cds-header-nav>
+      <div class="cds--header__global">
+        <div class="language">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="17" height="17" fill="none" stroke-width="1" />
+            <text x="10" y="14.6" text-anchor="middle" font-size="12.5">文</text>
+          </svg>
+          <select id="language" aria-label="Language" autocomplete="off">
+            <option value="en" lang="en">English</option>
+            <option value="zh-HK" lang="zh-HK">繁體中文</option>
+          </select>
+          <svg class="language-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 11 3 6 3.7 5.3 8 9.6 12.3 5.3 13 6z"/></svg>
+        </div>
+      </div>
+    </cds-header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="cds--css-grid">
+          <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-7 hero-text">
+            <p class="eyebrow" data-i18n="hero.eyebrow">A small 3D game · Linux, Windows and macOS</p>
+            <h1 data-i18n="hero.title">Take the last bus. Look out of the window.</h1>
+            <p class="lead" data-i18n="hero.lead">Hong Kong around 2005, invented from end to end: rain on the glass, neon, wet tarmac. There is nothing to win. You pick a seat, and the bus drives.</p>
+            <div class="hero-actions">
+              <cds-button id="download-primary" href="#download" size="lg">
+                <span data-i18n="hero.download">Download</span>
+                <svg slot="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 7 12.3 6.3 8.5 10.1 8.5 1 7.5 1 7.5 10.1 3.7 6.3 3 7 8 12z"/><path d="M13,12v2H3v-2H2v2l0,0c0,0.6,0.4,1,1,1h10c0.6,0,1-0.4,1-1l0,0v-2H13z"/></svg>
+              </cds-button>
+              <cds-button kind="tertiary" href="#street" size="lg">
+                <span data-i18n="hero.street">Try a street here</span>
+              </cds-button>
+            </div>
+            <p class="release-line" data-release="{{release.state}}">
+              <span class="release-version"><span data-i18n="hero.version">Version</span> {{release.version}} · <time datetime="{{release.date}}">{{release.date}}</time> · </span><span data-i18n="hero.license">Free and open source (MIT)</span>
+            </p>
+          </div>
+          <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-9 hero-shot">
+            <video id="ride" poster="./ride.jpg" width="1280" height="720" muted loop playsinline preload="none" data-i18n-label="hero.video" aria-label="The view from the top deck: a rainy street with neon signs passes by.">
+              <source src="./ride.mp4" type="video/mp4" />
+            </video>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="cds--css-grid">
+          <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16">
+            <h2 data-i18n="features.title">What there is to see</h2>
+          </div>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="features.street.title">Never the same street</h3>
+            <p data-i18n="features.street.text">Every ride makes its own route: six to ten stops, crossroads, neon, shops and people, and things that happen on the way. The same number always makes the same street.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="features.rain.title">Rain worth watching</h3>
+            <p data-i18n="features.rain.text">It runs down the glass, drips from awnings, fills puddles and dries up again. Set the weather yourself or let it change.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="features.seat.title">Any seat you like</h3>
+            <p data-i18n="features.seat.text">Free seats on both decks, stairs included. Upstairs you hear the roof, downstairs the engine.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="features.foot.title">A terminus on foot</h3>
+            <p data-i18n="features.foot.text">Five bays, each with a letter and a colour. Find your bus, tap your card, choose a seat, and it leaves.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="features.stories.title">Two stories</h3>
+            <p data-i18n="features.stories.text">The Last Bus and Fourteen Upstairs: short ghostly rides with choices and more than one ending.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="features.voices.title">Three languages to listen to</h3>
+            <p data-i18n="features.voices.text">Stories and stops are spoken in Cantonese, Mandarin or English, whatever language you read in. The voices are computer-generated.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="features.light.title">Light with a past</h3>
+            <p data-i18n="features.light.text">The bus is lit by path tracing done beforehand. Lamps and neon sweep through it as you pass, and it mirrors itself in its windows.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="features.make.title">Write your own</h3>
+            <p data-i18n="features.make.text">A story is a folder with two text files. No code needed.</p>
+            <cds-link href="https://github.com/Bill092738/hk-night-bus/blob/main/docs/stories.md" data-i18n="features.make.link">How stories work</cds-link>
+          </cds-tile>
+        </div>
+      </section>
+
+      <section id="street" class="street">
+        <div class="band">
+          <div class="cds--css-grid">
+            <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-9">
+              <h2 data-i18n="street.title">Try a street</h2>
+              <p class="band-lead" data-i18n="street.lead">Every number is a street. This one is built right here, in your browser, by the game's own generator: the same C# code, compiled to WebAssembly. The picture is simpler than the game's.</p>
+            </div>
+            <form id="street-form" class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-7" autocomplete="off">
+              <label for="seed" data-i18n="street.number">Number of the street</label>
+              <div class="seed-row">
+                <input id="seed" inputmode="numeric" maxlength="10" value="1234" />
+                <button type="submit" data-i18n="street.go">Build it</button>
+                <button type="button" id="another" data-i18n="street.another">Another one</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="stage" id="stage" data-state="idle">
+          <canvas id="view" role="img" aria-label="A street at night, seen from above the bus"></canvas>
+          <div id="stop-names" aria-hidden="true"></div>
+          <p class="stage-note" id="stage-note" role="status"></p>
+          <div class="stage-tools">
+            <div role="group" aria-label="View" data-i18n-label="street.view">
+              <button type="button" data-mode="ride" aria-pressed="true" data-i18n="street.ride">Ride along</button>
+              <button type="button" data-mode="plan" aria-pressed="false" data-i18n="street.plan">Whole route</button>
+            </div>
+            <button type="button" id="pause" aria-pressed="false" data-i18n="street.pause">Pause</button>
+          </div>
+        </div>
+        <div class="cds--css-grid facts" id="facts" hidden>
+          <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-4">
+            <p class="route"><span id="fact-number"></span><span id="fact-destination"></span></p>
+            <p id="fact-command"><span data-i18n="street.command">The same street in the game:</span> <code id="command"></code></p>
+          </div>
+          <dl class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-12">
+            <div><dt data-i18n="fact.length">Length</dt><dd id="fact-length"></dd></div>
+            <div><dt data-i18n="fact.houses">Houses</dt><dd id="fact-houses"></dd></div>
+            <div><dt data-i18n="fact.signs">Signs</dt><dd id="fact-signs"></dd></div>
+            <div><dt data-i18n="fact.shops">Shops with an inside</dt><dd id="fact-shops"></dd></div>
+            <div class="wide"><dt data-i18n="fact.stops">Stops</dt><dd id="fact-stops"></dd></div>
+            <div class="wide"><dt data-i18n="fact.events">On the way</dt><dd id="fact-events"></dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="download" class="section section--layer">
+        <div class="cds--css-grid">
+          <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16">
+            <h2 data-i18n="download.title">Download</h2>
+            <p class="section-lead" data-i18n="download.lead">Unpack it and start it; nothing else needs to be installed. It is made for a computer with a graphics card of its own, and has lower picture settings for others.</p>
+          </div>
+          <cds-tile class="platform cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-5" data-platform="linux">
+            <h3>
+              Linux <span class="platform-arch">x86-64</span>
+            </h3>
+            <ol class="steps">
+              <li data-i18n="download.linux.step1">Unpack the archive.</li>
+              <li data-i18n="download.linux.step2">Start NightBus in the folder.</li>
+            </ol>
+            <div class="platform-buttons">
+              <cds-button href="{{release.linux}}">
+                <span data-i18n="download.linux.button">Download for Linux</span>
+                <svg slot="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 7 12.3 6.3 8.5 10.1 8.5 1 7.5 1 7.5 10.1 3.7 6.3 3 7 8 12z"/><path d="M13,12v2H3v-2H2v2l0,0c0,0.6,0.4,1,1,1h10c0.6,0,1-0.4,1-1l0,0v-2H13z"/></svg>
+              </cds-button>
+              <p class="file-name"><code>{{release.linux.name}}</code> <span>{{release.linux.size}}</span></p>
+            </div>
+          </cds-tile>
+          <cds-tile class="platform cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-5" data-platform="windows">
+            <h3>
+              Windows 10/11 <span class="platform-arch">x64</span>
+              <cds-tag type="warm-gray" size="sm" data-i18n="download.experimental">Experimental</cds-tag>
+            </h3>
+            <ol class="steps">
+              <li data-i18n="download.windows.step1">Unpack the zip.</li>
+              <li data-i18n="download.windows.step2">Start NightBus.exe in the folder.</li>
+              <li data-i18n="download.windows.step3">If Windows says "Windows protected your PC", choose More info, then Run anyway: the game is not code-signed.</li>
+            </ol>
+            <div class="platform-buttons">
+              <cds-button href="{{release.windows}}">
+                <span data-i18n="download.windows.button">Download for Windows</span>
+                <svg slot="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 7 12.3 6.3 8.5 10.1 8.5 1 7.5 1 7.5 10.1 3.7 6.3 3 7 8 12z"/><path d="M13,12v2H3v-2H2v2l0,0c0,0.6,0.4,1,1,1h10c0.6,0,1-0.4,1-1l0,0v-2H13z"/></svg>
+              </cds-button>
+              <p class="file-name"><code>{{release.windows.name}}</code> <span>{{release.windows.size}}</span></p>
+            </div>
+          </cds-tile>
+          <cds-tile class="platform cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-6" data-platform="mac">
+            <h3>
+              macOS <span class="platform-arch" data-i18n="download.mac.version">13 or later</span>
+              <cds-tag type="warm-gray" size="sm" data-i18n="download.experimental">Experimental</cds-tag>
+            </h3>
+            <ol class="steps">
+              <li data-i18n="download.mac.step1">Unpack the zip and move the app to Applications.</li>
+              <li data-i18n="download.mac.step2">Open it once. macOS blocks it, because Apple has not checked it.</li>
+              <li data-i18n="download.mac.step3">Open System Settings, Privacy &amp; Security, and click Open Anyway. After that it opens like any other app.</li>
+            </ol>
+            <div class="platform-buttons">
+              <cds-button href="{{release.macArm}}">
+                <span data-i18n="download.mac.arm">For Apple silicon</span>
+                <svg slot="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 7 12.3 6.3 8.5 10.1 8.5 1 7.5 1 7.5 10.1 3.7 6.3 3 7 8 12z"/><path d="M13,12v2H3v-2H2v2l0,0c0,0.6,0.4,1,1,1h10c0.6,0,1-0.4,1-1l0,0v-2H13z"/></svg>
+              </cds-button>
+              <p class="file-name"><code>{{release.macArm.name}}</code> <span>{{release.macArm.size}}</span></p>
+              <cds-button href="{{release.macIntel}}">
+                <span data-i18n="download.mac.intel">For Intel</span>
+                <svg slot="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 7 12.3 6.3 8.5 10.1 8.5 1 7.5 1 7.5 10.1 3.7 6.3 3 7 8 12z"/><path d="M13,12v2H3v-2H2v2l0,0c0,0.6,0.4,1,1,1h10c0.6,0,1-0.4,1-1l0,0v-2H13z"/></svg>
+              </cds-button>
+              <p class="file-name"><code>{{release.macIntel.name}}</code> <span>{{release.macIntel.size}}</span></p>
+            </div>
+          </cds-tile>
+          <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 download-notes">
+            <p data-i18n="download.note">Experimental means that the package is built and checked automatically, but nobody has played it on such a computer yet. If you do, please tell us how it went.</p>
+            <p>
+              <cds-link href="{{release.checksums}}">SHA256SUMS</cds-link>
+              <cds-link href="https://github.com/Bill092738/hk-night-bus/releases" data-i18n="download.releases">All releases</cds-link>
+              <cds-link href="https://github.com/Bill092738/hk-night-bus/issues" data-i18n="download.issues">Report a problem</cds-link>
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="cds--css-grid">
+        <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16">
+          <p data-i18n="footer.disclaimer">The city, the bus company, the routes and all shop names are fictional.</p>
+          <p class="footer-links">
+            <cds-link href="https://github.com/Bill092738/hk-night-bus">GitHub</cds-link>
+            <cds-link href="https://github.com/Bill092738/hk-night-bus/blob/main/docs/CHANGELOG.md" data-i18n="footer.changelog">Changelog</cds-link>
+            <cds-link href="https://github.com/Bill092738/hk-night-bus/blob/main/THIRD_PARTY.md" data-i18n="footer.assets">Where everything comes from</cds-link>
+            <cds-link href="./licenses.txt" data-i18n="footer.license">Licences</cds-link>
+          </p>
+          <p class="footer-credit" data-i18n="footer.credit">Code MIT, own models and pictures CC BY 4.0. Built with the Carbon Design System.</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

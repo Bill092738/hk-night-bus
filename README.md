@@ -22,6 +22,8 @@ Every street is generated from a seed. It starts at a harbour terminus, runs
 through an old shopping street with a crossroads and ends in a dense walled
 block. The city, the bus company, the route and all shop names are fictional.
 
+**[Web page and downloads](https://bill092738.github.io/hk-night-bus/)** · [All releases](https://github.com/Bill092738/hk-night-bus/releases)
+
 > **Status: look demo.** Generated routes of about 1,000 m with 6 to 10 stops,
 > a ride of about five minutes, and two short stories. You cannot
 > get off the bus yet. See [Limitations](#limitations).
@@ -66,7 +68,9 @@ Checked ones work today.
 
 ## Quick start
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a graphics card. All assets are in the repository.
+To play, download a package for Linux, Windows or macOS from the [releases](https://github.com/Bill092738/hk-night-bus/releases), unpack it and start it.
+
+To run it from the source, you need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a graphics card. All assets are in the repository.
 
 ```sh
 git clone https://github.com/Bill092738/hk-night-bus.git
@@ -165,7 +169,7 @@ dotnet run --project src/NightBus.Tools -c Release -- check 1000
 dotnet test -c Release
 ```
 
-`scripts/publish.sh` makes self-contained packages in `dist/`: folders for Linux and Windows, and an app in a zip for Macs with Apple silicon (`arm64`) or Intel (`x86_64`). All of them can be made on Linux; `scripts/publish.sh osx-arm64` makes just one.
+`scripts/publish.sh` makes self-contained packages in `dist/`: folders and archives for Linux and Windows, and an app in a zip for Macs with Apple silicon (`arm64`) or Intel (`x86_64`). All of them can be made on Linux; `scripts/publish.sh osx-arm64` makes just one.
 
 The Mac app needs macOS 13 or later. It is not notarized by Apple, so the first start is blocked: open System Settings > Privacy & Security and click "Open Anyway" ([Apple's guide](https://support.apple.com/guide/mac-help/mh40616/mac)). The zip has the steps in English and Chinese.
 
@@ -189,6 +193,8 @@ python3 scripts/make_sounds.py DIR2
 ├── blender/               # Python scripts that build the models
 ├── scripts/               # Textures, voices, sounds, asset build, packaging
 ├── stories/               # One folder per story
+├── site/                  # The web page, with the street generator as WebAssembly
+├── packaging/             # What goes into the Mac app
 ├── assets/                # Generated and downloaded assets, look presets
 ├── licenses/              # Licence texts shipped with the packages
 └── docs/                  # Design, architecture, real-world references

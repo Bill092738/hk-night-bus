@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- The version of the game. A release is the tag of the same name, see docs/releasing.md. -->
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

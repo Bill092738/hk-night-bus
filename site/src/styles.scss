@@ -1,0 +1,602 @@
+// Carbon's global styles (reset, type, grid, the Gray 100 theme) plus the
+// page's own layout, on the pattern of MinePractice's page. The components
+// bring their styles in their shadow DOM; they pick up the theme through
+// --cds-* custom properties.
+//
+// The accent is the orange of a sodium lamp instead of Carbon's blue. It is
+// so bright that what is written on it has to be dark.
+
+@use "@carbon/styles/scss/config" with (
+  $css--font-face: false
+);
+@use "@carbon/styles/scss/reset";
+@use "@carbon/styles/scss/themes";
+@use "@carbon/styles/scss/theme";
+@use "@carbon/styles/scss/grid";
+@use "@carbon/styles/scss/type";
+@use "@carbon/styles/scss/spacing" as *;
+@use "@carbon/styles/scss/breakpoint" as *;
+
+$accent: #ff6a1a;
+$accent-hover: #ff8340;
+$accent-active: #e4550a;
+$ink: #161616;
+
+:root {
+  @include theme.theme(themes.$g100);
+
+  color-scheme: dark;
+  --cds-interactive: #{$accent};
+  --cds-focus: #{$accent};
+  --cds-focus-inset: #{$ink};
+  --cds-border-interactive: #{$accent};
+  --cds-background-brand: #{$accent};
+  --cds-link-primary: #{$accent-hover};
+  --cds-link-primary-hover: #ffa371;
+  --cds-link-visited: #{$accent-hover};
+  --cds-button-primary: #{$accent};
+  --cds-button-primary-hover: #{$accent-hover};
+  --cds-button-primary-active: #{$accent-active};
+  --cds-button-tertiary: #{$accent};
+  --cds-button-tertiary-hover: #{$accent};
+  --cds-button-tertiary-active: #{$accent-active};
+
+  --page-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+:root:lang(zh-HK) {
+  --page-font: "IBM Plex Sans", "PingFang HK", "Microsoft JhengHei UI", "Noto Sans CJK HK", "Noto Sans HK",
+    "Noto Sans CJK TC", system-ui, sans-serif;
+}
+
+html {
+  scroll-padding-block-start: $spacing-09;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  font-family: var(--page-font);
+  background: var(--cds-background);
+  color: var(--cds-text-primary);
+}
+
+// Components show nothing until they're defined, instead of their raw text.
+:not(:defined) {
+  visibility: hidden;
+}
+
+cds-button {
+  --cds-text-on-color: #{$ink};
+  --cds-icon-on-color: #{$ink};
+}
+
+code {
+  @include type.type-style("code-01");
+}
+
+h1 {
+  @include type.type-style("fluid-display-01", $fluid: true);
+  font-family: inherit;
+  font-weight: 300;
+  margin-block-end: $spacing-06;
+  text-wrap: balance;
+}
+
+h2 {
+  @include type.type-style("fluid-heading-05", $fluid: true);
+  font-family: inherit;
+  font-weight: 300;
+  margin-block-end: $spacing-07;
+}
+
+h3 {
+  @include type.type-style("heading-03");
+  font-family: inherit;
+  margin-block-end: $spacing-04;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $spacing-03;
+}
+
+p {
+  @include type.type-style("body-02");
+  font-family: inherit;
+}
+
+// Header
+
+.header-icon {
+  margin-inline-end: $spacing-03;
+  vertical-align: middle;
+}
+
+.language {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  svg {
+    position: absolute;
+    inset-inline-start: $spacing-04;
+    pointer-events: none;
+    fill: var(--cds-icon-secondary);
+  }
+
+  rect {
+    stroke: var(--cds-icon-secondary);
+  }
+
+  text {
+    font-family: "PingFang HK", "Microsoft JhengHei UI", "Noto Sans CJK TC", sans-serif;
+  }
+
+  .language-arrow {
+    inset-inline: auto $spacing-04;
+  }
+
+  select {
+    @include type.type-style("body-compact-01");
+    font-family: inherit;
+    block-size: 100%;
+    padding-inline: $spacing-08 $spacing-08;
+    appearance: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--cds-text-secondary);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--cds-background-hover);
+      color: var(--cds-text-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--cds-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  option {
+    background: var(--cds-background);
+    color: var(--cds-text-primary);
+  }
+}
+
+cds-link {
+  display: inline-flex;
+}
+
+main {
+  padding-block-start: $spacing-09; // under Carbon's fixed 48px header
+}
+
+// Hero
+
+.hero {
+  padding-block: $spacing-10 $spacing-11;
+  border-block-end: 1px solid var(--cds-border-subtle);
+
+  .cds--css-grid {
+    align-items: center;
+    row-gap: $spacing-09;
+  }
+}
+
+.eyebrow {
+  @include type.type-style("label-02");
+  font-family: inherit;
+  color: var(--cds-text-secondary);
+  margin-block-end: $spacing-05;
+}
+
+.lead {
+  @include type.type-style("fluid-paragraph-01", $fluid: true);
+  font-family: inherit;
+  color: var(--cds-text-secondary);
+  max-inline-size: 36rem;
+  margin-block-end: $spacing-08;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-05;
+  margin-block-end: $spacing-06;
+}
+
+.release-line {
+  @include type.type-style("helper-text-02");
+  font-family: inherit;
+  color: var(--cds-text-secondary);
+
+  &[data-release="none"] .release-version {
+    display: none;
+  }
+}
+
+.hero-shot video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #000;
+  border: 1px solid var(--cds-border-subtle);
+}
+
+// Sections
+
+.section {
+  padding-block: $spacing-10 $spacing-11;
+}
+
+.section--layer {
+  background: var(--cds-layer);
+
+  cds-tile {
+    background: var(--cds-background);
+  }
+}
+
+.section-lead {
+  color: var(--cds-text-secondary);
+  max-inline-size: 48rem;
+  margin-block: -$spacing-04 $spacing-08;
+}
+
+.cds--css-grid {
+  row-gap: $spacing-05;
+}
+
+.feature {
+  min-block-size: 11rem;
+
+  p {
+    color: var(--cds-text-secondary);
+    margin-block-end: $spacing-05;
+  }
+}
+
+// Try a street
+
+.band {
+  background: $accent;
+  color: $ink;
+  padding-block: $spacing-09 $spacing-08;
+
+  h2 {
+    margin-block-end: $spacing-05;
+  }
+
+  .cds--css-grid {
+    align-items: end;
+    row-gap: $spacing-07;
+  }
+
+  label {
+    @include type.type-style("label-01");
+    font-family: inherit;
+    display: block;
+    margin-block-end: $spacing-03;
+  }
+}
+
+.band-lead {
+  max-inline-size: 42rem;
+}
+
+.seed-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+
+  input,
+  button {
+    @include type.type-style("body-compact-01");
+    font-family: inherit;
+    block-size: 3rem;
+    border: 0;
+    border-radius: 0;
+    padding-inline: $spacing-05;
+    background: $ink;
+    color: #f4f4f4;
+  }
+
+  input {
+    flex: 1 1 8rem;
+    min-inline-size: 7rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover {
+      background: #393939;
+    }
+
+    &:active {
+      background: #525252;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+  }
+}
+
+.stage {
+  position: relative;
+  block-size: clamp(22rem, 62vh, 44rem);
+  background: #0c0907;
+  overflow: hidden;
+
+  canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: grab;
+    touch-action: pan-y;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &[data-state="failed"] {
+    block-size: 12rem;
+
+    canvas,
+    .stage-tools {
+      display: none;
+    }
+  }
+}
+
+.stage-note {
+  @include type.type-style("body-compact-01");
+  font-family: inherit;
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  transform: translate(-50%, -50%);
+  padding: $spacing-04 $spacing-05;
+  background: rgba(22, 22, 22, 0.85);
+  text-align: center;
+  pointer-events: none;
+
+  &:empty {
+    display: none;
+  }
+
+  [data-state="ready"] & {
+    inset-block-start: auto;
+    inset-block-end: $spacing-09;
+  }
+}
+
+.stage-tools {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+
+  button {
+    @include type.type-style("body-compact-01");
+    font-family: inherit;
+    pointer-events: auto;
+    block-size: 2.5rem;
+    padding-inline: $spacing-05;
+    border: 0;
+    border-radius: 0;
+    background: rgba(38, 38, 38, 0.88);
+    color: #f4f4f4;
+    cursor: pointer;
+
+    &:hover {
+      background: #474747;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--cds-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  [data-mode][aria-pressed="true"] {
+    background: #f4f4f4;
+    color: $ink;
+  }
+}
+
+#stop-names {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  span {
+    @include type.type-style("label-01");
+    font-family: inherit;
+    position: absolute;
+    transform: translate(0.5rem, -50%);
+    white-space: nowrap;
+    color: #fff;
+    text-shadow: 0 0 3px #000, 0 0 6px #000;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: -0.75rem;
+      inset-block-start: calc(50% - 4px);
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 50%;
+      background: $accent;
+      box-shadow: 0 0 0 2px $ink;
+    }
+
+    &.left {
+      transform: translate(calc(-100% - 0.5rem), -50%);
+
+      &::before {
+        inset-inline: auto -0.75rem;
+      }
+    }
+  }
+}
+
+.facts[hidden] {
+  display: none;
+}
+
+.facts {
+  padding-block: $spacing-07 $spacing-09;
+
+  .route {
+    @include type.type-style("heading-05");
+    font-family: inherit;
+    font-weight: 400;
+    margin-block-end: $spacing-03;
+
+    span:first-child {
+      color: $accent;
+      margin-inline-end: $spacing-04;
+    }
+  }
+
+  #fact-command,
+  dt {
+    @include type.type-style("label-01");
+    font-family: inherit;
+    color: var(--cds-text-secondary);
+  }
+
+  code {
+    color: var(--cds-text-primary);
+    white-space: nowrap;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: $spacing-05;
+  }
+
+  dd {
+    @include type.type-style("body-compact-02");
+    font-family: inherit;
+    margin: $spacing-02 0 0;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+// Downloads
+
+.platform {
+  display: flex;
+  flex-direction: column;
+  padding: $spacing-07;
+}
+
+.platform-buttons {
+  margin-block-start: auto;
+
+  cds-button {
+    max-inline-size: 100%;
+  }
+}
+
+// The visitor's own system gets the accent edge.
+.platform--yours {
+  box-shadow: inset 0 4px 0 0 var(--cds-interactive);
+}
+
+.platform-arch {
+  @include type.type-style("body-compact-01");
+  font-family: inherit;
+  color: var(--cds-text-secondary);
+}
+
+.file-name {
+  @include type.type-style("helper-text-01");
+  font-family: inherit;
+  color: var(--cds-text-secondary);
+  margin-block: $spacing-03 $spacing-05;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  list-style: decimal;
+  padding-inline-start: $spacing-06;
+  margin-block-end: $spacing-07;
+
+  li {
+    @include type.type-style("body-01");
+    font-family: inherit;
+    margin-block-end: $spacing-03;
+  }
+}
+
+.download-notes {
+  margin-block-start: $spacing-05;
+
+  p {
+    @include type.type-style("body-01");
+    font-family: inherit;
+    color: var(--cds-text-secondary);
+    max-inline-size: 48rem;
+    margin-block-end: $spacing-04;
+  }
+
+  cds-link {
+    margin-inline-end: $spacing-06;
+  }
+}
+
+// Footer
+
+.footer {
+  padding-block: $spacing-09;
+  border-block-start: 1px solid var(--cds-border-subtle);
+
+  p {
+    @include type.type-style("body-01");
+    font-family: inherit;
+    margin-block-end: $spacing-05;
+  }
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-06;
+}
+
+.footer-credit {
+  color: var(--cds-text-secondary);
+}
+
+@include breakpoint-down(md) {
+  // Carbon's small grid has no outer margin; text shouldn't touch the edge.
+  .cds--css-grid {
+    padding-inline: $spacing-05;
+  }
+
+  .hero {
+    padding-block: $spacing-08 $spacing-09;
+  }
+}

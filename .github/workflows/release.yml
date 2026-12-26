@@ -1,0 +1,132 @@
+# A release: push a tag that is the version in Directory.Build.props (0.1.0, no v). Builds the four packages, tries
+# them on Linux, Windows and macOS, publishes them, and rebuilds the web page with the new links.
+# Started by hand (Actions, Release, Run workflow) it does everything but publish. See docs/releasing.md.
+name: Release
+
+on:
+  push:
+    tags: ["[0-9]*.[0-9]*.[0-9]*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - name: Version
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but Directory.Build.props says $version" >&2; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p dist
+          scripts/release-notes.sh "$version" > dist/notes.md
+      - name: Tests
+        run: |
+          dotnet test -c Release
+          dotnet run --project src/NightBus.Tools -c Release -- check 1000
+      - name: Packages
+        run: |
+          scripts/publish.sh
+          cd dist && sha256sum HK-Night-Bus-* > SHA256SUMS && cat SHA256SUMS
+      # The runner has no graphics card; Mesa draws in software, slowly but with the same OpenGL.
+      - name: Try the Linux package
+        timeout-minutes: 12
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+          mkdir try && tar xzf dist/HK-Night-Bus-*-linux-x86_64.tar.gz -C try && cd /
+          SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x720x24" \
+            "$GITHUB_WORKSPACE/try/hk-night-bus/NightBus" --hub --size 640x360 --scale 1 --screenshot "$GITHUB_WORKSPACE/try/linux.png" --exit
+          test -s "$GITHUB_WORKSPACE/try/linux.png"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-picture
+          path: try/linux.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          compression-level: 0
+          path: |
+            dist/HK-Night-Bus-*
+            dist/SHA256SUMS
+            dist/notes.md
+
+  windows:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+      # Without a graphics card there is no picture here. This shows that the program and its .NET start: it answers a
+      # word it does not know with exit code 2.
+      - name: Try the Windows package
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-Item *-windows-x64.zip) try
+          $p = Start-Process "try/HK Night Bus/NightBus.exe" -ArgumentList "--what" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 2) { throw "NightBus.exe ended with $($p.ExitCode)" }
+
+  macos:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-latest, arch: arm64 }
+          - { runner: macos-15-intel, arch: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+      - name: Check the signature and start it
+        run: |
+          mkdir try && ditto -xk *-macos-${{ matrix.arch }}.zip try
+          app="try/HK Night Bus.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          plutil -lint "$app/Contents/Info.plist"
+          code=0; "$app/Contents/MacOS/NightBus" --what > /dev/null 2>&1 || code=$?
+          [ "$code" = 2 ] || { echo "NightBus ended with $code" >&2; exit 1; }
+      # Runners are virtual machines, whose OpenGL may not do: worth trying, but no reason to hold back a release.
+      - name: Take a picture
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          cd / && "$GITHUB_WORKSPACE/try/HK Night Bus.app/Contents/MacOS/NightBus" --hub --size 640x360 --scale 1 --screenshot "$GITHUB_WORKSPACE/mac.png" --exit
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: macos-picture-${{ matrix.arch }}
+          path: mac.png
+          if-no-files-found: ignore
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [package, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write # to start pages.yml
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+      # Versions below 1.0 are marked as pre-releases.
+      - name: Publish
+        run: |
+          pre=""; case "$GITHUB_REF_NAME" in 0.*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag $pre \
+            --title "HK Night Bus $GITHUB_REF_NAME" --notes-file notes.md HK-Night-Bus-* SHA256SUMS
+      - name: Update the web page
+        continue-on-error: true
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

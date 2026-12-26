@@ -38,4 +38,15 @@ These are downloaded from NuGet and not stored here. The packages carry their li
 | StbTrueTypeSharp, StbImageSharp | Unlicense or MIT | None under the Unlicense |
 | OpenAL Soft | LGPL 2 or later (parts BSD 3-Clause) | Keep the notice, say where the source is (https://github.com/kcat/openal-soft), and leave it a separate library file that can be replaced, as it is now |
 
+## Only on the web page (`site/`)
+
+Downloaded from npm when the page is built, not stored here. Their licence texts are written into the page's `licenses.txt`.
+
+| Library | Licence |
+|---|---|
+| Carbon Design System (`@carbon/styles`, `@carbon/web-components`) | Apache 2.0 |
+| Lit | BSD 3-Clause |
+| IBM Plex Sans | SIL OFL 1.1 |
+| .NET runtime, as WebAssembly | MIT |
+
 ShadowDusk (MIT) and xunit (Apache 2.0) are used only to build and test.

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# made by scripts/build-street.sh and scripts/release-info.ts
+public/street/
+src/generated/

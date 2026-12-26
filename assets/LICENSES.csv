@@ -34,3 +34,4 @@ sounds/tap.ogg;knock_green.ogg;knock_flash.ogg;knock_red.ogg,scripts/make_sounds
 voice/*;../stories/*/voice/*,scripts/make_voices.py,this project,CC-BY-4.0,2026-12-25,computer-generated speech; invented voices; made with Ming-3.0-tts-0.5B (MIT)
 textures/cab_seat.jpg;cab_floor.jpg;cab_rail.jpg;cab_sheet.jpg,scripts/make_cabin_textures.py,this project,CC-BY-4.0,2026-12-25,generated; own patterns and wording; lettering in Noto Sans CJK (OFL-1.1)
 textures/ext_sheet.png,scripts/make_cabin_textures.py,this project,CC-BY-4.0,2026-12-25,generated; fictional operator plate and advert; lettering in LXGW WenKai TC and Noto Sans CJK (OFL-1.1)
+../site/public/ride.mp4;../site/public/ride.jpg;../site/public/icon.png;../site/public/logo.png;../site/public/apple-touch-icon.png;../site/src/assets/signs_v.webp;../site/src/assets/signs_h.webp,this game,this project,CC-BY-4.0,2026-12-25,recordings of the game and smaller copies of its icon and signs for the web page
