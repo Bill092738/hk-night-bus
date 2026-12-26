@@ -8,7 +8,8 @@ public readonly record struct Car(string Model, Vector3 Pos, Vector3 Forward, fl
 /// <summary>
 /// Traffic on the expressway of a route. Everybody comes out of the road at the foot of a ramp, turning left, takes a lane,
 /// and turns left again at the other end; whoever is slower ahead is not run over. Cars that go the way of the bus set off
-/// behind it and overtake. It is for looks only: the bus never waits for them, they keep out of its way.
+/// behind it and overtake. They keep out of the way of the bus, and it slows down behind them where everybody has to
+/// get into one lane.
 /// </summary>
 public sealed class Traffic
 {
@@ -72,7 +73,7 @@ public sealed class Traffic
         float along = u - a - Bend;
         if (along > Main) return (Turn(foot1, along - Main, true), foot1);
         float s = foot0 + dir * (Radius + along), part = Smooth(Math.Min(along - 14, Main - 14 - along) / Merge);
-        float X(float q) => m.Far ? h.FarLane(0, q) - part * m.Lane * Highway.LaneWidth : h.Shift(q) + part * m.Lane * Highway.LaneWidth;
+        float X(float q) => m.Far ? h.FarLane(0, q) - part * m.Lane * h.Pitch(q) : float.Lerp(h.Lane(0, q), h.Lane(m.Lane, q), part);
         var g = _l.Path.At(s);
         float slide = (X(s + 1) - X(s - 1)) / 2;
         var fwd = Vector3.Normalize((g.Forward + g.Right * slide) * dir + Vector3.UnitY * g.Grade * dir);
@@ -104,6 +105,12 @@ public sealed class Traffic
             // Slowly round the corners.
             if (left > 0) pace = Math.Min(pace, MathF.Sqrt(6.5f * 6.5f + 2 * 1.6f * left)); else pace = left > -Bend ? 6.5f : 10;
             if (begun < 0) pace = begun > -Bend - 1 ? 6 : Math.Min(pace, MathF.Sqrt(36 + 2 * 1.6f * (-begun - Bend)));
+            // Slowly through the toll plaza.
+            if (h.HasToll && begun > 0 && left > 0)
+            {
+                float s = m.Far ? h.To - FootIn - Radius - begun : h.From + FootIn + Radius + begun, d = (m.Far ? s - h.TollAt : h.TollAt - s) - Highway.TollHalf;
+                if (d > -2 * Highway.TollHalf) pace = Math.Min(pace, MathF.Sqrt(8 * 8 + 2 * 1.4f * Math.Max(0, d)));
+            }
             float half = Models[m.Model].Length / 2, line = -begun - Bend - 4 - half;
             // They wait for the bus to come out of its street, and set off behind it.
             if (!m.Far && line > 0 && bus < h.From + 22) pace = Math.Min(pace, MathF.Sqrt(2 * 1.5f * Math.Max(0, line - .3f)));
@@ -116,6 +123,20 @@ public sealed class Traffic
         }
         foreach (var m in _cars) m.U += Math.Max(0, m.Speed) * dt;
         _cars.RemoveAll(m => m.U > End(m.Far));
+    }
+
+    /// <summary>The speed at which the bus stays behind whoever is in its lane, or about to be.</summary>
+    public float Allows(float bus)
+    {
+        if (_h is not { } h || !h.Has(bus)) return float.MaxValue;
+        float v = float.MaxValue, busU = MainAt(false) + bus - (h.From + FootIn + Radius), end = MainAt(false) + Main;
+        foreach (var m in _cars)
+        {
+            if (m.Far || m.U <= busU + 3 || m.U > end + 1 || m.U - busU > 70 || end - m.U > Merge + 14 && m.U - MainAt(false) > 60) continue;
+            float gap = m.U - busU - (Models[m.Model].Length + BusLength) / 2;
+            v = Math.Min(v, Math.Max(gap > 4 ? 2 : 0, m.Speed + Math.Max(-4, (gap - 7 - .5f * m.Speed) * .28f)));
+        }
+        return v;
     }
 
     /// <summary>Speed that keeps a second and a half to the one ahead.</summary>

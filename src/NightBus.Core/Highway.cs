@@ -54,15 +54,23 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     public float Shift(float s) => Aside * ByPlatform(s);
     public float Veer(float s) => Shift(s + .5f) - Shift(s - .5f);
 
+    /// <summary>The toll plaza of a tunnel lies beside the platforms: the lanes spread out, with a booth between every two.</summary>
+    [JsonIgnore] public bool HasToll => HasInterchange && HasTunnel;
+    public const float Island = 2.3f, TollHalf = 9, TollTaper = 62;
+    [JsonIgnore] public float TollAt => Interchange - 6;
+    public float ByToll(float s) => !HasToll ? 0 : 1 - Smooth((Math.Abs(s - TollAt) - TollHalf) / TollTaper);
+    /// <summary>From the middle of one lane to that of the next.</summary>
+    public float Pitch(float s) => LaneWidth + Island * ByToll(s);
+
     /// <summary>Middle of a lane. 0 is by the hard shoulder.</summary>
-    public float Lane(int lane, float s) => Shift(s) + lane * LaneWidth;
+    public float Lane(int lane, float s) => NearLeft(s) + (lane + .5f) * Pitch(s);
     public float NearLeft(float s) => Shift(s) - LaneWidth / 2;
-    public float NearRight(float s) => NearLeft(s) + Lanes * LaneWidth;
+    public float NearRight(float s) => NearLeft(s) + Lanes * Pitch(s);
     public float Middle(float s) => NearRight(s) + Reserve / 2;
     public float FarLeft(float s) => NearRight(s) + Reserve;
-    public float FarRight(float s) => FarLeft(s) + Lanes * LaneWidth;
+    public float FarRight(float s) => FarLeft(s) + Lanes * Pitch(s);
     /// <summary>Lane 0 of the other carriageway is by its own hard shoulder, furthest right.</summary>
-    public float FarLane(int lane, float s) => FarRight(s) - (lane + .5f) * LaneWidth;
+    public float FarLane(int lane, float s) => FarRight(s) - (lane + .5f) * Pitch(s);
     /// <summary>Inner faces of the parapets.</summary>
     public float DeckLeft(float s) => -LaneWidth / 2 - Shoulder - PlatformWidth * Smooth(ByPlatform(s) * 2 - 1);
     public float DeckRight(float s) => FarRight(s) + Shoulder;
@@ -86,6 +94,10 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     public float OnLand(float s) => Land is not { To: > 0 } l ? 0 : Math.Min(Smooth((s - l.From + Foot) / Foot), Smooth((l.To + Foot - s) / Foot));
     /// <summary>How far below the road the ground is.</summary>
     public float Under(float s) => Lift(s) * (1 - OnLand(s));
+    /// <summary>How high the slopes beside the road are: hills about as tall as a house, and higher where the tunnel goes in.</summary>
+    public float Rise(float s) => OnLand(s) * (7 + 2.2f * MathF.Sin(s * .047f) + 1.3f * MathF.Sin(s * .131f + 1) + (HasTunnel ? 8 * Smooth(1 - Math.Max(TunnelFrom - s, s - TunnelTo) / 45) : 0));
+    /// <summary>1 under the roof of the tunnel, where no rain falls.</summary>
+    public float Covered(float s) => !HasTunnel ? 0 : Smooth((Math.Min(s - TunnelFrom, TunnelTo - s) + 3) / 8);
     public bool InTunnel(float s, float margin = 0) => HasTunnel && s > TunnelFrom - margin && s < TunnelTo + margin;
 
     /// <summary>What the driver keeps to at s.</summary>

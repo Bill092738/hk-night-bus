@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace NightBus.Core;
 
-public enum PanelKind { Ahead, Exit, Interchange, Start, End, Count3, Count2, Count1, Back, Tunnel }
+public enum PanelKind { Ahead, Exit, Interchange, Start, End, Count3, Count2, Count1, Back, Tunnel, Open }
 /// <summary>A sign over or beside the expressway. S and X are its middle, Y its lower edge above the road; Far ones face the other carriageway.</summary>
 public readonly record struct Panel(PanelKind Kind, float S, float X, float Y, float W, float H, bool Far, string Name = "", string English = "", string Tag = "")
 {
@@ -26,6 +26,9 @@ public sealed partial class StreetLayout
     private void BuildHighway(Highway h)
     {
         Houses(h);
+        Platforms(h);
+        Plaza(h);
+        Hills(h);
         FootRoads(h);
         Lanes(h);
         for (float s = h.From + Highway.Apron + 9; s < h.To - Highway.Apron - 6; s += 32)
@@ -131,6 +134,87 @@ public sealed partial class StreetLayout
         }
     }
 
+    /// <summary>An interchange: shelters along the platform, queues, a hut, and a railing on the island towards the carriageway.</summary>
+    private void Platforms(Highway h)
+    {
+        if (!h.HasInterchange) return;
+        float at = h.Interchange, kerb = 2.25f;
+        // The shelter and the pole of the player's own stop come from BuildStops; these are the other bays.
+        for (int bay = 0; bay < 3; bay++)
+        {
+            float s = at - 7.5f - bay * 8.5f;
+            var f = Path.At(s);
+            Modules.Add(new("shelter", f.At(-(kerb + .45f), KerbHeight), f.Right, Vector3.One, 0, 0, bay * 7 + 2));
+            Modules.Add(new("queue_rail", f.At(-(kerb + .62f), KerbHeight, 1), f.Right, Vector3.One, 0, 0, 0));
+            for (int k = 0; k < 3; k++)
+            {
+                var r = Rand.For(Seed, Layer.Highway, 300 + bay * 10 + k);
+                if (!r.Percent(45)) continue;
+                var w = Path.At(s + 1.2f - k * 1.1f);
+                Modules.Add(new("ped", w.At(-(kerb + 1.05f), KerbHeight), Vector3.Normalize(w.Right + w.Forward * r.Range(-.8f, .8f)), Vector3.One, Someone(300 + bay, k), 0, r.Int(0, 9999)));
+            }
+        }
+        var hut = Path.At(at + 17);
+        Modules.Add(new("kiosk", hut.At(-(kerb + 3.1f), KerbHeight), hut.Right, Vector3.One, 0, 100, 1));
+        var board = Path.At(at + 12.5f);
+        Modules.Add(new("dt_timetable", board.At(-(kerb + 2.4f), KerbHeight), board.Right, Vector3.One, 0, 100, 903));
+        for (float s = at - 30; s < at + 24; s += 2) { var f = Path.At(s); Modules.Add(new("kerb_rail", f.At(3.0f, KerbHeight), -f.Right, Vector3.One, 0, 0, 0)); }
+        // White light on the platform, not the orange of the road.
+        for (float s = at - 30; s < at + 26; s += 14)
+        {
+            var f = Path.At(s);
+            Modules.Add(new("lamp", f.At(-(kerb + 4.4f), KerbHeight), f.Right, Vector3.One, 0, 100, (int)s));
+            Lamps.Add(new(0, s, 99, 6.9f, f.At(-(kerb + 3.1f), 6.9f), true));
+        }
+    }
+
+    /// <summary>Booths of the toll plaza: S and X of the middle of their islands.</summary>
+    public List<(float S, float X)> Booths { get; } = [];
+
+    private void Plaza(Highway h)
+    {
+        if (!h.HasToll) return;
+        for (int i = 0; i < h.Lanes; i++)
+        {
+            // Each lane has its booth on its right, where the driver sits.
+            Booths.Add((h.TollAt, h.Lane(i, h.TollAt) + h.Pitch(h.TollAt) / 2));
+            Booths.Add((h.TollAt, h.FarLane(i, h.TollAt) - h.Pitch(h.TollAt) / 2));
+        }
+        foreach (float x in (float[])[h.NearLeft(h.TollAt) + 1.5f, (h.NearLeft(h.TollAt) + h.NearRight(h.TollAt)) / 2, h.Middle(h.TollAt), (h.FarLeft(h.TollAt) + h.FarRight(h.TollAt)) / 2, h.FarRight(h.TollAt) - 1.5f])
+            foreach (float d in (float[])[-3.2f, 3.2f]) Canopy.Add((h.TollAt + d, x));
+    }
+
+    /// <summary>Lights under the roof of the plaza.</summary>
+    public List<(float S, float X)> Canopy { get; } = [];
+    public const float CanopyLow = 5.7f, TunnelHigh = 5.9f;
+    /// <summary>Light strips under the ceiling of the tunnel.</summary>
+    public List<(float S, float X)> Tubes { get; } = [];
+
+    private void Hills(Highway h)
+    {
+        if (h.HasTunnel)
+            for (float s = h.TunnelFrom + 2; s < h.TunnelTo - 1; s += 6)
+                foreach (var (a, b) in ((float, float)[])[(h.DeckLeft(s), h.Middle(s)), (h.Middle(s), h.DeckRight(s))])
+                    foreach (float t in (float[])[.27f, .73f]) Tubes.Add((s, a + (b - a) * t));
+        if (h.Land is not { To: > 0 } land) return;
+        // Trees along the top of the slopes.
+        for (float s = land.From - Highway.Foot + 24; s < land.To + Highway.Foot - 24; s += 4.5f)
+            foreach (int side in (int[])[-1, 1])
+            {
+                var r = Rand.For(Seed, Layer.Highway, 500 + (int)(s * 2), side);
+                if (h.InTunnel(s, -14) || !r.Percent(78)) continue;
+                float up = h.Rise(s), x = SlopeFoot(h, side, s) + side * (up * SlopeRun + r.Range(.5f, 5));
+                var f = Path.At(s + r.Range(-1.5f, 1.5f));
+                float big = r.Range(.75f, 1.5f), turn = r.Range(0, 6.28f);
+                Modules.Add(new("hw_tree", f.At(x, up - h.Under(s) - .3f), new(MathF.Sin(turn), 0, MathF.Cos(turn)), new(big, big * r.Range(.85f, 1.2f), big), 0, 0, r.Int(0, 9999)));
+            }
+    }
+
+    /// <summary>Across for every metre up.</summary>
+    public const float SlopeRun = .75f;
+    /// <summary>Where the slope begins: at the line of the houses while the ground climbs, right behind the parapet on the hill.</summary>
+    public static float SlopeFoot(Highway h, int side, float s) => (side < 0 ? h.DeckLeft(s) : h.DeckRight(s)) + side * (Highway.Parapet + (1 - h.OnLand(s)) * (Highway.StreetBeside + .4f));
+
     private void Lanes(Highway h)
     {
         float a = h.From + Highway.Apron + 1, b = h.To - Highway.Apron - 1;
@@ -144,7 +228,8 @@ public sealed partial class StreetLayout
             for (float s = a + 2; s < b - 2; s += 9)
                 foreach (bool far in (bool[])[false, true])
                 {
-                    float X(float q) => (far ? h.FarLeft(q) : h.NearLeft(q)) + lane * Highway.LaneWidth;
+                    float X(float q) => (far ? h.FarLeft(q) : h.NearLeft(q)) + lane * h.Pitch(q);
+                    if (h.ByToll(s) > .55f) continue;      // the islands take over
                     Markings.Add(new(Mark.Solid, s, X(s), .12f, 2, false) { Drift = X(s + 1) - X(s - 1) });
                 }
         // Give way at the foot of the ramps.
@@ -200,6 +285,14 @@ public sealed partial class StreetLayout
         List<float> taken = [];
         // Never in a tunnel, nor so close behind another that one hides it.
         bool Free(float s) { if (s < h.MainFrom - 30 || s > h.MainTo + 20 || h.InTunnel(s, 14) || taken.Any(t => Math.Abs(t - s) < 55)) return false; taken.Add(s); return true; }
+        if (h.HasTunnel)
+        {
+            float mid = h.TunnelFrom - .35f;
+            Panels.Add(new(PanelKind.Tunnel, mid, (h.DeckLeft(mid) + h.Middle(mid)) / 2, 6.75f, 5.0f, 3.0f, false, h.Name + "隧道", h.English + " Tunnel"));
+            foreach (float s in (float[])[h.TunnelFrom - .4f, h.TunnelFrom + 70, h.TunnelFrom + 140, h.TunnelFrom + 210])
+                if (s < h.TunnelTo - 20) for (int i = 0; i < h.Lanes; i++) Panels.Add(new(PanelKind.Open, s, h.Lane(i, s), 5.18f, .62f, .62f, false));
+        }
+        if (h.HasToll) for (int i = 0; i < h.Lanes; i++) Panels.Add(new(PanelKind.Open, h.TollAt - 4.75f, h.Lane(i, h.TollAt), CanopyLow + .1f, .75f, .75f, false));
         if (h.HasInterchange)
         {
             float leave = h.Interchange - Highway.PlatformBefore - Highway.Taper;

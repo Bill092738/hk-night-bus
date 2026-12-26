@@ -28,7 +28,11 @@ public struct Vtx : IVertexType
 }
 
 /// <summary>A light: baked into nearby vertices, streaked on the road and given a halo in the fog.</summary>
-public readonly record struct Emitter(Vector3 Pos, Vector3 Normal, Vector3 Neon, float Sodium, float Size, float S, int Signal = -1);
+public readonly record struct Emitter(Vector3 Pos, Vector3 Normal, Vector3 Neon, float Sodium, float Size, float S, int Signal = -1)
+{
+    /// <summary>How much of it shows as a halo and on the wet road, against the light it throws on walls.</summary>
+    public float Shine { get; init; } = 1;
+}
 
 /// <summary>A drawn vehicle other than the player's own bus.</summary>
 /// <summary>Anything that moves or is lit like the bus. For Module "walker", Person is an index into Cast.Street and Metres how far they have walked, or -1 standing.</summary>
@@ -169,6 +173,8 @@ public sealed partial class Street : IDisposable
     {
         foreach (var l in _l.Lamps.Where(l => l.Lit))
             Emitters.Add(new(l.Pos, -Vector3.UnitY, Vector3.Zero, 20 * l.Power, 0.22f, l.S));
+        foreach (var c in _l.Canopy) Emitters.Add(new(_l.Path.At(c.S).At(c.X, StreetLayout.CanopyLow - .1f), -Vector3.UnitY, Glow * 16, 0, .5f, c.S) { Shine = .4f });
+        foreach (var t in _l.Tubes) Emitters.Add(new(_l.Path.At(t.S).At(t.X, StreetLayout.TunnelHigh - .3f), -Vector3.UnitY, Glow * 38, 0, .5f, t.S) { Shine = .14f });
         foreach (var g in _l.Signs.Where(g => !_l.Route.Dark(g.S)))
         {
             var info = _a.Signs[g.Vertical ? "vertical" : "horizontal"][g.Cell];

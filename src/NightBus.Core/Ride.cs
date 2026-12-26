@@ -48,6 +48,8 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
     /// <summary>People take this long to get over, a stalled engine that long to start.</summary>
     public const float CrossingSeconds = 5.6f, StalledSeconds = 9;
     private float _signal;
+    /// <summary>What the traffic ahead leaves of speed, see Traffic.Allows.</summary>
+    public float Room { get; set; } = float.MaxValue;
 
     public float SignalPhase => Signals.Phase(Clock, signalOffset);
     public float Fade => Math.Clamp(Clock / FadeSeconds, 0, 1) * Math.Clamp(1 - Ended / FadeSeconds, 0, 1);
@@ -160,7 +162,7 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
                 if (!go && !_committed) { held = true; target = Math.Min(target, Approach(left)); }
             }
         }
-        target = Math.Min(target, Ahead(dt));
+        target = Math.Min(Math.Min(target, Ahead(dt)), Room);
         if (Paused) target = 0;
         Speed += Math.Clamp(target - Speed, -HardestBrake * dt, Accel * dt);
         S += Speed * dt;

@@ -23,6 +23,19 @@ public sealed partial class Street
         foreach (var g in _l.Gantries) jobs.Add(o => Frame(o, g, near(g.S)));
         foreach (var p in _l.Panels) jobs.Add(o => Board(o, p, near(p.S)));
         foreach (var (from, to) in _l.Screens) jobs.Add(o => Screen(o, h, from, to, near));
+        if (h.Land is { To: > 0 } land)
+        {
+            for (float s = land.From - NightBus.Core.Highway.Foot; s < land.To + NightBus.Core.Highway.Foot; s += 4) { float a = s; jobs.Add(o => Slopes(o, h, a, a + 4, near(a))); }
+            if (h.HasInterchange) jobs.Add(o => Platform(o, h, near));
+            foreach (var b in _l.Booths) jobs.Add(o => Booth(o, b.S, b.X, near(b.S)));
+            if (_l.Canopy.Count > 0) jobs.Add(o => Canopy(o, h, near(h.TollAt)));
+            if (h.HasTunnel)
+            {
+                for (float s = h.TunnelFrom; s < h.TunnelTo; s += 3) { float a = s; jobs.Add(o => Bores(o, h, a, Math.Min(a + 3, h.TunnelTo), near(a))); }
+                jobs.Add(o => Portal(o, h, h.TunnelFrom, -1, near(h.TunnelFrom - 8)));
+                jobs.Add(o => Portal(o, h, h.TunnelTo, 1, near(h.TunnelTo + 8)));
+            }
+        }
         for (float s = h.From + 40; s < h.To - 40; s += 28) { float a = s; if (h.Under(s) > 3.4f) jobs.Add(o => Pier(o, h, a, near(a))); }
     }
 
@@ -57,9 +70,9 @@ public sealed partial class Street
             Strip(_ => -Half, s => Math.Min(Half, h.NearLeft(s)), 0, 2, h.NearLeft(s0) > Half);
             Strip(_ => Half, s => Math.Max(Half, h.NearLeft(s)), 6, 3, false);
         }
-        for (int i = 0; i < h.Lanes; i++) { int k = i; Strip(s => h.NearLeft(s) + k * NightBus.Core.Highway.LaneWidth, s => h.NearLeft(s) + (k + 1) * NightBus.Core.Highway.LaneWidth, i, 2, true); }
+        for (int i = 0; i < h.Lanes; i++) { int k = i; Strip(s => h.NearLeft(s) + k * h.Pitch(s), s => h.NearLeft(s) + (k + 1) * h.Pitch(s), i, 2, true); }
         Strip(h.NearRight, h.FarLeft, 7, 2, false);
-        for (int i = 0; i < h.Lanes; i++) { int k = i; Strip(s => h.FarLeft(s) + k * NightBus.Core.Highway.LaneWidth, s => h.FarLeft(s) + (k + 1) * NightBus.Core.Highway.LaneWidth, i + 9, 2, true); }
+        for (int i = 0; i < h.Lanes; i++) { int k = i; Strip(s => h.FarLeft(s) + k * h.Pitch(s), s => h.FarLeft(s) + (k + 1) * h.Pitch(s), i + 9, 2, true); }
         Strip(h.FarRight, h.DeckRight, 8, 1, false);
     }
 
@@ -231,7 +244,7 @@ public sealed partial class Street
     {
         var steel = List(o, "Surface", "metal");
         var f = _l.Path.At(p.S);
-        bool post = p.Kind is PanelKind.Start or PanelKind.End or PanelKind.Count1 or PanelKind.Count2 or PanelKind.Count3;
+        bool post = p.Kind is PanelKind.Start or PanelKind.End or PanelKind.Count1 or PanelKind.Count2 or PanelKind.Count3, lamp = p.Kind == PanelKind.Open;
         Vector3 c = f.At(p.X, p.Y + p.H / 2, .20f), half = f.Right * (p.W / 2), up = Vector3.UnitY * (p.H / 2);
         if (post) Box(steel, f.At(p.X, p.Y / 2 + .3f, .30f), f.Right, Vector3.UnitY, f.Forward, new(.045f, p.Y / 2 + .3f, .045f), Galvanised, Dull, near);
         Box(steel, c, f.Right, Vector3.UnitY, f.Forward, new(p.W / 2, p.H / 2, .035f), DarkSteel * 2, Dull, near);
@@ -242,7 +255,7 @@ public sealed partial class Street
         // Upright signs use the middle of their cell.
         if (p.W < p.H) { float cut = (1 - p.W / p.H * RouteSigns.PanelHigh / RouteSigns.PanelWide) / 2 / Across; u0 += cut; u1 -= cut; }
         var face = c - f.Forward * .06f;
-        Quad(List(o, "Sign", "panels"), face - half - up, face + half - up, face + half + up, face - half + up, new(u0, v1), new(u1, v1), new(u1, v0), new(u0, v0), -f.Forward, Vector3.One, new(post ? .16f : .5f, 0, 0, 1), near);
+        Quad(List(o, "Sign", "panels"), face - half - up, face + half - up, face + half + up, face - half + up, new(u0, v1), new(u1, v1), new(u1, v0), new(u0, v0), -f.Forward, Vector3.One, new(lamp ? 3.4f : p.Kind == PanelKind.Tunnel ? .8f : post ? .16f : .5f, 0, 0, lamp ? 0 : 1), near);
     }
 
     /// <summary>Glass against the noise, on steel posts, where bedroom windows are near.</summary>
@@ -256,5 +269,168 @@ public sealed partial class Street
             Extrude(steel, s, s + 4, h.DeckLeft, [new(-.24f, 3.7f), new(-.24f, 3.78f), new(-.16f, 3.78f), new(-.16f, 3.7f)], new(.10f, .22f, .16f), lights, true);
             for (float q = s; q < s + 4; q += 2) { var f = _l.Path.At(q); Box(steel, f.At(h.DeckLeft(q) - .20f, 2.4f), f.Right, Vector3.UnitY, f.Forward, new(.05f, 1.36f, .05f), new(.10f, .22f, .16f), Dull, lights); }
         }
+    }
+
+    private static readonly Vector3 Sprayed = new(.27f, .27f, .25f), Tiled = new(.72f, .74f, .66f), Glow = new(.92f, 1, .86f);
+
+    /// <summary>A flat piece between four corners, cut into cells so that the light has corners to sit on. a to b runs along the way.</summary>
+    private void Sheet(List<Vtx> list, Vector3 a, Vector3 b, Vector3 c, Vector3 d, int cuts, Vector3 n, Vector3 tint, Vector4 fx, float s, Emitter[] near)
+    {
+        float along = Vector3.Distance(a, b), up = Vector3.Distance(a, d);
+        for (int i = 0; i < cuts; i++)
+        {
+            float t0 = i / (float)cuts, t1 = (i + 1f) / cuts;
+            Quad(list, Vector3.Lerp(a, d, t0), Vector3.Lerp(b, c, t0), Vector3.Lerp(b, c, t1), Vector3.Lerp(a, d, t1), new(s, up * t0), new(s + along, up * t0), new(s + along, up * t1), new(s, up * t1), n, tint, fx, near);
+        }
+    }
+
+    /// <summary>Cut slopes on both sides, sprayed with concrete, with a ditch at the foot and a step half way up; dark ground above.</summary>
+    private void Slopes(Dictionary<(string, string), List<Vtx>> o, Highway h, float s0, float s1, Emitter[] near)
+    {
+        if (h.InTunnel((s0 + s1) / 2)) return;
+        var stone = List(o, "Surface", "concrete");
+        Frame f0 = _l.Path.At(s0), f1 = _l.Path.At(s1);
+        foreach (int side in (int[])[-1, 1])
+        {
+            float x0 = StreetLayout.SlopeFoot(h, side, s0), x1 = StreetLayout.SlopeFoot(h, side, s1), u0 = h.Rise(s0), u1 = h.Rise(s1), d0 = h.Under(s0) + .1f, d1 = h.Under(s1) + .1f;
+            if (u0 < .05f && u1 < .05f) continue;
+            const float Run = StreetLayout.SlopeRun, Step = 1.1f;
+            Vector3 P(Frame f, float x, float d, float up, bool past) => f.At(x + side * (up * Run + (past ? Step : 0)), up - d);
+            var n = Vector3.Normalize(f0.Right * -side + Vector3.UnitY * Run);
+            float half0 = u0 * .55f, half1 = u1 * .55f;
+            // From below the road, so that no gap opens where the ground still climbs.
+            Sheet(stone, P(f0, x0, d0, 0, false), P(f1, x1, d1, 0, false), P(f1, x1, d1, half1, false), P(f0, x0, d0, half0, false), 3, n, Sprayed, Dull, s0, near);
+            Quad(stone, P(f0, x0, d0, half0, false), P(f1, x1, d1, half1, false), P(f1, x1, d1, half1, true), P(f0, x0, d0, half0, true), new(s0, 0), new(s1, 0), new(s1, Step), new(s0, Step), Vector3.UnitY, Sprayed * 1.3f, Dull, near);
+            Sheet(stone, P(f0, x0, d0, half0, true), P(f1, x1, d1, half1, true), P(f1, x1, d1, u1, true), P(f0, x0, d0, u0, true), 2, n, Sprayed, Dull, s0, near);
+            Vector3 a = P(f0, x0, d0, u0, true), b = P(f1, x1, d1, u1, true);
+            Quad(stone, a, b, b + f1.Right * (side * 16) + Vector3.UnitY * 3, a + f0.Right * (side * 16) + Vector3.UnitY * 3, new(s0, 0), new(s1, 0), new(s1, 16), new(s0, 16), Vector3.UnitY, new(.05f, .06f, .035f), Dull, near);
+        }
+    }
+
+    /// <summary>The raised platform on the left of the bus and the island on its right.</summary>
+    private void Platform(Dictionary<(string, string), List<Vtx>> o, Highway h, Func<float, Emitter[]> near)
+    {
+        var pave = List(o, "Road", "paving");
+        const float K = StreetLayout.KerbHeight, Edge = 2.25f;
+        float at = h.Interchange;
+        void Raised(float s0, float s1, Func<float, float> left, Func<float, float> right, bool leftKerb)
+        {
+            for (float s = s0; s < s1; s += 2)
+            {
+                float e = Math.Min(s + 2, s1);
+                Frame a = _l.Path.At(s), b = _l.Path.At(e);
+                var lights = near(s);
+                float l0 = left(s), l1 = left(e), r0 = right(s), r1 = right(e);
+                int cuts = Math.Max(1, (int)MathF.Ceiling((r0 - l0) / 1.7f));
+                for (int i = 0; i < cuts; i++)
+                {
+                    float t0 = i / (float)cuts, t1 = (i + 1f) / cuts, p0 = l0 + (r0 - l0) * t0, q0 = l0 + (r0 - l0) * t1, p1 = l1 + (r1 - l1) * t0, q1 = l1 + (r1 - l1) * t1;
+                    Quad(pave, a.At(p0, K), a.At(q0, K), b.At(q1, K), b.At(p1, K), new Vector2(p0, s) * PaveUv, new Vector2(q0, s) * PaveUv, new Vector2(q1, e) * PaveUv, new Vector2(p1, e) * PaveUv, Vector3.UnitY, PaveTint, PaveFx, lights);
+                }
+                Kerb(pave, a.At(r0, 0), b.At(r1, 0), a.Right, lights);
+                if (leftKerb) Kerb(pave, a.At(l0, 0), b.At(l1, 0), -a.Right, lights);
+            }
+            foreach (var (s, way) in ((float, int)[])[(s0, -1), (s1, 1)]) { var f = _l.Path.At(s); Kerb(pave, f.At(left(s), 0), f.At(right(s), 0), f.Forward * way, near(s)); }
+        }
+        Raised(at - NightBus.Core.Highway.PlatformBefore, at + NightBus.Core.Highway.PlatformAfter, h.DeckLeft, _ => -Edge, false);
+        Raised(at - NightBus.Core.Highway.PlatformBefore - 4, at + NightBus.Core.Highway.PlatformAfter + 4, _ => Edge + .15f, s => h.NearLeft(s) - .9f, true);
+    }
+
+    /// <summary>An island with a booth: a lit cabin, and a yellow and black bollard at its nose.</summary>
+    private void Booth(Dictionary<(string, string), List<Vtx>> o, float s, float x, Emitter[] near)
+    {
+        var stone = List(o, "Surface", "concrete"); var steel = List(o, "Surface", "metal");
+        var f = _l.Path.At(s);
+        void Part(List<Vtx> l, float cx, float y0, float y1, float z, float hx, float hz, Vector3 tint, Vector4 fx) => Box(l, f.At(x + cx, (y0 + y1) / 2, z), f.Right, Vector3.UnitY, f.Forward, new(hx, (y1 - y0) / 2, hz), tint, fx, near);
+        Part(stone, 0, -.05f, .20f, 0, .95f, 7.5f, Cast_ * 1.1f, Dull);
+        Part(steel, 0, .20f, 1.05f, 0, .62f, 1.25f, new(.30f, .06f, .05f), Dull);
+        Part(steel, 0, 1.06f, 2.05f, 0, .58f, 1.21f, new(.62f, .74f, .62f), new(.85f, 0, 0, 0));
+        foreach (float z in (float[])[-1.22f, 0, 1.22f]) foreach (int e in (int[])[-1, 1]) Part(steel, e * .60f, 1.05f, 2.06f, z, .035f, .035f, DarkSteel, Dull);
+        Part(steel, 0, 2.06f, 2.30f, 0, .72f, 1.36f, new(.50f, .50f, .47f), Dull);
+        foreach (int e in (int[])[-1, 1])
+        {
+            for (int k = 0; k < 5; k++) Part(steel, 0, .20f + k * .17f, .20f + (k + 1) * .17f, e * 6.6f, .16f, .16f, k % 2 == 0 ? new(.62f, .42f, .03f) : new(.03f, .03f, .03f), Dull);
+            Part(steel, 0, .20f, StreetLayout.CanopyLow, e * 3.6f, .14f, .14f, Galvanised, Dull);
+        }
+    }
+
+    private void Canopy(Dictionary<(string, string), List<Vtx>> o, Highway h, Emitter[] near)
+    {
+        var steel = List(o, "Surface", "metal");
+        var f = _l.Path.At(h.TollAt);
+        const float Low = StreetLayout.CanopyLow;
+        float a = h.NearLeft(h.TollAt) - .6f, b = h.FarRight(h.TollAt) + .6f;
+        int n = (int)MathF.Ceiling((b - a) / 3);
+        for (int i = 0; i < n; i++)
+        {
+            float w = (b - a) / n;
+            foreach (float z in (float[])[-3.4f, 0, 3.4f]) Box(steel, f.At(a + (i + .5f) * w, Low + .55f, z), f.Right, Vector3.UnitY, f.Forward, new(w / 2, .45f, 1.7f), new(.42f, .43f, .42f), Dull, near);
+            foreach (int e in (int[])[-1, 1]) Box(steel, f.At(a + (i + .5f) * w, Low + .55f, e * 5.12f), f.Right, Vector3.UnitY, f.Forward, new(w / 2, .52f, .02f), new(.30f, .06f, .05f), Dull, near);
+        }
+        foreach (var l in _l.Canopy) Box(steel, _l.Path.At(l.S).At(l.X, Low + .06f), f.Right, Vector3.UnitY, f.Forward, new(.75f, .03f, .10f), Glow, new(5, 0, 0, 0), near);
+    }
+
+    /// <summary>Three metres of both bores: tiled walls with a dark band, a plain ceiling with sloping corners, tubes.</summary>
+    private void Bores(Dictionary<(string, string), List<Vtx>> o, Highway h, float s0, float s1, Emitter[] near)
+    {
+        var tile = List(o, "Surface", "tiles"); var stone = List(o, "Surface", "concrete");
+        Frame f0 = _l.Path.At(s0), f1 = _l.Path.At(s1);
+        const float High = StreetLayout.TunnelHigh, Top = 3.3f, Cut = .9f;
+        void Bore(Func<float, float> left, Func<float, float> right)
+        {
+            foreach (int side in (int[])[-1, 1])
+            {
+                float x0 = side < 0 ? left(s0) : right(s0), x1 = side < 0 ? left(s1) : right(s1);
+                var n = f0.Right * -side;
+                Vector3 P(Frame f, float x, float y) => f.At(x, y);
+                Sheet(stone, P(f0, x0, 0), P(f1, x1, 0), P(f1, x1, .55f), P(f0, x0, .55f), 1, n, Cast_ * .6f, Dull, s0, near);
+                Sheet(tile, P(f0, x0, .55f), P(f1, x1, .55f), P(f1, x1, 2.75f), P(f0, x0, 2.75f), 2, n, Tiled, Dull, s0, near);
+                Sheet(tile, P(f0, x0, 2.75f), P(f1, x1, 2.75f), P(f1, x1, Top), P(f0, x0, Top), 1, n, new(.05f, .20f, .16f), Dull, s0, near);
+                Sheet(stone, P(f0, x0, Top), P(f1, x1, Top), P(f1, x1, High - Cut), P(f0, x0, High - Cut), 1, n, Cast_ * .7f, Dull, s0, near);
+                Sheet(stone, P(f0, x0, High - Cut), P(f1, x1, High - Cut), P(f1, x1 - side * Cut, High), P(f0, x0 - side * Cut, High), 1, Vector3.Normalize(n - Vector3.UnitY), Cast_ * .6f, Dull, s0, near);
+                // Cable tray along the wall.
+                Box(List(o, "Surface", "metal"), (P(f0, x0 - side * .14f, 4.0f) + P(f1, x1 - side * .14f, 4.0f)) / 2, f0.Right, Vector3.UnitY, f0.Forward, new(.12f, .05f, (s1 - s0) / 2), Galvanised * .7f, Dull, near);
+            }
+            float a0 = left(s0) + Cut, a1 = left(s1) + Cut, b0 = right(s0) - Cut, b1 = right(s1) - Cut;
+            Sheet(stone, f0.At(a0, High), f1.At(a1, High), f1.At(b1, High), f0.At(b0, High), 4, -Vector3.UnitY, Cast_ * .5f, Dull, s0, near);
+        }
+        Bore(h.DeckLeft, s => h.Middle(s) - .3f);
+        Bore(s => h.Middle(s) + .3f, h.DeckRight);
+        foreach (var t in _l.Tubes.Where(t => t.S >= s0 && t.S < s1))
+        {
+            var f = _l.Path.At(t.S);
+            Box(List(o, "Surface", "metal"), f.At(t.X, High - .10f), f.Right, Vector3.UnitY, f.Forward, new(.15f, .05f, 1.35f), Galvanised, Dull, near);
+            Box(List(o, "Surface", "metal"), f.At(t.X, High - .175f), f.Right, Vector3.UnitY, f.Forward, new(.09f, .018f, 1.3f), Glow, new(5, 0, 0, 0), near);
+        }
+    }
+
+    /// <summary>The face of the hill with its two openings. way: which way it looks along the route.</summary>
+    private void Portal(Dictionary<(string, string), List<Vtx>> o, Highway h, float s, int way, Emitter[] near)
+    {
+        var stone = List(o, "Surface", "concrete"); var tile = List(o, "Surface", "tiles");
+        var f = _l.Path.At(s);
+        const float High = StreetLayout.TunnelHigh, Top = 10.2f;
+        float l = h.DeckLeft(s), m = h.Middle(s), r = h.DeckRight(s), far0 = l - 13, far1 = r + 13;
+        var n = f.Forward * way;
+        void Face(List<Vtx> list, float x0, float x1, float y0, float y1, float z, Vector3 tint)
+        {
+            int nx = Math.Max(1, (int)MathF.Ceiling((x1 - x0) / 2)), ny = Math.Max(1, (int)MathF.Ceiling((y1 - y0) / 2));
+            for (int i = 0; i < nx; i++)
+                for (int k = 0; k < ny; k++)
+                {
+                    float a = x0 + (x1 - x0) * i / nx, b = x0 + (x1 - x0) * (i + 1) / nx, c = y0 + (y1 - y0) * k / ny, d = y0 + (y1 - y0) * (k + 1) / ny;
+                    Quad(list, f.At(a, c, z * way), f.At(b, c, z * way), f.At(b, d, z * way), f.At(a, d, z * way), new(a, c), new(b, c), new(b, d), new(a, d), n, tint, Dull, near);
+                }
+        }
+        Face(stone, far0, l, -.5f, Top + 6, 0, Cast_ * .8f); Face(stone, r, far1, -.5f, Top + 6, 0, Cast_ * .8f);
+        Face(tile, l, r, High, Top, 0, new(.40f, .37f, .28f));
+        Face(stone, m - .3f, m + .3f, 0, High, 0, Cast_);
+        Face(stone, l, r, Top, Top + 6, -.9f, Cast_ * .6f);
+        // A lip along the top of the tiles, and a rim round the mouths.
+        Box(stone, f.At((l + r) / 2, Top + .15f, -.3f * way), f.Right, Vector3.UnitY, f.Forward, new((r - l) / 2 + .4f, .22f, .75f), Cast_, Dull, near);
+        foreach (var (a, b) in ((float, float)[])[(l, m - .3f), (m + .3f, r)]) Box(stone, f.At((a + b) / 2, High + .14f, .12f * way), f.Right, Vector3.UnitY, f.Forward, new((b - a) / 2, .16f, .14f), new(.05f, .20f, .16f), Dull, near);
+        // The hill goes on above.
+        Vector3 p = f.At(far0 - 20, Top + 6, -.9f * way), q = f.At(far1 + 20, Top + 6, -.9f * way), back = f.Forward * (-way * 24) + Vector3.UnitY * 16;
+        Quad(stone, p, q, q + back, p + back, new(0, 0), new(60, 0), new(60, 24), new(0, 24), Vector3.Normalize(n + Vector3.UnitY), new(.04f, .05f, .03f), Dull, near);
     }
 }

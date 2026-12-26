@@ -108,3 +108,24 @@ Everyday roadside and terminus details circa 2005, built procedurally in `blende
 | Tactile paving (`dt_tactile`) | Yellow blister tiles along dropped kerbs at crossings | 0.4 × 0.4 m plate, 9 low raised domes, lined along signalised crossings | Design match to crossing layout |
 | Urban red taxi (`taxi`) | Long-wheelbase 5-seat Crown Comfort (4.695 × 1.695 m, 2.785 m wheelbase, 175/80R14 tyres), red body, silver roof | Original 2,270-tri mesh with separate bumpers, chrome grille, wheel arches, compact mirrors, roof lightbox and no badges | Wikipedia / Autodata1 dimensions cited in reference notes |
 | Shutter clutter & terminus corners | Notices, posters, plants, stools, cleaning gear, folded tables, bicycles, timetable, planters | Placed against closed shutter bays (`AtShutter`) and in the terminus (`Yard.cs` collision updated) | Design choice for period atmosphere |
+
+## Expressway
+
+Where the numbers in `Highway.cs` come from: mostly the list on the branch `docs/reference-details`, not checked again
+against the manuals. Hong Kong drives on the left; lanes are counted from the hard shoulder here.
+
+| What | In the game | Practice |
+|---|---|---|
+| Lane | 3.65 m | 3.65 m on expressways (TPDM volume 2) |
+| Lanes | 2 or 3 each way | dual two or three lanes on urban expressways |
+| Hard shoulder | 2.0 m | 3.3 m on newer roads; 1 to 2 m on viaducts and roads of before 1989 |
+| Ramps | 6 %, eased over 20 m | 8 % at most |
+| Height of the deck | 8 m above the street | 5.1 m to clear the traffic below, plus the deck |
+| Lane lines | 2 m of paint, 7 m apart | the same |
+| Lamps | sodium, 10.5 m high, two arms, 32 m apart | 10 to 12 m |
+| Signs | white on green, English above Chinese; route number black on yellow; exit number white on black | the same (Transport Department, Road Users' Code) |
+| Tunnel | 5.9 m high, tiled to 3.3 m, a green arrow over every open lane | headroom of 5.1 m or more |
+| Interchange | platforms beside the toll plaza, taper of 84 m on either side | as at the Shing Mun and Tai Lam tunnels |
+
+Left out on purpose: names, colours and shapes of any real tunnel or bridge, and the trade name of the automatic toll
+system. No LED lamps, no free-flow tolls: both came later than 2005.

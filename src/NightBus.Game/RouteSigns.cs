@@ -60,6 +60,21 @@ public static class RouteSigns
                 else { text("End", 28, mid, y + 200, wide - 40, white); text("終止", 50, mid, y + 246, wide - 40, white); }
                 continue;
             }
+            if (kind == PanelKind.Open)
+            {
+                // A green arrow of light: this lane is open.
+                fill(x, y, PanelWide, PanelHigh, black);
+                float mid = x + PanelWide / 2f; Color lit = new(60, 255, 120);
+                fill(mid - 20, y + 50, 40, 110, lit); for (int r = 0; r < 96; r++) fill(mid - 96 + r, y + 160 + r, 2 * (96 - r), 1, lit);
+                continue;
+            }
+            if (kind == PanelKind.Tunnel)
+            {
+                // Letters on the wall over the mouth: four times as wide as high, so they use a band of their cell.
+                fill(x, y, PanelWide, PanelHigh, new(94, 88, 70));
+                text(name, 104, x + PanelWide / 2f, y + 112, 470, white); text(english.ToUpperInvariant(), 44, x + PanelWide / 2f, y + 222, 470, white);
+                continue;
+            }
             fill(x, y, PanelWide, PanelHigh, white); fill(x + 8, y + 8, PanelWide - 16, PanelHigh - 16, green);
             float cxm = x + PanelWide / 2f;
             switch (kind)
@@ -81,9 +96,6 @@ public static class RouteSigns
                     fill(x + 36, y + 184, 150, 78, white); for (int w = 0; w < 4; w++) { fill(x + 46 + w * 34, y + 192, 27, 20, green); fill(x + 46 + w * 34, y + 220, 27, 18, green); }
                     foreach (float w in (float[])[66, 150]) for (int r = -13; r <= 13; r++) { float half = MathF.Sqrt(13 * 13 - r * r); fill(x + w - half, y + 262 + r, 2 * half, 1, r * r + 0 < 200 ? white : green); }
                     if (tag == "exit") Slant(x + 400, 232); else text(tag, 74, x + 350, y + 228, 250, white);
-                    break;
-                case PanelKind.Tunnel:
-                    text(english, 50, cxm, y + 72, 450, white); text(name, 100, cxm, y + 178, 450, white);
                     break;
             }
         }

@@ -946,6 +946,7 @@ public sealed partial class StreetLayout
             // Keep clear of the side streets, which reach 60 m out.
             bool near = Junctions.Any(j => j.Opens(side) && Math.Abs(s - j.S) < 34);
             var at = Path.At(s).At(side * (near ? r.Int(84, 110) : r.Int(32, 95)), -6);
+            if (Route.Highway?.InTunnel(s, 25) == true) continue;
             if (Route.Highway is { } way && s > way.From - 30 && s < way.To + 30) at = Path.At(s).At(side < 0 ? -r.Int(38, 90) : way.Wall(1, s) + r.Int(24, 75), -6 - way.Lift(s));
             if (turns)
             {

@@ -1,0 +1,18 @@
+{
+  "id": "hw_tree",
+  "size": [
+    3.67,
+    5.27,
+    3.66
+  ],
+  "triangles": 522,
+  "type": "nature",
+  "tags": [
+    "tree"
+  ],
+  "tier": "B",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

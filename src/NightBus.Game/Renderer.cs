@@ -32,6 +32,8 @@ public sealed class Renderer : IDisposable
 
     /// <summary>Set once by the player so that the darkest details are just visible on their screen.</summary>
     public float Gamma { get; set; } = 1;
+    /// <summary>1 inside a tunnel: no rain falls there.</summary>
+    public float Covered { get; set; }
     private RenderTarget2D _scene = null!, _depth = null!, _fogged = null!, _cabin = null!;
     private RenderTarget2D[] _down = [], _up = [], _mirrors = [];
     private const int ShadowW = 2048, ShadowH = 768;
@@ -191,7 +193,7 @@ public sealed class Renderer : IDisposable
         XMatrix From(float near) => XMatrix.CreateLookAt(default, X(view.Forward), X(up)) * XMatrix.CreatePerspectiveFieldOfView(view.Fov, aspect, near, 700);
         XMatrix vp = From(.04f), streetVp = From(view.Inside ? .2f : .1f);
         var sodium = Vector3.Lerp(new(1, .82f, .62f), new(1, .40f, .07f), p.SodiumWarmth) * p.SodiumIntensity;
-        float rain = weather.Rain * p.RainAmount, fogDensity = p.FogDensity * (1 + p.RainFog * rain);
+        float rain = weather.Rain * p.RainAmount * (1 - Covered), fogDensity = p.FogDensity * (1 + p.RainFog * rain);
         var ambient = new Vector3(.020f, .024f, .036f) * p.Ambient;
 
         foreach (var e in (Effect[])[_world, _road, _bus, _glow, _post, _rain.Effect])
@@ -271,7 +273,7 @@ public sealed class Renderer : IDisposable
         Pass("Fog", _scene, _fogged);
         DrawHalos(street, p, eye, view.Forward, right, up, tan * aspect, tan, sodium, state.Signals);
 
-        _rain.Drops = Drops;
+        (_rain.Drops, _rain.Covered) = (Drops, Covered);
         _rain.Draw(street, p, weather, view, bus, traffic, _depth, _lp, _lc, haze, fogDensity, 2 * tan / _fogged.Height, time, Add);
 
         // 4. cabin and glass, drawn over the finished street
@@ -316,7 +318,7 @@ public sealed class Renderer : IDisposable
             var d = e.Pos - eye;
             float d2 = d.LengthSquared();
             if (d2 > 130 * 130) continue;
-            var c = e.Neon * p.NeonIntensity + e.Sodium * sodium;
+            var c = (e.Neon * p.NeonIntensity + e.Sodium * sodium) * e.Shine;
             float strength = (c.X + c.Y + c.Z) / (d2 + 60);
             haze += c / (d2 + 150);
             if (Vector3.Dot(d, fwd) < -12) continue;
@@ -328,7 +330,7 @@ public sealed class Renderer : IDisposable
         {
             if (i >= _ranked.Count) { _lp[i] = new(0, -999, 0, .01f); _lc[i] = default; continue; }
             var (score, e) = _ranked[i];
-            var c = e.Neon * p.NeonIntensity + e.Sodium * sodium;
+            var c = (e.Neon * p.NeonIntensity + e.Sodium * sodium) * e.Shine;
             float fade = Math.Clamp((score - cut) / (cut * .6f + 1e-6f), 0, 1) / (4 * e.Size * e.Size + .25f);
             _lp[i] = new(e.Pos.X, e.Pos.Y, e.Pos.Z, e.Size);
             _lc[i] = new(c.X * fade, c.Y * fade, c.Z * fade, 0);
@@ -345,7 +347,7 @@ public sealed class Renderer : IDisposable
             var d = e.Pos - eye;
             if (n + 6 > _glowV.Length) break;
             if (Vector3.Dot(d, fwd) < .3f || d.LengthSquared() > 150 * 150) continue;
-            var c = (e.Neon * p.NeonIntensity * .30f + e.Sodium * sodium * .30f);
+            var c = (e.Neon * p.NeonIntensity * .30f + e.Sodium * sodium * .30f) * e.Shine;
             float r = e.Sodium > 0 ? 7 : 2.2f + e.Size * 2.4f;
             float far = Math.Clamp((d.Length() / (p.ViewDistance * 1.35f) - .3f) / .7f, 0, 1);
             c *= 1 - far * far * (3 - 2 * far);

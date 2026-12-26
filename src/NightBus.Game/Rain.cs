@@ -40,6 +40,7 @@ public sealed class RainRenderer : IDisposable
     private readonly XV4[] _lane = new XV4[Lanes];
     private double _time;
     public Effect Effect { get; }
+    public float Covered { get; set; }
     public float Drops { get; set; } = 1;
 
     public RainRenderer(GraphicsDevice gd, Assets a)
@@ -91,7 +92,7 @@ public sealed class RainRenderer : IDisposable
         XV4[] lightPos, XV4[] lightCol, Vector3 haze, float fogDensity, float pixel, double time, BlendState add)
     {
         _time = time;
-        float rain = w.Rain * p.RainAmount;
+        float rain = w.Rain * p.RainAmount * (1 - Covered);
         if (street != _dripsFor) BuildDrips(street);
         if (p.RainStreaks <= 0 || rain < .005f && w.Wet < .02f) return;
 

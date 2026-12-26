@@ -42,7 +42,7 @@ public class HighwayTests
             var l = new StreetLayout(seed, r);
             Assert.NotEmpty(l.Gantries); Assert.NotEmpty(l.HighwayLamps);
             foreach (var p in l.Panels)
-                if (p.Y < StreetLayout.SignClearance) Assert.True(p.X + p.W / 2 < -StreetLayout.BusHalfWidth - .8f, $"seed {seed}: {p.Kind} at {p.S} reaches to {p.X + p.W / 2}");
+                if (p.Y < (p.Kind == PanelKind.Open ? StreetLayout.BusHeight + .6f : StreetLayout.SignClearance)) Assert.True(p.X + p.W / 2 < -StreetLayout.BusHalfWidth - .8f, $"seed {seed}: {p.Kind} at {p.S} reaches to {p.X + p.W / 2}");
             foreach (var g in l.Gantries) Assert.True(Math.Min(Math.Abs(g.X0), Math.Abs(g.X1)) > 2.3f);
         }
     }
@@ -51,7 +51,7 @@ public class HighwayTests
     public void TrafficKeepsApartAndPassesTheBus()
     {
         int passed = 0;
-        foreach (var (seed, r) in Fast(10))
+        foreach (var (seed, r) in Fast(24))
         {
             var l = new StreetLayout(seed, r); var h = r.Highway!;
             var ride = new Ride(r); ride.Start(h.From - 60);
@@ -59,7 +59,7 @@ public class HighwayTests
             HashSet<int> behind = [];
             for (float t = 0; ride.S < h.To + 60 && t < 400; t += .1f)
             {
-                ride.Update(.1f); cars.Update(.1f, ride.S, ride.Speed);
+                ride.Room = cars.Allows(ride.S); ride.Update(.1f); cars.Update(.1f, ride.S, ride.Speed);
                 var bus = l.Path.At(ride.S);
                 var all = cars.Cars.ToList();
                 Assert.True(all.Count < 90);

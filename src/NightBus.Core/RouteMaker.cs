@@ -123,7 +123,7 @@ public static class RouteMaker
         const float Before = Highway.PlatformBefore + Highway.Taper, After = Highway.PlatformAfter + Highway.Taper;
         var h = new Highway(from, from) { Lanes = r.Percent(65) ? 2 : 3, Number = r.Int(11, 19) };
         float at = h.MainFrom + r.Int(90, 200);
-        int kind = !Hills ? 0 : r.Int(0, 99) switch { < 25 => 1, < 50 => 2, _ => 3 };       // platforms, a tunnel, both
+        int kind = r.Int(0, 99) switch { < 22 => 0, < 37 => 1, < 55 => 2, _ => 3 };       // a viaduct only, platforms, a tunnel, both
         bool hub = (kind & 1) != 0, tunnel = (kind & 2) != 0;
         var named = r.Pick(InterchangeNames.Where(n => n.Tunnel == (tunnel || !hub)).ToArray());
         h = h with { Name = named.Name[..2], English = named.English[..named.English.LastIndexOf(' ')].Replace(" Tunnel", "") };
@@ -133,5 +133,5 @@ public static class RouteMaker
         at += kind > 0 ? Highway.Foot + r.Int(60, 170) : r.Int(160, 260);
         return (h with { To = Bay(at + Highway.Ramp + Highway.Apron) }, (named.Name, named.English));
     }
-    private const bool Hills = false;
+
 }

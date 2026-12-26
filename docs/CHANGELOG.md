@@ -30,8 +30,14 @@ Roughly in this order. Nothing here is promised, and the order may change.
   glass screens where bedrooms are near, and the streets still alive below.
 - Green signs over the lanes, with the place the bus is going to, and bars
   counting down to the exit.
+- Interchanges beside the expressway, where the bus leaves its lane for a
+  platform with shelters and a hut, and joins the others again.
+- Tunnels through a hill, with tiled walls and no rain inside. Where a tunnel
+  and an interchange meet there is a toll plaza, its lanes spread out between
+  lit booths; buses have a way past it.
 - Traffic: private cars, taxis, vans, light buses and lorries. They come out of
-  the road at the foot of the ramp, overtake, and make way for each other.
+  the road at the foot of the ramp, overtake, and make way for each other; the
+  bus slows down behind them where everybody has to get into one lane.
 - A preset of its own for the look up there, `highway`, with a longer view.
 
 ### Changed
