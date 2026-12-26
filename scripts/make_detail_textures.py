@@ -92,6 +92,55 @@ d.text((x + 56, y + 28), "投幣電話", font=font(18), fill=(24, 44, 76), ancho
 d.text((x + 56, y + 56), "$1 / 5 MIN", font=font(16), fill=(150, 32, 26), anchor="mm")
 d.text((x + 56, y + 84), "只收硬幣", font=font(15), fill=(36, 36, 38), anchor="mm")
 
+# Traffic signs (British/HK Transport Department system)
+RED = (188, 24, 24)
+BLUE = (18, 62, 146)
+WHITE = (242, 242, 238)
+BLACK = (22, 22, 24)
+
+# No entry (red disc, horizontal white bar)
+x, y = cell("sign_no_entry", 192, 192, RED)
+d.ellipse([x + 4, y + 4, x + 187, y + 187], fill=RED)
+d.rectangle([x + 28, y + 76, x + 163, y + 115], fill=WHITE)
+
+# No stopping (blue disc, red ring, red X)
+x, y = cell("sign_no_stop", 192, 192, RED)
+d.ellipse([x + 4, y + 4, x + 187, y + 187], fill=RED)
+d.ellipse([x + 24, y + 24, x + 167, y + 167], fill=BLUE)
+d.line([(x + 38, y + 38), (x + 153, y + 153)], fill=RED, width=20)
+d.line([(x + 153, y + 38), (x + 38, y + 153)], fill=RED, width=20)
+
+# Turn left mandatory (blue disc, white left arrow)
+x, y = cell("sign_turn_left", 192, 192, BLUE)
+d.ellipse([x + 4, y + 4, x + 187, y + 187], fill=BLUE, outline=WHITE, width=6)
+d.rectangle([x + 98, y + 84, x + 118, y + 152], fill=WHITE)
+d.rectangle([x + 62, y + 66, x + 118, y + 86], fill=WHITE)
+d.polygon([(x + 32, y + 76), (x + 76, y + 44), (x + 76, y + 108)], fill=WHITE)
+
+# Pedestrian crossing ahead (white triangle, thick red border, zebra + walking figure)
+x, y = cell("sign_crossing", 192, 192, WHITE)
+tri_outer = [(x + 96, y + 8), (x + 184, y + 182), (x + 8, y + 182)]
+tri_inner = [(x + 96, y + 42), (x + 156, y + 164), (x + 36, y + 164)]
+d.polygon(tri_outer, fill=RED)
+d.polygon(tri_inner, fill=WHITE)
+# Zebra bars at bottom of inner triangle
+for bx in range(x + 54, x + 140, 20):
+    d.rectangle([bx, y + 146, bx + 11, y + 160], fill=BLACK)
+# Simple walking pedestrian figure
+d.ellipse([x + 88, y + 80, x + 104, y + 96], fill=BLACK)
+d.line([(x + 96, y + 96), (x + 96, y + 124)], fill=BLACK, width=9)
+d.line([(x + 96, y + 104), (x + 78, y + 118)], fill=BLACK, width=7)
+d.line([(x + 96, y + 104), (x + 114, y + 118)], fill=BLACK, width=7)
+d.line([(x + 96, y + 122), (x + 80, y + 144)], fill=BLACK, width=7)
+d.line([(x + 96, y + 122), (x + 112, y + 144)], fill=BLACK, width=7)
+
+# One-way road (blue rectangle, white inset border, upward arrow + bilingual text)
+x, y = cell("sign_oneway", 160, 216, BLUE)
+d.rounded_rectangle([x + 5, y + 5, x + 154, y + 210], radius=10, outline=WHITE, width=5)
+d.polygon([(x + 80, y + 22), (x + 122, y + 76), (x + 96, y + 76), (x + 96, y + 140), (x + 64, y + 140), (x + 64, y + 76), (x + 38, y + 76)], fill=WHITE)
+d.text((x + 80, y + 162), "ONE WAY", font=font(24), fill=WHITE, anchor="mm")
+d.text((x + 80, y + 190), "單程路", font=font(28), fill=WHITE, anchor="mm")
+
 im.save(A / "textures/details.png", optimize=True)
 (A / "textures/details.json").write_text(json.dumps(cells, indent=1) + "\n")
 print(f"details.png: {len(cells) - 1} cells, used down to y={at[1] + at[2]}")

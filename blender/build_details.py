@@ -165,6 +165,56 @@ def phone_booth():
     return m
 
 
+def disc_sign(cell, r=.30, cy=2.45, n=20):
+    """Circular road sign on a steel pole, sign bottom >= 2.15 m above kerb, steel back 2 cm behind face."""
+    m = Mesh()
+    m.box(-.11, .11, 0, .06, -.11, .11, "concrete", "d")
+    m.tube((0, .05, -.04), (0, cy + .12, -.04), .036, "steel", 8)
+    x, y, w, h, N = *CELLS[cell], CELLS["size"]
+    cx_px, cy_px = x + w / 2, y + h / 2
+    rx_px, ry_px = w / 2 - 4, h / 2 - 4
+    zf, zb = .024, .002
+    fpts = [(r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n), zf) for k in range(n)]
+    fuvs = [((cx_px + rx_px * math.cos(2 * math.pi * k / n)) / N, (cy_px - ry_px * math.sin(2 * math.pi * k / n)) / N) for k in range(n)]
+    m.quad(fpts, "dt_paint", fuvs)
+    bpts = [(r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n), zb) for k in range(n)][::-1]
+    m.quad(bpts, "steel")
+    for k in range(n):
+        a, b = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        m.quad([(r * math.cos(a), cy + r * math.sin(a), zb), (r * math.cos(b), cy + r * math.sin(b), zb),
+                (r * math.cos(b), cy + r * math.sin(b), zf), (r * math.cos(a), cy + r * math.sin(a), zf)], "steel")
+    return m
+
+
+def tri_sign(cell, side_len=.64, y0=2.15):
+    """Equilateral red-bordered warning triangle on a steel pole."""
+    m = Mesh()
+    h = side_len * math.sqrt(3) / 2
+    m.box(-.11, .11, 0, .06, -.11, .11, "concrete", "d")
+    m.tube((0, .05, -.04), (0, y0 + h * .72, -.04), .036, "steel", 8)
+    x, y, w, ch, N = *CELLS[cell], CELLS["size"]
+    hw = side_len / 2
+    zf, zb = .024, .002
+    fpts = [(-hw, y0, zf), (hw, y0, zf), (0, y0 + h, zf)]
+    fuvs = [((x + 8) / N, (y + 182) / N), ((x + 184) / N, (y + 182) / N), ((x + 96) / N, (y + 8) / N)]
+    m.quad(fpts, "dt_paint", fuvs)
+    m.quad([(hw, y0, zb), (-hw, y0, zb), (0, y0 + h, zb)], "steel")
+    for (ax, ay), (bx, by) in zip([(-hw, y0), (hw, y0), (0, y0 + h)], [(hw, y0), (0, y0 + h), (-hw, y0)]):
+        m.quad([(ax, ay, zb), (bx, by, zb), (bx, by, zf), (ax, ay, zf)], "steel")
+    return m
+
+
+def rect_sign(cell, w=.42, h=.56, y0=2.15):
+    """Rectangular road sign facing +Z with steel backing."""
+    m = Mesh()
+    m.box(-.11, .11, 0, .06, -.11, .11, "concrete", "d")
+    m.tube((0, .05, -.04), (0, y0 + h * .82, -.04), .036, "steel", 8)
+    hw = w / 2
+    m.box(-hw, hw, y0, y0 + h, .002, .022, "steel")
+    pic(m, [(-hw + .01, y0 + .01, .036), (hw - .01, y0 + .01, .036), (hw - .01, y0 + h - .01, .036), (-hw + .01, y0 + h - .01, .036)], cell)
+    return m
+
+
 LIGHTS = {
     "dt_phone": [[0, 1.85, .15, 0, -1, 0, .55, .45, .30, .35]],
 }
@@ -179,6 +229,11 @@ ALL = {
     "dt_minibus": minibus,
     "dt_taxi_stand": taxi_stand,
     "dt_phone": phone_booth,
+    "dt_sign_no_entry": lambda: disc_sign("sign_no_entry"),
+    "dt_sign_no_stop": lambda: disc_sign("sign_no_stop"),
+    "dt_sign_turn_left": lambda: disc_sign("sign_turn_left"),
+    "dt_sign_crossing": lambda: tri_sign("sign_crossing"),
+    "dt_sign_oneway": lambda: rect_sign("sign_oneway"),
 }
 
 for name, fn in ALL.items():

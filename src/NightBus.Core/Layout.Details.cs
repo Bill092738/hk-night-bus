@@ -13,6 +13,24 @@ public sealed partial class StreetLayout
 
     private void BuildDetails()
     {
+        // Road traffic signs facing oncoming drivers (-f.Forward), 10-15 m before each junction, at most two per junction.
+        // Placed before bins/bollards so safety signs get priority near junctions.
+        foreach (var j in Route.Junctions)
+        {
+            float baseS = j.Signals ? j.StopLine : j.S - j.Extent;
+            if (j.Signals)
+            {
+                string leftSign = j.Turn == Turn.Left ? "dt_sign_turn_left" : "dt_sign_crossing";
+                TryFacing(leftSign, baseS - 11.5f, -1, .45f, 301);
+                TryFacing("dt_sign_no_stop", baseS - 10.5f, 1, .45f, 302);
+            }
+            else
+            {
+                TryFacing(j.Turn == Turn.Left ? "dt_sign_turn_left" : "dt_sign_oneway", baseS - 11.0f, -1, .45f, 303);
+                TryFacing("dt_sign_no_stop", baseS - 12.0f, 1, .45f, 304);
+            }
+        }
+
         // Red pillar hydrants for fresh water (away from the harbour stretch).
         Along(50, 1, (s, side, r) => { if (s >= 200) Kerbed("dt_hydrant", s, side, .5f, seed: r.Int(0, 9999)); });
 
@@ -57,6 +75,24 @@ public sealed partial class StreetLayout
         // Telephone booths against the building wall: one or two left by 2005 (old town where pavement is wider).
         int phones = 0;
         Along(110, 9, (s, side, r) => { if (phones < 2 && DistrictAt(s) == District.OldTown && AtWall("dt_phone", s, side, .48f, .65f, seed: r.Int(0, 9999))) phones++; });
+    }
+
+    private bool TryFacing(string module, float s, int side, float room, int seed)
+    {
+        for (float d = 0; d <= 5f; d += .5f)
+            if (Facing(module, s - d, side, room, seed)) return true;
+        return false;
+    }
+
+    /// <summary>Stands a traffic sign by the kerb facing oncoming traffic (-f.Forward).</summary>
+    private bool Facing(string module, float s, int side, float room, int seed = 0)
+    {
+        if (s < SeafrontTo + 4 || s > Length - 12) return false;
+        var f = Path.At(s);
+        var at = f.At((RoadHalf(s) + Kerbside) * side, KerbHeight);
+        if (!Room(s, side, at, room)) return false;
+        Modules.Add(new(module, at, -f.Forward, Vector3.One, 0, 100, seed));
+        return true;
     }
 
     /// <summary>Tries about every so many metres on either side of the street. Give every kind its own key.</summary>
