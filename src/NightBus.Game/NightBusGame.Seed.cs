@@ -11,7 +11,7 @@ public sealed partial class NightBusGame
     private ulong? _pickFor;                // the street that was there when the box was filled
     private (int Seed, string Facts) _picked = (-1, "");
 
-    private bool CanPickSeed => _story == null && _ride.Waiting != null && _loader == null;
+    private bool CanPickSeed => _story == null && _ride.Waiting != null && _ride.NextStop == 0 && _loader == null;
 
     private void SeedPicker()
     {

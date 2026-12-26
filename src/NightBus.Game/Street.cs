@@ -51,6 +51,7 @@ public sealed partial class Street : IDisposable
     public IEnumerable<Emitter> AllEmitters => Emitters.Concat(Moving);
     public List<Vehicle> Parked { get; } = [];
     public ulong Seed => _l.Seed;
+    public Frame Origin => _l.Path.At(0);
     /// <summary>Roof and awning edges that drip.</summary>
     public List<(Vector3 A, Vector3 B)> Eaves { get; } = [];
     public StreetPath Path => _l.Path;

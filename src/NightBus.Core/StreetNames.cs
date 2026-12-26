@@ -32,6 +32,8 @@ public static class StreetNames
     ];
 
     private static string Stem(string name) => name[..2];
+    /// <summary>Not called after a street but after something where many people get on and off.</summary>
+    public static bool IsPlace(string stop) => new[] { "街市", "戲院", "學校", "邨" }.Any(stop.EndsWith);
 
     /// <summary>The same route with names for its streets, and for the stops that Old says are in the old town.</summary>
     public static Route Give(Route route, ulong seed, Func<BusStop, bool> old)
@@ -56,7 +58,7 @@ public static class StreetNames
             int i = junctions.Where(j => Math.Abs(j.S - b.S) < Beside).OrderBy(j => Math.Abs(j.S - b.S)).Select(j => stops.FindIndex(n => Stem(n.Name) == Stem(j.Name))).FirstOrDefault(k => k >= 0, -1);
             if (i < 0) i = stops.FindIndex(n => !taken.Contains(Stem(n.Name)));
             if (i < 0) i = 0;
-            named.Add(b with { Name = stops[i].Name, English = stops[i].English });
+            named.Add(b with { Name = stops[i].Name, English = stops[i].English, Major = IsPlace(stops[i].Name) });
             stops.RemoveAt(i);
         }
         return route with { Junctions = junctions, Stops = named };

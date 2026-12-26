@@ -19,6 +19,22 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
     public bool Paused { get; set; }
     /// <summary>Stand at the last stop with the doors open instead of fading out.</summary>
     public bool WaitAtEnd { get; set; }
+    /// <summary>Another bus stands at the interchange; this one stops behind it. See <see cref="Transfer"/>.</summary>
+    public bool Transfers { get; init; }
+    private readonly int _change = Transfer.StopOf(route);
+    private bool _movedUp;
+    /// <summary>At the interchange, behind the other bus.</summary>
+    public bool AtTransfer => Transfers && Phase == RidePhase.DoorsOpen && NextStop == _change && !_movedUp;
+    /// <summary>At small stops the doors open and shut and that is all: nobody gets on or off yet. Stories need the time for their words.</summary>
+    public bool Brisk { get; init; }
+    /// <summary>Doors open, a glance in the mirror, doors shut.</summary>
+    public const float BriefSeconds = 2 * DoorSeconds + 1.2f;
+    private float Stay => AtTransfer ? Transfer.StaySeconds : Brisk && NextStop > 0 && NextStop != _change && NextStop < route.Stops.Count - 1 && !route.Stops[NextStop].Major ? BriefSeconds : DwellSeconds;
+    /// <summary>Seconds until the doors are shut.</summary>
+    public float StaysFor => Phase == RidePhase.DoorsOpen ? Stay - _dwell : 0;
+
+    /// <summary>The player has changed: this is the bus in front from now on, and it waits.</summary>
+    public void MoveUp() { if (!AtTransfer) return; (_movedUp, Speed, Doors) = (true, 0, 1); S = Halt(NextStop); Waiting = true; }
     public float Ended { get; private set; }
     /// <summary>At the terminus the driver waits for the player: false with the doors shut, true with them open. Null lets the bus go.</summary>
     public bool? Waiting
@@ -26,7 +42,7 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
         get;
         set
         {
-            if (field != null && value == null) _dwell = DwellSeconds - DoorSeconds - 1.2f;
+            if (field != null && value == null) _dwell = Stay - DoorSeconds - 1.2f;
             field = value;
         }
     }
@@ -86,8 +102,9 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
     public void Start(float s)
     {
         Waiting = null;
+        _movedUp = false;
         S = Math.Clamp(s, from, route.Stops[^1].S);
-        NextStop = S <= from + .01f ? 0 : Math.Max(1, route.Stops.TakeWhile(b => b.S < S - .01f).Count());
+        NextStop = S <= from + .01f ? 0 : Math.Max(1, Enumerable.Range(0, route.Stops.Count).TakeWhile(i => Halt(i) < S - .01f).Count());
         bool here = Math.Abs(Halt(NextStop) - S) < .5f;
         (Phase, Doors, Speed) = here ? (RidePhase.DoorsOpen, 1, 0) : (RidePhase.Driving, 0, CruiseAt(S));
         (_dwell, _committed, Ended) = (DoorSeconds, false, 0);
@@ -95,7 +112,7 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
         Clock = Math.Max(Clock, FadeSeconds);
     }
 
-    private float Halt(int stop) => stop == 0 ? from : route.Stops[stop].S;
+    private float Halt(int stop) => stop == 0 ? from : route.Stops[stop].S - (Transfers && stop == _change && !_movedUp ? Transfer.Behind : 0);
 
     public RideState State => new(S, Speed, Clock, Phase, NextStop, Doors, _dwell, Paused, _committed);
 
@@ -104,15 +121,16 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
     {
         static float Real(float x, float lo, float hi) => float.IsFinite(x) ? Math.Clamp(x, lo, hi) : lo;
         Waiting = null;
+        _movedUp = false;
         S = Real(r.S, from, route.Stops[^1].S);
         NextStop = Math.Clamp(r.NextStop, 0, route.Stops.Count - 1);
         Clock = Real(r.Clock, FadeSeconds, 1e6f);
         bool here = Math.Abs(Halt(NextStop) - S) < .5f;
-        if (r.Phase == RidePhase.DoorsOpen && here) (S, Speed, Phase, Doors, _dwell) = (Halt(NextStop), 0, RidePhase.DoorsOpen, Real(r.Doors, 0, 1), Real(r.Dwell, 0, DwellSeconds));
+        if (r.Phase == RidePhase.DoorsOpen && here) (S, Speed, Phase, Doors, _dwell) = (Halt(NextStop), 0, RidePhase.DoorsOpen, Real(r.Doors, 0, 1), Real(r.Dwell, 0, Transfer.StaySeconds));
         else
         {
-            while (NextStop < route.Stops.Count - 1 && route.Stops[NextStop].S <= S) NextStop++;
-            while (NextStop > 1 && route.Stops[NextStop - 1].S > S) NextStop--;
+            while (NextStop < route.Stops.Count - 1 && Halt(NextStop) <= S) NextStop++;
+            while (NextStop > 1 && Halt(NextStop - 1) > S) NextStop--;
             NextStop = Math.Max(1, NextStop);
             (Speed, Phase, Doors) = (Real(r.Speed, 0, Highway.Limit), RidePhase.Driving, 0);
         }
@@ -122,7 +140,7 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
     }
 
     /// <summary>Stop waiting for passengers: shut the doors now and pull out.</summary>
-    public void Leave() { if (Phase == RidePhase.DoorsOpen) _dwell = Math.Max(_dwell, DwellSeconds - DoorSeconds - .5f); }
+    public void Leave() { if (Phase == RidePhase.DoorsOpen) _dwell = Math.Max(_dwell, Stay - DoorSeconds - .5f); }
 
     /// <summary>Put the traffic lights at a given point of their cycle.</summary>
     public void SetSignal(float phase) => Clock = Signals.Cycle + Signals.Phase(phase, -signalOffset);
@@ -137,15 +155,15 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
             bool last = NextStop == route.Stops.Count - 1;
             if ((Paused || last && WaitAtEnd) && _dwell > DoorSeconds) return;
             _dwell += dt;
-            Doors = Math.Clamp(Math.Min(_dwell, DwellSeconds - _dwell) / DoorSeconds, 0, 1);
-            if (_dwell < DwellSeconds) return;
+            Doors = Math.Clamp(Math.Min(_dwell, Stay - _dwell) / DoorSeconds, 0, 1);
+            if (_dwell < Stay) return;
             if (last) { Phase = RidePhase.Ended; return; }
             NextStop++;
             Phase = RidePhase.Driving;
             return;
         }
 
-        float stop = route.Stops[NextStop].S;
+        float stop = Halt(NextStop);
         float target = Math.Min(CruiseAt(S), Approach(stop - S));
         bool held = false;
         var j = route.Junctions.FirstOrDefault(x => x.Signals && x.StopLine - LineGap - HalfLength > S - .3f);

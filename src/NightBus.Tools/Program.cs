@@ -109,7 +109,7 @@ static int Shaders(string src, string dst)
 static int ShowRoute(Route r)
 {
     var at = new List<(float S, string What)> { (r.WalledFrom, "walled block") };
-    at.AddRange(r.Stops.Select(b => (b.S, $"stop {b.Name} {b.English}")));
+    at.AddRange(r.Stops.Select(b => (b.S, $"stop {b.Name} {b.English}{(b.Major ? ", a big one" : "")}")));
     at.AddRange(r.Junctions.Select(j => (j.S, $"{(j.Turn == Turn.None ? "street" : $"turn {j.Turn}")} {j.Name}{(j.Flyover ? ", flyover" : "")}")));
     at.AddRange(r.Happenings.Select(h => (h.S, h.Kind.ToString())));
     at.AddRange(r.Footbridges.Select(b => (b, "footbridge")));

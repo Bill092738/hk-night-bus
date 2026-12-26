@@ -33,14 +33,16 @@ public sealed partial class NightBusGame
         (_yaw, _pitch) = _hub ? (MathF.PI * -.965f, .02f) : (MathF.PI * .955f, .04f);
         Say(_hub ? L("每輛巴士一個故事。資訊板上有月台，跟着地上的線走", "Every bus is a story. The board shows the bays; follow the lines on the ground") : L("走到前門，對準車門按 E 上車", "Walk to the front door, point at it and press E"));
         if (_o.Taxi is { } taxi) StartAtTaxi(taxi - 1);
+        if (_o.Ramen) (_stroll, _yaw, _pitch) = (new(_yard, new(-27.4f, 86)), -.3f, 0);
     }
 
-    private void LeaveFoot() => (_yard, _stroll, _stand, _cab, _cabWalk) = (null, null, null, null, null);
+    private void LeaveFoot() => (_yard, _stroll, _stand, _cab, _cabWalk, _changing) = (null, null, null, null, null, false);
 
     /// <summary>Without all that: in the seat, and off. From the platform it is the nearest bus.</summary>
     private void SitAtOnce()
     {
-        if (_stroll != null && _depot.Find(d => d.Lane == _lane) is not { Story: null }) { if (_depot.Find(d => d.Lane == _lane) is { Story: { } story }) Choose(story, () => Tell(story)); return; }
+        if (_gettingOff) { _walk?.Skip(); return; }
+        if (_stroll != null && !_changing && _depot.Find(d => d.Lane == _lane) is not { Story: null }) { if (_depot.Find(d => d.Lane == _lane) is { Story: { } story }) Choose(story, () => Tell(story)); return; }
         if (_boarding is { Story: { } on }) { TakeStory(on); return; }
         if (_walk is { To: null } or null) _seat = _seats.Find(s => s.Id == _scene.Seat && !s.Occupied) ?? _seat;
         LeaveFoot();
@@ -79,9 +81,10 @@ public sealed partial class NightBusGame
             aside = (k.IsKeyDown(Keys.D) || k.IsKeyDown(Keys.Right) ? 1 : 0) - (k.IsKeyDown(Keys.A) || k.IsKeyDown(Keys.Left) ? 1 : 0);
         }
         if (_o.Board && _o.Taxi is { } taxi) { if (_cabAge is > 1.5f and < 2) EnterCab(taxi - 1); }
-        else if (_o.Board) ahead = Lead(dt);
+        else if (_o.Board || _changing && _o.Transfer) ahead = Lead(dt);
         if (_stroll == null) return;
         _stroll.Update(dt, _yaw, ahead, aside, on && (k.IsKeyDown(Keys.LeftShift) || k.IsKeyDown(Keys.RightShift)));
+        if (_changing) { if (_stroll.Footfalls != _footfalls) { _footfalls = _stroll.Footfalls; _sound.Footstep(_settings, false); } return; }
         // The bus one is nearest to is the one that is drawn with everything; the others are parked.
         int near = _depot.Select(d => d.Lane).MinBy(i => Terminus.Walk(_stroll.At, i) - (i == _lane ? .6f : 0));
         if (near != _lane) Drive(near);
@@ -97,9 +100,11 @@ public sealed partial class NightBusGame
     {
         var at = _stroll!.At;
         float door = Terminus.Stop(Goal) + BusStop.FrontDoor, kerb = Terminus.Kerb(Goal);
-        Vector2[] Trail = _o.Tour ? StreetLayout.LaneTour : [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
+        Vector2[] Trail = _changing ? PlatformTrail : _o.Ramen ? [new(-28.2f, 88), new(StreetLayout.TerminusLeft + .9f, StreetLayout.RamenAt - .62f), new(StreetLayout.TerminusLeft - .4f, StreetLayout.RamenAt - .72f), new(StreetLayout.TerminusLeft - 1.4f, StreetLayout.RamenAt - .92f), new(StreetLayout.TerminusLeft - 3.4f, StreetLayout.RamenAt - 1.12f)] : _o.Tour ? StreetLayout.LaneTour : [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
         if (_ledTo < Trail.Length && Vector2.Distance(at, Trail[_ledTo]) < (_o.Tour ? .6f : .3f)) _ledTo++;
-        if (_o.Tour && _ledTo == Trail.Length) return 0;
+        if ((_o.Tour || _o.Ramen) && _ledTo == Trail.Length) return 0;
+        // At first a look back at the bus that is leaving.
+        if (_changing && _changeAge < 9 && _ledTo == Trail.Length) { float back = MathF.IEEERemainder(1.15f - _yaw, 2 * MathF.PI); _yaw += Math.Clamp(back, -dt * 1.2f, dt * 1.2f); return 0; }
         // At the end of it, face the door.
         var to = _ledTo < Trail.Length ? Trail[_ledTo] - at : new(1, -.15f);
         float turn = MathF.IEEERemainder(MathF.Atan2(to.X, to.Y) - _yaw, 2 * MathF.PI);
@@ -119,6 +124,7 @@ public sealed partial class NightBusGame
         if (_stroll != null)
         {
             var (eye, _, _) = _stroll.Look(0, _yaw);
+            if (_changing) { AimOnPlatform(eye); return; }
             if (AimAtCab(eye)) return;
             foreach (int lane in Buses())
             {

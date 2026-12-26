@@ -102,6 +102,24 @@ public sealed class Walk
         return w;
     }
 
+    /// <summary>Where one stands beside the rear door after getting off.</summary>
+    public static readonly Vector3 Off = new(-2.46f, StreetLayout.KerbHeight + LowerEyes, 0);
+
+    /// <summary>From a seat, down the stairs if need be, and out at the rear door.</summary>
+    public static Walk GetOff(Seat from)
+    {
+        var w = new Walk(from.Eye, 0);
+        w.Go(Way.Rise, new(from.X, from.Y + Seat.EyeHeight + .03f, from.Z + .20f), .45f, 0, -.16f);
+        w.Go(Way.Rise, new(from.X, from.Y + Eyes(from), from.Z + .27f), .85f, 0, -.06f);
+        w.Go(Way.Side, new(0, w._at.Y, w._at.Z), Sideways, 0, -.05f, .30f);
+        if (from.Y > 1) w.ChangeDeck(false);
+        w.Along(0);
+        w.Go(Way.Aisle, new(-.85f, LowerFloor + LowerEyes, 0), .7f, -Quarter, -.22f, .42f);
+        w.Go(Way.Aisle, Off, .8f, -Quarter, -.10f, .5f);
+        w.Stand(Off, -Quarter);
+        return w;
+    }
+
     /// <summary>Into the back of a taxi: up to the open door, down under the roof and onto the seat. In the space of the taxi, see <see cref="Cab"/>.</summary>
     public static Walk IntoTaxi(Vector3 eye, float heading)
     {

@@ -41,6 +41,8 @@ public sealed class RainRenderer : IDisposable
     private double _time;
     public Effect Effect { get; }
     public float Covered { get; set; }
+    /// <summary>A dry place other than the player's bus.</summary>
+    public BusPose? Room { get; set; }
     public float Drops { get; set; } = 1;
 
     public RainRenderer(GraphicsDevice gd, Assets a)
@@ -117,7 +119,8 @@ public sealed class RainRenderer : IDisposable
         Effect.Parameters["LightPos"].SetValue(lightPos); Effect.Parameters["LightCol"].SetValue(lightCol);
         Effect.Parameters["DepthTex"]?.SetValue(depth);
         Set("RainAmount", rain); Set("RainStreaks", p.RainStreaks); Set("FogDensity", fogDensity); Set("Haze", haze);
-        Set("BusPos", bus.Pos); Set("BusX", bus.Right); Set("BusY", bus.Up); Set("BusZ", bus.Forward);
+        var dry = Room ?? bus;
+        Set("BusPos", dry.Pos); Set("BusX", dry.Right); Set("BusY", dry.Up); Set("BusZ", dry.Forward);
         Set("Relative", Velocity - (view.Inside ? bus.Forward * bus.Speed : Vector3.Zero));
         Set("CamRight", Vector3.Normalize(Vector3.Cross(view.Forward, view.Up)));
         Effect.Parameters["Pixel"]?.SetValue(new XV2(pixel, pixel));

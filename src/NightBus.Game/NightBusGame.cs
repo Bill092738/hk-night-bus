@@ -392,9 +392,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private void Listen(GameTime gt)
     {
         float dt = _o.Unattended ? _frames > 0 || _loader != null ? 1f / _o.Fps : 0 : (float)gt.ElapsedGameTime.TotalSeconds;
-        bool there = _loader == null && _street != null, inside = !_atTitle && !_outside && _eye == null && _stroll == null && EyeInBus().X > -1.2f, taxi = InCab >= 0;
-        float eyes = _atTitle ? 14 : _outside ? 17 : _eye != null ? Math.Abs(_eye[0] - _ride.S) : _stroll != null ? Vector2.Distance(_stroll.At, new(Terminus.X(_lane), Math.Clamp(_stroll.At.Y, Terminus.Stop(_lane) - 6, Terminus.Stop(_lane) + 5))) : 0, at = _eye != null && !_atTitle ? _eye[0] : _stroll?.At.Y ?? _ride.S;
-        _sound.Update(_settings, dt, !there ? null : taxi ? new(true, false, _weather.Rain, _weather.Wet, 0, _cabDoors[_cab!.Value], _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Taxi = true } : new(inside, inside && EyeInBus().Y > 2.4f, _weather.Rain * (1 - (_scene.Route.Highway?.Covered(_ride.S) ?? 0)), _weather.Wet, _ride.Speed, _ride.Doors, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f),
+        bool there = _loader == null && _street != null, inside = !_atTitle && !_outside && _eye == null && _stroll == null && EyeInBus().X > -1.2f, taxi = InCab >= 0, shop = _stroll != null && !_changing && Yard.InRamen(_stroll.At);
+        float eyes = _atTitle ? 14 : _outside ? 17 : _eye != null ? Math.Abs(_eye[0] - _ride.S) : _changing && _stroll != null ? Vector2.Distance(_stroll.At, new(0, Math.Clamp(_stroll.At.Y, -6, 5))) : _stroll != null ? Vector2.Distance(_stroll.At, new(Terminus.X(_lane), Math.Clamp(_stroll.At.Y, Terminus.Stop(_lane) - 6, Terminus.Stop(_lane) + 5))) : 0, at = _eye != null && !_atTitle ? _eye[0] : _stroll != null ? _stroll.At.Y + (_changing ? _ride.S : 0) : _ride.S;
+        _sound.Update(_settings, dt, !there ? null : taxi ? new(true, false, _weather.Rain, _weather.Wet, 0, _cabDoors[_cab!.Value], _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Taxi = true } : shop ? new(true, false, _weather.Rain, _weather.Wet, 0, .55f, false) { Taxi = true } : new(inside, inside && EyeInBus().Y > 2.4f, _weather.Rain * (1 - (_scene.Route.Highway?.Covered(_ride.S) ?? 0)), _weather.Wet, _ride.Speed, _ride.Doors, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f),
             _ride, _scene.Route, _seed, eyes, at, _page != Page.None && !_atTitle || _brightness, _story is { } y && (y.Line != null || y.Choice != null), _atTitle ? TitleFade : _story != null ? .25f + .75f * _shown : 1);
     }
 
@@ -410,12 +410,12 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         // An open menu stops everything behind it; the main menu only keeps the bus at its stop.
         if (_atTitle) TitleUpdate(dt);
         if (_page != Page.None && !_o.Unattended || _atTitle) { if (!_o.Unattended) Input(); return; }
-        if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Room = _cars.Allows(_ride.S); _ride.Update(dt); _cars.Update(dt, _ride.S, _ride.Speed); _weather.Update(dt, _ride.Speed); }
+        if (!_o.Unattended || _frames > 0) { _time += dt; _ride.Room = Math.Min(_cars.Allows(_ride.S), _transfer?.Room(_ride.S) ?? float.MaxValue); _ride.Update(dt); ChangeOn(dt); _cars.Update(dt, _ride.S, _ride.Speed); _weather.Update(dt, _ride.Speed); }
         if (!_o.Unattended || _frames > 0) CabOn(dt);
         if (_stroll != null && _cab == null && (!_o.Unattended || _frames > 0)) StrollOn(dt);
         if (_walk != null && (!_o.Unattended || _frames > 0)) WalkOn(dt);
         if (_boarded is { } id && (_boardedIn -= dt) <= 0) { _boarded = null; Tell(id); return; }
-        if (_o.Board && _boarding?.Story == null && _stand is { } aisle && _walk == null) GoFrom(aisle, _seats.Find(x => x.Id == (_o.Walk ?? _scene.Seat)));
+        if ((_o.Board || _o.Transfer) && _boarding?.Story == null && _stand is { } aisle && _walk == null) GoFrom(aisle, _seats.Find(x => x.Id == (_o.Walk ?? _scene.Seat)));
         if (_story == null && _ride.Ended > Ride.FadeSeconds) FreeRide();
         if (_loader == null) StoryUpdate(dt);
         KeepNow(dt);
@@ -442,6 +442,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         else if (OnFoot && !inStory && Hit(Keys.Space)) SitAtOnce();
         else if (_walk != null && (Hit(Keys.Space) || Hit(Keys.Enter))) _walk.Skip();
         else if (Hit(Keys.Space) && !inStory) _ride.Paused = !_ride.Paused;
+        if (Hit(Keys.F)) GetOff();
         if (Hit(Keys.N) && !inStory) { FreeRide(); return; }
         if (Hit(Keys.R) && roam) { _weather.Mode = (WeatherMode)(((int)_weather.Mode + 1) % 6); Say(L("天氣　", "Weather: ") + (_settings.English ? WeatherNamesEnglish : WeatherNames)[(int)_weather.Mode]); }
         if (Hit(Keys.B)) { _brightness = true; _focused = false; }
@@ -538,6 +539,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (_walk.Footfalls != _footfalls) { _footfalls = _walk.Footfalls; _sound.Footstep(_settings, _walk.OnStairs); }
         if (_walk.Paid && !_paid) { _paid = true; if (_walk.To == null && _ride.Waiting == true) _sound.Tap(_settings); }
         if (!_walk.Done) return;
+        if (_gettingOff) { OnPlatform(); return; }
         if (_walk.To != null) { _walk = null; _ride.Waiting = null; return; }        // seated: off we go
         // Left standing, looking the way the feet point.
         (_stand, _yaw) = (_walk.EndHeading > 0 && _walk.Look(0).Eye.Y > 3 ? Walk.UpperStand : Walk.LowerStand, MathF.IEEERemainder(_yaw + _walk.EndHeading, 2 * MathF.PI));
@@ -559,9 +561,10 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         StandLoose();
         ParkBuses();
         ParkTaxis();
+        DriveOthers();
         _renderer.Covered = _scene.Route.Highway?.Covered(Here) ?? 0;
         (_renderer.Gamma, _renderer.Shadows, _renderer.Drops) = (_settings.Gamma, _settings.Shadows, _settings.Rain switch { 0 => .25f, 1 => .5f, _ => 1 });
-        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders, LiveryOf(_lane), _lane == _home ? "dest" : $"dest_{_lane}", InCab), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
+        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders, LiveryOf(_lane), _lane == _home ? "dest" : $"dest_{_lane}", InCab, _stroll != null && !_changing && Yard.InRamen(_stroll.At)), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);
         if (_brightness) BrightnessPage(output.Width, output.Height);

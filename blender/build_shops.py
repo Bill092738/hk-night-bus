@@ -264,9 +264,9 @@ def ramen():
         for k in range(5): m.tube((.18 + .012 * (k - 2), 1.02, z), (.18 + .022 * (k - 2), 1.23, z + .01 * (k % 3 - 1)), .004, "in_wood", 4)
         m.bottle(.22, 1.0, z - .11, .16, .022, "in_dark"); m.bottle(.17, 1.0, z - .17, .14, .02, "in_red"); m.box(.08, .24, 1.0, 1.07, z - .42, z - .30, "in_white", "d")
         m.tube((.20, 1.0, z + .16), (.20, 1.18, z + .16), .05, "in_steel", 8)
-    for z, col in ((-1.12, "in_red"), (-2.52, "in_navy"), (-3.22, "in_red")): m.bowl(-.02, 1.0, z, .105, col); m.disc(.0, 1.068, z - .03, .022, "in_white", 7); m.disc(.0, 1.071, z - .03, .011, "in_yellow", 6); m.box(-.09, -.03, 1.069, 1.073, z + .01, z + .07, "in_skin"); m.tube((.06, 1.08, z + .1), (-.16, 1.09, z + .02), .004, "in_wood", 4)
+    for z, col in ((-4.62, "in_red"), (-2.52, "in_navy"), (-3.22, "in_red")): m.bowl(-.02, 1.0, z, .105, col); m.disc(.0, 1.068, z - .03, .022, "in_white", 7); m.disc(.0, 1.071, z - .03, .011, "in_yellow", 6); m.box(-.09, -.03, 1.069, 1.073, z + .01, z + .07, "in_skin"); m.tube((.06, 1.08, z + .1), (-.16, 1.09, z + .02), .004, "in_wood", 4)
     m.tube((.02, .24, -4.95), (.02, .24, -.80), .018, "in_steel", 6)      # foot rail
-    m.guest("ma10", "table", -.52, .74, -1.12, 90); m.guest("bm02", "table", -.52, .74, -2.52, 90); m.guest("fa05", "table", -.44, .74, -3.22, 90)
+    m.guest("ma10", "table", -.52, .74, -4.62, 90); m.guest("bm02", "table", -.52, .74, -2.52, 90); m.guest("fa05", "table", -.44, .74, -3.22, 90)
     # Kitchen: stock pots on the range, noodle boiler, hood, crockery.
     m.box(.98, 1.46, 0, .80, -4.6, -1.0, "in_steel", "d")
     for i, z in enumerate((-1.45, -2.05)):

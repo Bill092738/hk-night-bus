@@ -294,8 +294,10 @@ public sealed partial class NightBusGame
         }
         if (_log) return [("↑↓", L("翻看", "Scroll")), ("L", L("返回", "Back"))];
         if (_cab != null) return [("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, _cabWalk != null ? L("略過", "Skip") : L("下車", "Get out")), ("M", L("選單", "Menu"))];
+        if (_changing && _stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("上車", "Get on")), (space, L("直接上前面的車", "Straight onto the next bus")), ("M", L("選單", "Menu"))];
         if (_stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, L("上最近的車", "Nearest bus")), ("N", L("換街", "New street")), ("M", L("選單", "Menu"))];
         if (_stand != null) return [("", L("轉頭", "Look")), ("E", L("坐下／上下樓", "Sit / stairs")), ("1-5", L("座位", "Seats")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];
+        if (_gettingOff) return [("", L("轉頭", "Look")), (space, L("略過", "Skip")), ("M", L("選單", "Menu"))];
         if (_walk != null) return [("", L("轉頭", "Look")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];
         (string, string)[] seat = [("1-5", L("座位", "Seats")), ("E", L("坐下", "Sit"))];
         if (_story is { } s)
@@ -308,7 +310,7 @@ public sealed partial class NightBusGame
         }
         return
         [
-            ("", L("轉頭", "Look")), .. _outside || _eye != null ? [] : seat, ("C", _outside ? L("回車內", "Get in") : L("車外", "Outside")),
+            ("", L("轉頭", "Look")), .. _outside || _eye != null ? [] : seat, .. CanGetOff ? [("F", L("下車轉車", "Get off and change"))] : Array.Empty<(string, string)>(), ("C", _outside ? L("回車內", "Get in") : L("車外", "Outside")),
             (space, _ride.Paused ? L("開車", "Drive") : L("停車", "Stop")), ("R", L("天氣", "Weather")), ("N", L("換街", "New street")),
             ("Tab", L("調參", "Tuning")), ("F12", L("截圖", "Picture")), ("H", L("隱藏", "Hide")), ("M", L("選單", "Menu")),
         ];

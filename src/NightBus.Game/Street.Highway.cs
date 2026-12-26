@@ -333,7 +333,7 @@ public sealed partial class Street
             foreach (var (s, way) in ((float, int)[])[(s0, -1), (s1, 1)]) { var f = _l.Path.At(s); Kerb(pave, f.At(left(s), 0), f.At(right(s), 0), f.Forward * way, near(s)); }
         }
         Raised(at - NightBus.Core.Highway.PlatformBefore, at + NightBus.Core.Highway.PlatformAfter, h.DeckLeft, _ => -Edge, false);
-        Raised(at - NightBus.Core.Highway.PlatformBefore - 4, at + NightBus.Core.Highway.PlatformAfter + 4, _ => Edge + .15f, s => h.NearLeft(s) - .9f, true);
+        Raised(at - NightBus.Core.Highway.PlatformBefore - 4, at + NightBus.Core.Highway.PlatformAfter + 4, _ => NightBus.Core.Highway.IslandFrom, s => h.NearLeft(s) - .9f, true);
     }
 
     /// <summary>An island with a booth: a lit cabin, and a yellow and black bollard at its nose.</summary>

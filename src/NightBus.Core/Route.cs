@@ -38,6 +38,8 @@ public readonly record struct Junction([property: JsonPropertyName("at")] float 
 public readonly record struct BusStop(string Name, string English, [property: JsonPropertyName("at")] float S, bool Shelter)
 {
     public const float FrontDoor = 4.95f;
+    /// <summary>A market, a school, an estate: the bus takes its time here, while at a small stop it only opens and shuts its doors.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Major { get; init; }
     [JsonIgnore] public float Pole => S + FrontDoor + 1.3f;
     /// <summary>Kept for getting off the bus later: metres each way along the street.</summary>
     public const float WalkRange = 80;

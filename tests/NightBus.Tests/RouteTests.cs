@@ -40,6 +40,31 @@ public class RouteTests
     }
 
     [Fact]
+    public void TheBusIsBriefAtSmallStopsAndTakesItsTimeAtBigOnes()
+    {
+        int small = 0, big = 0;
+        foreach (var route in Some.Where(r => !ReferenceEquals(r, Route.Default)).Take(60))
+        {
+            var stood = new float[route.Stops.Count]; var open = new float[route.Stops.Count];
+            var ride = new Ride(route) { Brisk = true };
+            for (int i = 0; i < 60000 && ride.Ended <= 0; i++) { ride.Update(.05f); if (ride.Phase == RidePhase.DoorsOpen) { stood[ride.NextStop] += .05f; open[ride.NextStop] = Math.Max(open[ride.NextStop], ride.Doors); } }
+            Assert.True(ride.Ended > 0);
+            for (int k = 1; k < route.Stops.Count; k++)
+            {
+                bool brief = k < route.Stops.Count - 1 && !route.Stops[k].Major && route.Stops[k].S != route.Highway?.Interchange;
+                Assert.InRange(stood[k], (brief ? Ride.BriefSeconds : Ride.DwellSeconds) - .3f, (brief ? Ride.BriefSeconds : Ride.DwellSeconds) + .3f);
+                Assert.Equal(1, open[k]);
+                if (brief) small++; else big++;
+            }
+        }
+        Assert.True(small > 2 * (big - 60), $"{small} small stops, {big} big ones");
+        // A story keeps to the old times.
+        var told = new Ride(Some[0]); float first = 0;
+        for (int i = 0; i < 20000 && told.NextStop < 2; i++) { told.Update(.05f); if (told.Phase == RidePhase.DoorsOpen && told.NextStop == 1) first += .05f; }
+        Assert.InRange(first, Ride.DwellSeconds - .3f, Ride.DwellSeconds + .3f);
+    }
+
+    [Fact]
     public void NamesOfOneNeighbourhoodBelongTogether()
     {
         foreach (var t in StreetNames.Themes)

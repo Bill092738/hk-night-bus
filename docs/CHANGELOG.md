@@ -21,6 +21,24 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-26 · Change here
+
+### Added
+
+- One can get off at an interchange: press F while the doors are open. A bus of
+  the same number stands at the head of the platform. One's own pulls out, goes
+  round it and drives away, and the one in front waits to take one further.
+  Whoever stays seated follows the other bus out.
+- Railings round the platform of an interchange, and a lane to pass by.
+- The ramen shop at the terminus can be walked into. Counter, stools, guests
+  and everything else in there stand in the way as they should.
+
+### Changed
+
+- On a free ride the bus is brief at small stops: doors open, doors shut, and on
+  it goes. It still takes its time at the termini, at interchanges and at
+  markets, theatres, schools and estates. Stories keep their pace.
+
 ## 2026-12-26 · The whole line
 
 ### Fixed

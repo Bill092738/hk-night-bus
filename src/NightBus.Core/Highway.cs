@@ -83,8 +83,10 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     /// <summary>Lane 0 of the other carriageway is by its own hard shoulder, furthest right.</summary>
     public float FarLane(int lane, float s) => FarRight(s) - (lane + .5f) * Pitch(s);
     /// <summary>Inner faces of the parapets.</summary>
-    public float DeckLeft(float s) => -LaneWidth / 2 - Verge - PlatformWidth * Smooth(ByPlatform(s) * 2 - 1);
+    public float DeckLeft(float s) => -LaneWidth / 2 - Verge - (PlatformWidth + Shoulder - Verge) * Smooth(ByPlatform(s) * 2 - 1);
     public float DeckRight(float s) => FarRight(s) + Verge;
+    /// <summary>The island between the lane at the platform and the carriageway: beside it one bus can pass another.</summary>
+    public const float IslandFrom = 5.75f;
     public const float PlatformWidth = 3.4f, Parapet = .32f;
     /// <summary>The houses along the streets below.</summary>
     public float Wall(int side, float s) => side < 0 ? DeckLeft(s) - Parapet - Beside : DeckRight(s) + Parapet + Beside;

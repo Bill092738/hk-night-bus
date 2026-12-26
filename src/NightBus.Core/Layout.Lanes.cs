@@ -37,6 +37,8 @@ public sealed partial class StreetLayout
     public static readonly Vector2[] LaneTour = [new(-29.2f, 49.5f), new(-41, 49.4f), new(-52.6f, 49.5f), new(-53.5f, 52), new(-53.4f, 68.5f), new(-53.6f, 73.2f), new(-46, 73.4f), new(-41.6f, 74), new(-41.5f, 79), new(-33, 79.6f), new(-28.6f, 79.4f), new(-24, 77.6f)];
     public List<Bulb> Bulbs { get; } = [];
     private const ulong Home = 2005;
+    /// <summary>Along the pavement, the middle of the ramen shop, which can be walked into.</summary>
+    public const float RamenAt = 91.5f;
 
     private void BuildLanes()
     {

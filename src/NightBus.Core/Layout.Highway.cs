@@ -154,7 +154,7 @@ public sealed partial class StreetLayout
             float s = at - 7.5f - bay * 8.5f;
             var f = Path.At(s);
             Modules.Add(new("shelter", f.At(-(kerb + .45f), KerbHeight), f.Right, Vector3.One, 0, 0, bay * 7 + 2));
-            Modules.Add(new("queue_rail", f.At(-(kerb + .62f), KerbHeight, 1), f.Right, Vector3.One, 0, 0, 0));
+            if (bay < 2) Modules.Add(new("queue_rail", f.At(-(kerb + .62f), KerbHeight, 1), f.Right, Vector3.One, 0, 0, 0));      // people get off by the last one
             for (int k = 0; k < 3; k++)
             {
                 var r = Rand.For(Seed, Layer.Highway, 300 + bay * 10 + k);
@@ -167,7 +167,14 @@ public sealed partial class StreetLayout
         Modules.Add(new("kiosk", hut.At(-(kerb + 3.1f), KerbHeight), hut.Right, Vector3.One, 0, 100, 1));
         var board = Path.At(at + 12.5f);
         Modules.Add(new("dt_timetable", board.At(-(kerb + 2.4f), KerbHeight), board.Right, Vector3.One, 0, 100, 903));
-        for (float s = at - 30; s < at + 24; s += 2) { var f = Path.At(s); Modules.Add(new("kerb_rail", f.At(3.0f, KerbHeight), -f.Right, Vector3.One, 0, 0, 0)); }
+        for (float s = at - 30; s < at + 24; s += 2) { var f = Path.At(s); Modules.Add(new("kerb_rail", f.At(Highway.IslandFrom + .3f, KerbHeight), -f.Right, Vector3.One, 0, 0, 0)); }
+        // Railings where no door opens, and across both ends: nobody walks out onto the road.
+        foreach (var (from, to) in ((float, float)[])[(-32.6f, -25.5f), (8.6f, 25)]) for (float s = at + from; s < at + to; s += 2) { var f = Path.At(s); Modules.Add(new("kerb_rail", f.At(-(kerb + .22f), KerbHeight), -f.Right, Vector3.One, 0, 0, 0)); }
+        foreach (var (s, way) in ((float, int)[])[(at - Highway.PlatformBefore + .35f, -1), (at + Highway.PlatformAfter - .35f, 1)])
+            for (float x = -3.3f; x > h.DeckLeft(at); x -= 1.95f) { var f = Path.At(s); Modules.Add(new("kerb_rail", f.At(x, KerbHeight), f.Forward * way, Vector3.One, 0, 0, 0)); }
+        // A lane to pass by, and the box for the bus behind.
+        for (float s = at - 33; s < at + 26; s += 4) Paint(Mark.Solid, s, 2.05f, .1f, 2, false);
+        Markings.Add(new(Mark.BusStop, at - Transfer.Behind + 1.5f, -kerb / 2 + .1f, 3, 8, false));
         // White light on the platform, not the orange of the road.
         for (float s = at - 30; s < at + 26; s += 14)
         {

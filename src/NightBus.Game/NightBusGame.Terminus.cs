@@ -14,7 +14,13 @@ public sealed partial class NightBusGame
     private float _boardedIn;
     private ulong _city;                    // seed of the last free ride: its bus stands there during the stories too
 
-    private Ride NewRide() => new(_scene.Route, _layout.SignalOffset, Terminus.Stop(_lane)) { Clock = _ride.Waiting != null || _stroll != null ? _ride.Clock : 0 };
+    private Ride NewRide()
+    {
+        // Only on a free ride: a story has its own plans for a stop.
+        (_transfer, _changing, _gettingOff, _toldToChange) = (_story == null ? Transfer.On(_scene.Route) : null, false, false, false);
+        return Fresh();
+    }
+    private Ride Fresh() => new(_scene.Route, _layout.SignalOffset, Terminus.Stop(_lane)) { Transfers = _transfer != null, Brisk = _story == null, Clock = _ride.Waiting != null || _stroll != null ? _ride.Clock : 0 };
 
     /// <summary>Stories take the bays from A on, in the order of their folders; the last bay belongs to the free ride. The rest are on the board.</summary>
     private void FillDepot()

@@ -20,9 +20,16 @@ public sealed class Yard
     public Yard(StreetLayout l, IEnumerable<int> lanes)
     {
         Origin = l.Path.At(0);
-        void Around(float x, float y, float halfX, float halfY) => _blocks.Add(new(x - halfX, x + halfX, y - halfY, y + halfY));
         // The houses along the lanes, with what sticks out of their shopfronts; more of that on the side of the buses.
-        foreach (var b in StreetLayout.Blocks) _blocks.Add(new(b.X0, b.X1 + (b.X1 == StreetLayout.TerminusLeft ? .53f : .30f), b.Y0 - .30f, b.Y1 + .30f));
+        const float Left = StreetLayout.TerminusLeft, Shop = StreetLayout.RamenAt;
+        foreach (var b in StreetLayout.Blocks)
+        {
+            Block Wall(float x0, float x1, float y0, float y1) => new(x0, x1 + (b.X1 == Left ? .53f : .30f), y0, y1);
+            if (b.X1 != Left || Shop < b.Y0 || Shop > b.Y1) { _blocks.Add(Wall(b.X0, b.X1, b.Y0 - .30f, b.Y1 + .30f)); continue; }
+            // The ramen shop has no wall in front of it.
+            _blocks.Add(Wall(b.X0, b.X1, b.Y0 - .30f, Shop - 1.5f)); _blocks.Add(Wall(b.X0, b.X1, Shop + 1.5f, b.Y1 + .30f)); _blocks.Add(new(b.X0, Left - 5.95f, Shop - 1.5f, Shop + 1.5f));
+        }
+        Ramen();
         foreach (var (x, y, halfX, halfY) in StreetLayout.Beds) Around(x, y, halfX, halfY);
         foreach (int i in lanes) Around(Terminus.X(i), Terminus.Stop(i), 1.27f, 6.15f);
         foreach (var (what, x, y, across) in StreetLayout.Waiting)
@@ -30,11 +37,43 @@ public sealed class Yard
             var (wide, @long) = what == "bus" ? (1.27f, 6.15f) : (.88f, 2.4f);
             if (across) Around(x, y, @long, wide); else Around(x, y, wide, @long);
         }
+        Gather(l, (_, y) => y <= Route.SeafrontTo + 2);
+    }
+
+    /// <summary>The platform of an interchange: places are metres right of the lane of the bus, and along it from the middle of the bus in front.</summary>
+    public Yard(StreetLayout l, Highway h)
+    {
+        Origin = l.Path.At(h.Interchange);
+        _platform = new(h.DeckLeft(h.Interchange) + .40f, -2.36f, -Highway.PlatformBefore + .7f, Highway.PlatformAfter - .7f);
+        Gather(l, (x, y) => x is > -9 and < -1.5f && y is > -40 and < 32);
+    }
+    private readonly Block? _platform;
+
+    /// <summary>What is in the ramen shop at the terminus, measured in the shop: x along its front, z into it, below 0. See ramen() in build_shops.py.</summary>
+    private void Ramen()
+    {
+        void In(float x0, float x1, float z0, float z1) => _blocks.Add(new(StreetLayout.TerminusLeft + z0, StreetLayout.TerminusLeft + z1, StreetLayout.RamenAt + x0, StreetLayout.RamenAt + x1));
+        In(-1.6f, -1.46f, -6, 0); In(1.46f, 1.6f, -6, 0);
+        In(-1.6f, -1.38f, -.12f, .05f); In(.12f, 1.6f, -.12f, .05f);        // the frame of the door, and the window beside it
+        In(-1.44f, -1.08f, -1.05f, -.50f);                                  // tickets
+        In(-.24f, 1.46f, -5.04f, -.72f);                                    // the counter, and the kitchen behind it
+        In(.55f, 1.42f, -5.94f, -5.35f); In(-1.36f, -.42f, -5.80f, -5.44f); // fridge, crates
+        for (int i = 0; i < 6; i++) _round.Add((new(StreetLayout.TerminusLeft - 1.12f - i * .70f, StreetLayout.RamenAt - .52f), i is 2 or 3 or 5 ? .22f : .16f));      // stools, three of them taken
+    }
+
+    /// <summary>Inside a shop people turn their shoulders.</summary>
+    public static bool InRamen(Vector2 p) => p.X < StreetLayout.TerminusLeft + .1f && p.X > StreetLayout.TerminusLeft - 6 && Math.Abs(p.Y - StreetLayout.RamenAt) < 1.5f;
+    private static float Wide(Vector2 p) => InRamen(p) ? .17f : Shoulder;
+
+    private void Around(float x, float y, float halfX, float halfY) => _blocks.Add(new(x - halfX, x + halfX, y - halfY, y + halfY));
+
+    private void Gather(StreetLayout l, Func<float, float, bool> here)
+    {
         foreach (var m in l.Modules)
         {
             var d = m.Pos - Origin.Pos;
             float x = Vector3.Dot(d, Origin.Right), y = Vector3.Dot(d, Origin.Forward);
-            if (y > Route.SeafrontTo + 2) continue;
+            if (!here(x, y)) continue;
             // Along and out from the module, in this yard's directions.
             Vector2 Local(float along, float outward)
             {
@@ -78,7 +117,9 @@ public sealed class Yard
         }
     }
 
-    public static float Height(Vector2 p) => Terminus.Raised(p) ? StreetLayout.KerbHeight : 0;
+    public static float Height(Vector2 p) => InRamen(p) ? StreetLayout.KerbHeight + .02f : Terminus.Raised(p) ? StreetLayout.KerbHeight : 0;
+    /// <summary>The ground under somebody.</summary>
+    public float Ground(Vector2 p) => _platform != null ? StreetLayout.KerbHeight : Height(p);
 
     // Between these the houses on the left are blocks to walk round, not the end of the world.
     private const float LanesFrom = 47, LanesTo = 82;
@@ -87,11 +128,11 @@ public sealed class Yard
     public const float StandFrom = StreetLayout.TerminusLeft + .75f, StandTo = -5.6f, StandFar = Route.SeafrontTo - 2.8f;
 
     /// <param name="off">Beyond the edge of the forecourt already.</param>
-    private static Vector2 Within(Vector2 p, bool off) => off || p.Y > Edge && p.X is >= StandFrom and <= StandTo
+    private Vector2 Within(Vector2 p, bool off) => _platform is { } a ? Nearest(a, p) : off || p.Y > Edge && p.X is >= StandFrom and <= StandTo
         ? new(Math.Clamp(p.X, StandFrom, StandTo), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, StandFar))
-        : new(Math.Clamp(p.X, p.Y is > LanesFrom and < LanesTo ? -61 : StreetLayout.TerminusLeft + .75f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, Edge));
+        : new(Math.Clamp(p.X, p.Y is > LanesFrom and < LanesTo ? -61 : Math.Abs(p.Y - StreetLayout.RamenAt) < 1.5f ? StreetLayout.TerminusLeft - 6 : StreetLayout.TerminusLeft + .75f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, Edge));
 
-    public bool Free(Vector2 p) => Within(p, p.Y > Edge) == p && !_blocks.Any(b => Vector2.Distance(p, Nearest(b, p)) < Shoulder - .001f) && !_round.Any(r => Vector2.Distance(p, r.At) < r.R + Shoulder - .001f);
+    public bool Free(Vector2 p) => Within(p, p.Y > Edge) == p && !_blocks.Any(b => Vector2.Distance(p, Nearest(b, p)) < Wide(p) - .001f) && !_round.Any(r => Vector2.Distance(p, r.At) < r.R + Wide(p) - .001f);
 
     private static Vector2 Nearest(Block b, Vector2 p) => new(Math.Clamp(p.X, b.X0, b.X1), Math.Clamp(p.Y, b.Y0, b.Y1));
 
@@ -105,8 +146,8 @@ public sealed class Yard
             var p = Within(from + step / n, from.Y > Edge);
             for (int k = 0; k < 4; k++)
             {
-                foreach (var b in _blocks) p = Push(p, Nearest(b, p), Shoulder);
-                foreach (var (at, r) in _round) p = Push(p, at, r + Shoulder);
+                foreach (var b in _blocks) p = Push(p, Nearest(b, p), Wide(p));
+                foreach (var (at, r) in _round) p = Push(p, at, r + Wide(p));
             }
             if (!Free(p)) break;
             from = p;
@@ -127,7 +168,7 @@ public sealed class Stroll(Yard yard, Vector2 at)
 {
     public const float Pace = 1.45f, Hurry = 2.7f, Eyes = Walk.LowerEyes;
     private Vector2 _going;
-    private float _steps, _amount, _ground = Yard.Height(at);
+    private float _steps, _amount, _ground = yard.Ground(at);
 
     public Vector2 At { get; private set; } = at;
     public int Footfalls => (int)MathF.Floor(_steps + .5f);
@@ -145,7 +186,7 @@ public sealed class Stroll(Yard yard, Vector2 at)
         float moved = Vector2.Distance(before, At), speed = dt > 0 ? moved / dt : 0;
         _steps += moved / (hurry ? .85f : .68f);
         _amount += (Math.Clamp(speed / 1.2f, 0, 1) - _amount) * (1 - MathF.Exp(-dt / .18f));
-        _ground += (Yard.Height(At) - _ground) * (1 - MathF.Exp(-dt / .07f));
+        _ground += (yard.Ground(At) - _ground) * (1 - MathF.Exp(-dt / .07f));
     }
 
     /// <summary>The eyes, X right, Y up and Z along, with the same bobbing as in the bus.</summary>

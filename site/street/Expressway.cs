@@ -51,7 +51,7 @@ public static partial class Street
             if (h.ByPlatform(s) > .99f)
             {
                 Strip(s, e, h.DeckLeft, _ => -2.25f, StreetLayout.KerbHeight, StreetLayout.KerbHeight, new(.12f, .115f, .11f), Kind.Pavement);
-                Strip(s, e, _ => 2.4f, z => h.NearLeft(z) - .9f, StreetLayout.KerbHeight, StreetLayout.KerbHeight, new(.12f, .115f, .11f), Kind.Pavement);
+                Strip(s, e, _ => Highway.IslandFrom, z => h.NearLeft(z) - .9f, StreetLayout.KerbHeight, StreetLayout.KerbHeight, new(.12f, .115f, .11f), Kind.Pavement);
             }
             if (inside)
             {
