@@ -1,0 +1,253 @@
+{
+ "altar": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A living room with a small red household altar glowing with two red electric candles, oranges on a plate, incense, wooden folding chairs, a cabinet full of crockery. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "books": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A study with crammed shelves of books and magazines on every wall, a desk with a green lamp, papers everywhere, a wooden chair. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "bunk": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A crammed bedroom with a steel bunk bed, folded quilts, a desk with a lamp, cardboard boxes and suitcases stacked up to the ceiling. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "child": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A child's room with a small bed, many soft toys, a paper lantern lamp, a shelf with toys, drawings on the wall, warm orange light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "dining": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A round folding dining table with a pink plastic cloth, dishes and bowls, red plastic stools, a refrigerator with magnets, a cabinet with jars, a yellow bulb. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "fish": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A living room with a big glowing aquarium with goldfish, a rattan armchair, many potted plants, a wall unit with ornaments, yellow light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "hall": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A narrow corridor with green painted walls and a white upper half, wooden doors with folding metal gates, shoes on racks, a bicycle, umbrellas, one bulb. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "kitchen": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A narrow kitchen: white wall tiles, a gas stove with a wok, a rice cooker, hanging ladles and pans, bottles and bowls on shelves, one fluorescent tube, greenish light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "laundry": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "Shirts, trousers and towels hanging on lines right across the room, an electric fan, plastic basins, a washing machine, shelves with soap, one fluorescent tube. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "living": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A cluttered living room: a worn sofa with a crocheted blanket, a bulky CRT television on a cabinet, a round clock, framed landscape pictures, piles of newspapers, a bare ceiling bulb. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "mahjong": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A square mahjong table covered with tiles under a low hanging lamp, stools around it, a thermos flask, plates with peanuts, a cabinet with glasses behind. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "office": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A small crammed office: a grey steel desk, a bulky CRT computer monitor, folders on shelves, filing cabinets, a water dispenser, a wall fan, cold fluorescent light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "old": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "An old person's bedroom: an iron bed with a flowered quilt, an enamel basin, a radio, a wooden wardrobe with a mirror, family pictures on the wall, medicine bottles, a dim lamp. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "sewing": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A home workshop with an old sewing machine, rolls of cloth on shelves, reels of thread on the wall, a dress form, clothes on a rail, bright fluorescent light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "store": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A storage room full of cardboard boxes, paint tins, a ladder, a rolled carpet, an old fan, birdcages, a dim bare bulb. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "tv": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A dark living room in the pale blue glow of an old CRT television in the corner, a sofa with cushions, a low table with cups, a curtain, everything else in shadow. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "bakery": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A bakery: trays of golden buns, egg tarts and sponge cakes in glass cabinets on both sides, warm light, white tiles, a counter with a scale. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "herbs": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A Chinese medicine shop: a back wall of small dark wooden drawers, glass jars with dried roots and mushrooms on all shelves, a brass scale on the counter. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "paper": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A stationery shop: stacks of notebooks, pens in cups, rolls of coloured paper, school bags, toys in clear bags hanging on the walls. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "repair": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "An electronics repair shop: old radios, CRT televisions, amplifiers and electric fans piled up to the ceiling, a workbench with a lamp and a soldering iron. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "tailor": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A tailor's shop: rolls of suit cloth on shelves, a cutting table with scissors and chalk, jackets on dress forms, a long mirror. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "tea": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A herbal tea shop: big shining brass urns on a counter with green tiles, rows of white bowls, mirrors on the walls, steam, an electric fan. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "tools": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A hardware shop: buckets, brooms, coils of hose, ropes, drawers with screws, light bulbs, pans, everything hanging from the ceiling and the walls. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "video": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A video rental shop: shelves of plain coloured cases from floor to ceiling, a counter at the back with two CRT televisions, a gumball machine. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "ferry": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "An old cream-coloured harbour ferry with a dark red hull and one black funnel at dusk, layered blue mountains, orange sky. Gouache painting, calm dark water in the lower third. The picture fills the frame to its edges."
+ },
+ "herbal": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A black pottery bowl of dark steaming herbal tea on a wooden table, dried chrysanthemums and roots around it, deep green background, a full yellow moon behind the steam. Product photograph, the lower third is plain dark wood. The picture fills the frame to its edges."
+ },
+ "noodles": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A white bowl of instant noodles with a soft egg and spring onions, chopsticks lifting the noodles, steam, bright red background. Appetising food photograph from the 2000s, plain red in the lower third. The picture fills the frame to its edges."
+ },
+ "oil": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A small clear glass bottle of green oil among fresh eucalyptus and mint leaves, soft light, pale green background. Old-fashioned hand-tinted photograph, plain pale green in the lower third. The picture fills the frame to its edges."
+ },
+ "platform": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "Two small figures seen from behind, far apart on an empty railway platform at night in the rain, a pink full moon over the tracks, deep blue. Cinematic gouache painting, dark wet platform in the lower third. The picture fills the frame to its edges."
+ },
+ "radio": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A small wooden radio and a glass of milk tea on a window sill at night, rain on the window, blurred purple and orange city lights. Moody photograph, dark window sill in the lower third. The picture fills the frame to its edges."
+ },
+ "soda": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A clear glass bottle of orange soda with drops of cold water, ice cubes and slices of orange, a splash, turquoise background. Bright studio photograph, plain turquoise in the lower third. The picture fills the frame to its edges."
+ },
+ "watch": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A slim gentleman's wristwatch with a square ivory dial and a brown leather strap, lying on dark blue velvet, a warm light from the side. Elegant still life photograph, plain dark velvet in the lower third. The picture fills the frame to its edges."
+ },
+ "sale": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A pyramid of household appliances of the early 2000s: a white rice cooker, a red electric fan, a small CRT television, a steel kettle, a hair dryer, a toaster. Studio cut-out photograph on a plain pure white background, evenly lit, sharp, saturated colours."
+ },
+ "snack": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A paper cup with curry fish balls on bamboo skewers, a triangular rice ball wrapped in seaweed and a tall plastic cup of iced milk tea, side by side. Studio cut-out photograph on a plain pure white background, evenly lit, sharp, saturated colours."
+ },
+ "cry": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A chubby middle-aged Chinese man in a white vest crying big tears of joy with his mouth full, holding chopsticks and a plate of baked pork chop rice towards the viewer. Comically exaggerated expression, wide-angle portrait, plain bright yellow background, flash photograph, television commercial of the early 2000s."
+ },
+ "sing": {
+  "first": {
+   "model": "Z-Image-Turbo",
+   "seed": 28,
+   "size": "832x1296",
+   "prompt": "A young Chinese woman with short permed hair and big earrings singing at the top of her voice into a silver microphone, eyes shut, one arm raised. Comically passionate, plain hot pink background, flash photograph, television commercial of the early 2000s."
+  },
+  "then": {
+   "model": "FLUX.2-klein-4B",
+   "seed": 28,
+   "size": "832x1296",
+   "prompt": "Replace the pink background with a flat, uniform, pure green background. Keep the woman, her raised arm, her hair, her red top and the microphone exactly as they are.",
+   "ref": [
+    "the first picture"
+   ]
+  }
+ },
+ "net": {
+  "model": "Z-Image-Turbo",
+  "seed": 29,
+  "size": "832x1296",
+  "prompt": "A skinny young Chinese man with messy hair and headphones, wide-awake staring eyes and an open mouth, both hands on a beige computer keyboard, lit from below in cyan. Comically exaggerated, plain black background, wide-angle flash photograph."
+ },
+ "wash": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A Chinese housewife in an apron holding up a dazzling white shirt with both hands, astonished, mouth wide open. Comically exaggerated expression, plain sky blue background, bright flash photograph, television commercial of the early 2000s."
+ },
+ "sleep": {
+  "model": "Z-Image-Turbo",
+  "seed": 29,
+  "size": "832x1296",
+  "prompt": "One plump white pillow with the soft dent of a head, seen straight from above, on a pale warm grey sheet. Minimalist photograph, very soft shadow, wide empty space around it."
+ },
+ "rain": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "One closed dark red umbrella leaning on a plain pale grey wall, a small puddle at its tip on a pale grey floor. Minimalist photograph, soft light, wide empty space around it."
+ }
+}

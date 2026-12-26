@@ -1,0 +1,58 @@
+[
+ {
+  "name": "herbs",
+  "prompt": "A Chinese medicine shop: a back wall of small dark wooden drawers, glass jars with dried roots and mushrooms on all shelves, a brass scale on the counter. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 1
+ },
+ {
+  "name": "tea",
+  "prompt": "A herbal tea shop: big shining brass urns on a counter with green tiles, rows of white bowls, mirrors on the walls, steam, an electric fan. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 1
+ },
+ {
+  "name": "tools",
+  "prompt": "A hardware shop: buckets, brooms, coils of hose, ropes, drawers with screws, light bulbs, pans, everything hanging from the ceiling and the walls. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 1
+ },
+ {
+  "name": "paper",
+  "prompt": "A stationery shop: stacks of notebooks, pens in cups, rolls of coloured paper, school bags, toys in clear bags hanging on the walls. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 1
+ },
+ {
+  "name": "tailor",
+  "prompt": "A tailor's shop: rolls of suit cloth on shelves, a cutting table with scissors and chalk, jackets on dress forms, a long mirror. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 1
+ },
+ {
+  "name": "bakery",
+  "prompt": "A bakery: trays of golden buns, egg tarts and sponge cakes in glass cabinets on both sides, warm light, white tiles, a counter with a scale. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 1
+ },
+ {
+  "name": "video",
+  "prompt": "A video rental shop: shelves of plain coloured cases from floor to ceiling, a counter at the back with two CRT televisions, a gumball machine. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 1
+ },
+ {
+  "name": "repair",
+  "prompt": "An electronics repair shop: old radios, CRT televisions, amplifiers and electric fans piled up to the ceiling, a workbench with a lamp and a soldering iron. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 1
+ }
+]

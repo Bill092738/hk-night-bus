@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 # Ubuntu's Blender uses whichever python3 is first on PATH; conda's has no numpy, so use the system one.
 # The bus needs Blender from blender.org (its denoiser is missing from Ubuntu's): BLENDER=/path/to/blender scripts/build_assets.sh bus
 blend() { PATH=/usr/bin:/bin ${BLENDER:-blender} -b --python-exit-code 1 --python "$@" 2>&1 | grep -E 'MODULE|Error|line '; return "${PIPESTATUS[0]}"; }
-signs() { /usr/bin/python3 scripts/make_signs.py assets && /usr/bin/python3 scripts/make_street_textures.py assets && /usr/bin/python3 scripts/make_detail_textures.py assets && /usr/bin/python3 scripts/make_shop_textures.py assets; }
+signs() { /usr/bin/python3 scripts/make_signs.py assets && /usr/bin/python3 scripts/make_street_textures.py assets && /usr/bin/python3 scripts/make_detail_textures.py assets && /usr/bin/python3 scripts/make_pictures.py assets && /usr/bin/python3 scripts/make_shop_textures.py assets; }
 modules() { blend blender/build_modules.py -- assets/modules; }
 furniture() { blend blender/build_street.py -- assets/modules && blend blender/build_taxi.py -- assets/modules; }
 details() { blend blender/build_details.py -- assets/modules; }

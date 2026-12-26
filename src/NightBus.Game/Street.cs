@@ -66,8 +66,8 @@ public sealed class Street : IDisposable
 
     private static (string Tech, string Tex) Shade(string mat) => mat switch
     {
-        "window" => ("Window", "plaster"),
-        "shop" => ("Shop", "plaster"),
+        "window" => ("Window", "rooms"),
+        "shop" => ("Shop", "shopfronts"),
         "wall" => ("Surface", "plaster"),
         "tile" => ("Surface", "tiles"),
         "shutter" => ("Surface", "shutter"),
@@ -315,7 +315,7 @@ public sealed class Street : IDisposable
             Vector2 Uv(Vector2 u) => part.Material switch
             {
                 "flag" => new((u.X + m.Seed) / _l.Route.Stops.Count, u.Y),
-                "ad" => new((u.X + m.Seed / 6 % 2) / 2, u.Y),
+                "ad" => new((u.X * .99f + .005f + m.Seed % 4) / 4, (u.Y * .99f + .005f + m.Seed / 4 % 4) / 4),      // sixteen of them, see make_pictures.py
                 "bay" => new((u.X + m.Palette) / T.Bays, u.Y),
                 "wayf" => new(u.X, (u.Y + m.Palette) / 8),
                 "wayb" => new(u.X, (u.Y + m.Seed) / 8),

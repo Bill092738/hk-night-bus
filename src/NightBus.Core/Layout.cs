@@ -58,7 +58,7 @@ public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int 
 /// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
 public sealed partial class StreetLayout
 {
-    public const int GeneratorVersion = 8;
+    public const int GeneratorVersion = 9;
     public const float FlankDepth = 12;
     // The edges of the terminus, metres from the way of the bus. Water starts beyond the quay.
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
@@ -685,7 +685,7 @@ public sealed partial class StreetLayout
             if (b.Shelter)
             {
                 var q = Path.At(b.S + BusStop.FrontDoor - 3.6f);
-                Modules.Add(new("shelter", q.At(-(kerb + .45f), KerbHeight), q.Right, Vector3.One, 0, 0, i));
+                Modules.Add(new("shelter", q.At(-(kerb + .45f), KerbHeight), q.Right, Vector3.One, 0, 0, (int)b.S % 16 + i * 5));      // the seed of a shelter is its advert, of sixteen
                 Modules.Add(new("queue_rail", q.At(-(kerb + .62f), KerbHeight, 1.0f), q.Right, Vector3.One, 0, 0, 0));
             }
             for (int k = 0; k < (b.Shelter ? 4 : 2); k++)
@@ -715,7 +715,7 @@ public sealed partial class StreetLayout
         {
             float kerb = Terminus.Kerb(lane), rear = Terminus.Rear(lane), stop = Terminus.Stop(lane), door = stop + BusStop.FrontDoor, x = Terminus.X(lane), cross = Terminus.Crossing(lane);
             // Roofs over the queue behind the front door; ahead of it the platform stays open for those who come and go.
-            for (int i = 0; i < 5; i++) Stand("shelter", kerb - .6f, stop - 2 - i * 6, o.Right, 0, (int)stop - i * 6);
+            for (int i = 0; i < 5; i++) Stand("shelter", kerb - .6f, stop - 2 - i * 6, o.Right, 0, lane * 5 + i);
             for (float s = stop - .5f; s > stop - 27; s -= 3) foreach (float back in (float[])[.45f, 1.25f]) Stand("queue_rail", kerb - back, s, o.Right);
             for (int i = 0; i < 8; i++)
             {

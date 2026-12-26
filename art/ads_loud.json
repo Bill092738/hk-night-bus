@@ -1,0 +1,58 @@
+[
+ {
+  "name": "sale",
+  "prompt": "A pyramid of household appliances of the early 2000s: a white rice cooker, a red electric fan, a small CRT television, a steel kettle, a hair dryer, a toaster. Studio cut-out photograph on a plain pure white background, evenly lit, sharp, saturated colours.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "snack",
+  "prompt": "A paper cup with curry fish balls on bamboo skewers, a triangular rice ball wrapped in seaweed and a tall plastic cup of iced milk tea, side by side. Studio cut-out photograph on a plain pure white background, evenly lit, sharp, saturated colours.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "cry",
+  "prompt": "A chubby middle-aged Chinese man in a white vest crying big tears of joy with his mouth full, holding chopsticks and a plate of baked pork chop rice towards the viewer. Comically exaggerated expression, wide-angle portrait, plain bright yellow background, flash photograph, television commercial of the early 2000s.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "sing",
+  "prompt": "A young Chinese woman with short permed hair and big earrings singing at the top of her voice into a silver microphone, eyes shut, one arm raised. Comically passionate, plain hot pink background, flash photograph, television commercial of the early 2000s.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "net",
+  "prompt": "A skinny young Chinese man with messy hair and headphones, wide-awake staring eyes and an open mouth, both hands on a beige computer keyboard, lit from below in cyan. Comically exaggerated, plain black background, wide-angle flash photograph.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "wash",
+  "prompt": "A Chinese housewife in an apron holding up a dazzling white shirt with both hands, astonished, mouth wide open. Comically exaggerated expression, plain sky blue background, bright flash photograph, television commercial of the early 2000s.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "sleep",
+  "prompt": "One plump white pillow with the soft dent of a head, seen straight from above, on a pale warm grey sheet. Minimalist photograph, very soft shadow, wide empty space around it.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "rain",
+  "prompt": "One closed dark red umbrella leaning on a plain pale grey wall, a small puddle at its tip on a pale grey floor. Minimalist photograph, soft light, wide empty space around it.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ }
+]

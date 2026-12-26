@@ -57,7 +57,14 @@ POut SurfacePS(VOut i)
 // Seeds are thousandths. Between the corners of a pane they come out a hair off, and the hashes make noise of a hair.
 float whole(float seed) { return floor(seed * 1000 + 0.5) / 1000; }
 
-// Home windows: curtains, a ceiling light, the odd TV. fx.x lit amount, fx.y seed.
+// One of the pictures of a sheet, a little inside its edges so that neighbours never show.
+float3 picture(float2 cells, float which, float2 q)
+{
+    float2 cell = float2(fmod(which, cells.x), floor(which / cells.x));
+    return toLinear(tex2D(TexS, (cell + 0.01 + 0.98 * saturate(q)) / cells).rgb);
+}
+
+// Home windows: a room behind curtains, the odd TV. fx.x lit amount, fx.y seed. Rooms: sixteen photographs of rooms that do not exist.
 POut WindowPS(VOut i)
 {
     float3 n = normalize(i.n);
@@ -74,14 +81,19 @@ POut WindowPS(VOut i)
     float curtain = smoothstep(open, open + 0.02, side);
     float folds = 0.72 + 0.28 * sin(i.uv.x * 70 + sin(i.uv.y * 3 + seed * 20) * 1.2);
     float ceilingGlow = 0.45 + 0.75 * saturate(1 - i.uv.y * 1.1);
-    float furniture = smoothstep(0.80, 0.84, i.uv.y + 0.10 * step(hash1(seed + 6), i.uv.x));
-    float3 room = col * ceilingGlow * (1 - 0.75 * furniture);
+    // The room lies behind the glass, so it moves against the frame as one passes.
+    float3 across = normalize(cross(float3(0, 1, 0), n));
+    float into = max(dot(n, v), 0.25);
+    float2 q = 0.5 + (i.uv - 0.5) * 0.66 + float2(-dot(v, across), dot(v, float3(0, 1, 0))) / into * 0.13;
+    if (hash1(seed + 5.3) < 0.5) q.x = 1 - q.x;
+    float3 room = picture(4, floor(hash1(seed + 9.1) * 15.99), q) * lerp(1, col, 0.6) * 3.8;
     float3 cloth = col * lerp(float3(1, 0.86, 0.7), float3(0.7, 0.95, 0.9), hash1(seed + 8)) * folds * 0.5 * (0.6 + 0.4 * ceilingGlow);
     c += lerp(room, cloth, curtain) * i.fx.x * WindowIntensity;
     return Emit(c, i.wp);
 }
 
-// Shop interior by intersecting the view ray with a virtual room, so it has parallax from a moving bus.
+// Shop interior by intersecting the view ray with a virtual room, so it has parallax from a moving bus. Eight photographs
+// of shops that do not exist.
 POut ShopPS(VOut i)
 {
     float3 n = normalize(i.n);
@@ -96,23 +108,11 @@ POut ShopPS(VOut i)
     float3 t3 = (step(0, r) * room - p) / r;
     float t = min(t3.x, min(t3.y, t3.z));
     float3 q = p + r * t;
-    float3 light = lerp(float3(1, 0.78, 0.5), float3(1.0, 0.93, 0.74), step(0.45, hash1(seed + 2.1)));
-    float3 c;
-    if (t == t3.y)
-        c = r.y > 0 ? 0.55 + 2.2 * smoothstep(0.16, 0.10, abs(q.x - room.x * 0.5)) * step(0.3, frac(q.z * 0.7))
-                    : 0.22 + 0.10 * step(0.5, frac(floor(q.x * 2.5) * 0.5 + floor(q.z * 2.5) * 0.5));
-    else
-    {
-        // Shelves stacked with coloured goods.
-        float2 w = float2(t == t3.x ? q.z : q.x, q.y);
-        float2 cell = floor(w * float2(6, 2.6));
-        float2 f = frac(w * float2(6, 2.6));
-        float h = hash2(cell + seed * 131);
-        float3 goods = lerp(0.35 + 0.5 * hash1(h * 71), 0.2 + 0.8 * float3(hash1(h * 91), hash1(h * 57 + 3) * 0.8, hash1(h * 23 + 9) * 0.6), 0.55);
-        float item = step(f.y, 0.35 + 0.5 * h) * step(0.08, f.x) * step(0.08, f.y);
-        c = lerp(float3(0.16, 0.15, 0.13), goods * goods * 0.75, item) * (w.y < 2.1 ? 1 : 0.4) + (w.y < 2.1 ? 0 : 0.35);
-    }
-    c *= light * (1.05 - 0.12 * q.z) * (0.75 + 0.25 * q.y / room.y);
+    // A photograph taken from the street, thrown back onto the walls of the room from where its camera stood.
+    float2 middle = room.xy * float2(0.5, 0.48);
+    float2 from = (middle + (q.xy - middle) * 3.0 / (3.0 + q.z)) / room.xy;
+    float3 light = lerp(float3(1, 0.86, 0.68), float3(1.0, 0.95, 0.84), step(0.45, hash1(seed + 2.1)));
+    float3 c = picture(float2(4, 2), floor(hash1(seed + 7.7) * 7.99), float2(from.x, 1 - from.y)) * light * 1.9;
     float3 env = i.light.rgb * NeonIntensity + i.light.w * SodiumColor;
     return Emit(c * i.fx.x * WindowIntensity + env * 0.05, i.wp);
 }

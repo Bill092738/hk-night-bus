@@ -12,7 +12,7 @@ textures/signs_v.png;signs_h.png,scripts/make_signs.py,this project,CC-BY-4.0,20
 textures/tiles.jpg,scripts/import_textures.py,this project,CC-BY-4.0,2026-12-25,generated
 modules/*.glb,blender/*.py,this project,CC-BY-4.0,2026-12-25,generated; all modules except ph_*; the people inside shop_*.glb and bus.glb are Rocketbox avatars (MIT)
 textures/cabin_*.png;cabin.json,blender/cabin.py,this project,CC-BY-4.0,2026-12-25,generated; light inside the bus
-textures/marks.png;ads.png,scripts/make_street_textures.py,this project,CC-BY-4.0,2026-12-25,generated; fictional names; lettering in LXGW WenKai TC and Noto CJK (both OFL-1.1)
+textures/marks.png,scripts/make_street_textures.py,this project,CC-BY-4.0,2026-12-25,generated; fictional names; lettering in LXGW WenKai TC and Noto CJK (both OFL-1.1)
 modules/ph_metal_trash_can.glb;textures/ph_metal_trash_can.jpg,https://polyhaven.com/a/metal_trash_can,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
 modules/ph_plastic_crate_02.glb;textures/ph_plastic_crate_02.jpg,https://polyhaven.com/a/plastic_crate_02,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
 modules/ph_plastic_monobloc_chair_01.glb;textures/ph_plastic_monobloc_chair_01.jpg,https://polyhaven.com/a/plastic_monobloc_chair_01,Poly Haven,CC0-1.0,2026-12-25,decimated and texture shrunk by blender/import_props.py
@@ -37,3 +37,5 @@ voice/*;../stories/*/voice/*,scripts/make_voices.py,this project,CC-BY-4.0,2026-
 textures/cab_seat.jpg;cab_floor.jpg;cab_rail.jpg;cab_sheet.jpg,scripts/make_cabin_textures.py,this project,CC-BY-4.0,2026-12-25,generated; own patterns and wording; lettering in Noto Sans CJK (OFL-1.1)
 textures/ext_sheet.png,scripts/make_cabin_textures.py,this project,CC-BY-4.0,2026-12-25,generated; fictional operator plate and advert; lettering in LXGW WenKai TC and Noto Sans CJK (OFL-1.1)
 ../site/public/ride.mp4;../site/public/ride.jpg;../site/public/icon.png;../site/public/logo.png;../site/public/apple-touch-icon.png;../site/src/assets/signs_v.webp;../site/src/assets/signs_h.webp,this game,this project,CC-BY-4.0,2026-12-25,recordings of the game and smaller copies of its icon and signs for the web page
+textures/rooms.jpg;shopfronts.jpg;../art/pictures/*.jpg,art/pictures.json,this project,CC0-1.0,2026-12-26,AI generated from our own prompts with Z-Image-Turbo and FLUX.2 klein 4B (both Apache-2.0)
+textures/ads.jpg,scripts/make_pictures.py,this project,CC-BY-4.0,2026-12-26,fictional adverts; pictures AI generated (see art/README.md); lettering in LXGW WenKai TC and Noto CJK (OFL-1.1)

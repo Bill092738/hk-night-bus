@@ -222,6 +222,6 @@ python3 scripts/make_sounds.py DIR2
 
 ## License
 
-The code is released under the [MIT License](LICENSE) © 2026 Bill092738. The project's own models and textures are under [CC BY 4.0](LICENSE-ASSETS.txt): use them freely, with credit.
+The code is released under the [MIT License](LICENSE) © 2026 Bill092738. The project's own models and textures are under [CC BY 4.0](LICENSE-ASSETS.txt): use them freely, with credit. The AI-generated pictures in [`art/`](art/README.md) are CC0.
 
 Third-party assets and libraries keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md). The people come from the Microsoft Rocketbox avatar library (MIT).

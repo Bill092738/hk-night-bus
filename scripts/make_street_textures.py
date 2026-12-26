@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Road markings and adverts. All names are fictional. Signs that name the route are drawn by RouteSigns.cs.
+"""Road markings and signs. All names are fictional. Signs that name the route are drawn by RouteSigns.cs.
 Proportions follow the Transport Department's Transport Planning and Design Manual, volume 3 (see docs/references.md).
 usage: make_street_textures.py <assets-dir>"""
 import pathlib, sys
@@ -67,15 +67,3 @@ rows = [lambda y: (arrow(40, y + 53, 0), words(220, y, "巴士月台", "Bus Bays
         lambda y: (d.rectangle([0, y, 1536, y + 255], fill=(150, 22, 18)), d.ellipse([50, y + 38, 230, y + 218], outline=PALE, width=16), d.rectangle([84, y + 112, 196, y + 144], fill=PALE), words(300, y, "不准駛入", "No Entry"))]
 for i, row in enumerate(rows): row(i * 256); d.rectangle([6, i * 256 + 6, 1529, i * 256 + 249], outline=PALE, width=5)
 w.save(A / "textures/ways.png", optimize=True)
-
-# --- adverts ------------------------------------------------------------------------------------------
-p = Image.new("RGB", (512, 512), (10, 10, 12)); d = ImageDraw.Draw(p)
-ads = [((14, 66, 60), (255, 216, 120), "廿四味", "夜 半 一 杯", "合益涼茶"), ((26, 26, 74), (255, 120, 150), "月台", "今 冬 上 映", "銀河影業")]
-for i, (bg, fg, big, line, brand) in enumerate(ads):
-    x, y = i * 256, 0
-    g = np.linspace(1.5, .55, 512)[:, None, None] * np.array(bg)[None, None] * np.ones((512, 256, 1))
-    p.paste(Image.fromarray(np.clip(g, 0, 255).astype(np.uint8)), (x, y))
-    d.ellipse([x + 58, y + 70, x + 198, y + 210], fill=fg); d.rectangle([x, y + 226, x + 255, y + 232], fill=fg)
-    for k, ch in enumerate(big): d.text((x + 128 + (k - (len(big) - 1) / 2) * 76, y + 300), ch, font=font(70, KAI), fill=(255, 246, 226), anchor="mm")
-    d.text((x + 128, y + 386), line, font=font(26), fill=(255, 246, 226), anchor="mm"); d.text((x + 128, y + 458), brand, font=font(32, KAI), fill=fg, anchor="mm")
-p.save(A / "textures/ads.png", optimize=True)

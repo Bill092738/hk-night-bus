@@ -1,0 +1,58 @@
+[
+ {
+  "name": "herbal",
+  "prompt": "A black pottery bowl of dark steaming herbal tea on a wooden table, dried chrysanthemums and roots around it, deep green background, a full yellow moon behind the steam. Product photograph, the lower third is plain dark wood. The picture fills the frame to its edges.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "platform",
+  "prompt": "Two small figures seen from behind, far apart on an empty railway platform at night in the rain, a pink full moon over the tracks, deep blue. Cinematic gouache painting, dark wet platform in the lower third. The picture fills the frame to its edges.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "noodles",
+  "prompt": "A white bowl of instant noodles with a soft egg and spring onions, chopsticks lifting the noodles, steam, bright red background. Appetising food photograph from the 2000s, plain red in the lower third. The picture fills the frame to its edges.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "ferry",
+  "prompt": "An old cream-coloured harbour ferry with a dark red hull and one black funnel at dusk, layered blue mountains, orange sky. Gouache painting, calm dark water in the lower third. The picture fills the frame to its edges.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "watch",
+  "prompt": "A slim gentleman's wristwatch with a square ivory dial and a brown leather strap, lying on dark blue velvet, a warm light from the side. Elegant still life photograph, plain dark velvet in the lower third. The picture fills the frame to its edges.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "radio",
+  "prompt": "A small wooden radio and a glass of milk tea on a window sill at night, rain on the window, blurred purple and orange city lights. Moody photograph, dark window sill in the lower third. The picture fills the frame to its edges.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "soda",
+  "prompt": "A clear glass bottle of orange soda with drops of cold water, ice cubes and slices of orange, a splash, turquoise background. Bright studio photograph, plain turquoise in the lower third. The picture fills the frame to its edges.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "oil",
+  "prompt": "A small clear glass bottle of green oil among fresh eucalyptus and mint leaves, soft light, pale green background. Old-fashioned hand-tinted photograph, plain pale green in the lower third. The picture fills the frame to its edges.",
+  "size": "832x1296",
+  "seed": 28,
+  "n": 2
+ }
+]
