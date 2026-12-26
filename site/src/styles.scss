@@ -512,7 +512,11 @@ main {
   padding: $spacing-07;
 }
 
+// Two packages stand side by side, as far as there is room.
 .platform-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  column-gap: $spacing-05;
   margin-block-start: auto;
 
   cds-button {
@@ -537,6 +541,11 @@ main {
   color: var(--cds-text-secondary);
   margin-block: $spacing-03 $spacing-05;
   overflow-wrap: anywhere;
+
+  // Long names wrap where two share a tile; the buttons of all tiles stay level.
+  @include breakpoint(lg) {
+    min-block-size: 3rem;
+  }
 }
 
 .steps {
