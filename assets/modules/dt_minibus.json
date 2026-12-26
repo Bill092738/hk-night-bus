@@ -1,0 +1,18 @@
+{
+  "id": "dt_minibus",
+  "size": [
+    0.56,
+    2.02,
+    0.46
+  ],
+  "triangles": 306,
+  "type": "prop",
+  "tags": [
+    "detail"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

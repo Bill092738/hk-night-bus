@@ -22,17 +22,169 @@ def lathe(m, prof, mat, n=12):
             m.quad([P(r0, y0, a), P(r0, y0, b), P(r1, y1, b), P(r1, y1, a)], mat)
 
 
-def hydrant():
-    """Pillar hydrant for fresh water, so red. Its number faces the road, which is behind it."""
+def cap(m, r, y, mat, n=12, flip=False):
+    pts = [(r * math.sin(2 * math.pi * k / n), y, r * math.cos(2 * math.pi * k / n)) for k in range(n)]
+    m.quad(pts[::-1] if flip else pts, mat)
+
+
+def plate_both(m, w, h, y0, z, front, back=None, lit=False, frame="metal_dark"):
+    """Sign board with >= 1.2 cm face offset from the backing to avoid z-fighting."""
+    hw = w / 2
+    m.box(-hw - .02, hw + .02, y0 - .02, y0 + h + .02, -z, z, frame)
+    pic(m, [(-hw, y0, z + .014), (hw, y0, z + .014), (hw, y0 + h, z + .014), (-hw, y0 + h, z + .014)], front, lit)
+    if back:
+        pic(m, [(hw, y0, -z - .014), (-hw, y0, -z - .014), (-hw, y0 + h, -z - .014), (hw, y0 + h, -z - .014)], back, lit)
+
+
+def hydrant(mat="red_box", cell="hydrant_no"):
+    """Pillar hydrant: red for fresh water, yellow for seawater. Its number faces the road (-Z)."""
     m = Mesh()
-    lathe(m, [(.17, 0), (.17, .05), (.115, .07), (.10, .55), (.135, .57), (.135, .62), (.115, .64), (.10, .72), (.05, .77), (0, .78)], "red_box", 14)
-    m.tube((0, .775, 0), (0, .83, 0), .028, "red_box", 5)
-    for s in (-1, 1): m.tube((0, .47, 0), (s * .185, .47, 0), .055, "red_box", 10); m.tube((s * .185, .47, 0), (s * .20, .47, 0), .068, "steel", 10)
-    pic(m, [(.062, .24, -.118), (-.062, .24, -.118), (-.062, .34, -.115), (.062, .34, -.115)], "hydrant_no")
+    lathe(m, [(.17, 0), (.17, .05), (.115, .07), (.10, .55), (.135, .57), (.135, .62), (.115, .64), (.10, .72), (.05, .77), (0, .78)], mat, 14)
+    m.tube((0, .775, 0), (0, .83, 0), .028, mat, 5)
+    for s in (-1, 1):
+        m.tube((0, .47, 0), (s * .185, .47, 0), .055, mat, 10)
+        m.tube((s * .185, .47, 0), (s * .20, .47, 0), .068, "steel", 10)
+    pic(m, [(.062, .24, -.124), (-.062, .24, -.124), (-.062, .34, -.122), (.062, .34, -.122)], cell)
     return m
 
 
-ALL = {"dt_hydrant": hydrant}
+def bollard():
+    """Short GMS bollard (HyD H2246A): 0.9 m tall, 100 mm shaft, domed cap, reflective band."""
+    m = Mesh()
+    lathe(m, [(.075, 0), (.075, .03), (.052, .05), (.050, .70)], "steel", 12)
+    lathe(m, [(.050, .70), (.052, .705), (.052, .785), (.050, .79)], "paint_white", 12)
+    lathe(m, [(.050, .79), (.050, .80), (.046, .85), (.028, .885), (0, .90)], "steel", 12)
+    return m
+
+
+def bollard_concrete():
+    """Older precast concrete bollard (HyD H2247): stubby, slightly tapered, chamfered crown."""
+    m = Mesh()
+    lathe(m, [(.125, 0), (.125, .06), (.115, .08), (.100, .52)], "concrete", 10)
+    lathe(m, [(.100, .52), (.101, .58)], "paint_yellow", 10)
+    lathe(m, [(.101, .58), (.095, .62), (.102, .64), (.095, .70), (.065, .74), (0, .76)], "concrete", 10)
+    return m
+
+
+def litter_bin():
+    """Cylindrical hooded street bin (2001-2005 FEHD deep purple): dark liner inside, domed hood, two side openings."""
+    m = Mesh()
+    # Plinth & body cylinder (bottom)
+    lathe(m, [(.22, 0), (.22, .06), (.235, .08), (.235, .62)], "bin_purple", 14)
+    # Recessed dark liner visible inside the mouth openings
+    lathe(m, [(.185, .60), (.185, .86)], "metal_dark", 12)
+    # Side pillars between the front (+Z) and back (-Z) openings
+    for s in (-1, 1):
+        m.box(s * .17 - .04, s * .17 + .04, .60, .85, -.09, .09, "bin_purple", "ud")
+    # Hooded dome & ash tray rim
+    lathe(m, [(.245, .83), (.245, .89), (.22, .97), (.16, 1.03), (.08, 1.06), (0, 1.07)], "bin_purple", 14)
+    lathe(m, [(.09, 1.06), (.09, 1.08), (.06, 1.09), (0, 1.09)], "steel", 10)
+    # Small securing chain anchor on the pavement-side base
+    m.box(-.04, .04, .08, .12, .225, .26, "steel")
+    return m
+
+
+def postbox():
+    """Green cast-iron pillar post box (post-1997 HK colour, no swallow logo or royal cipher). Front faces +Z."""
+    m = Mesh()
+    lathe(m, [(.27, 0), (.27, .12), (.25, .14), (.24, 1.24)], "post_green", 16)
+    # Flared cornice and domed cap
+    lathe(m, [(.24, 1.24), (.29, 1.27), (.29, 1.32), (.27, 1.36), (.21, 1.44), (.12, 1.49), (0, 1.51)], "post_green", 16)
+    # Letter aperture hood and dark slot (+Z)
+    m.box(-.125, .125, 1.14, 1.19, .23, .29, "post_green")
+    m.box(-.105, .105, 1.07, 1.125, .23, .258, "metal_dark")
+    # Collection-times plate standing clear of the cylinder
+    m.box(-.082, .082, .72, .95, .23, .262, "metal_dark")
+    pic(m, [(-.072, .735, .276), (.072, .735, .276), (.072, .935, .276), (-.072, .935, .276)], "postbox_plate")
+    # Door frame vertical seams & small handle knob
+    m.box(-.145, -.13, .24, 1.02, .23, .248, "metal_dark")
+    m.box(.13, .145, .24, 1.02, .23, .248, "metal_dark")
+    m.box(.085, .115, .62, .66, .235, .275, "steel")
+    return m
+
+
+def minibus():
+    """Hand-painted green minibus stop sign welded onto a recycled steel wheel rim base."""
+    m = Mesh()
+    # Recycled car wheel rim base
+    lathe(m, [(.23, 0), (.23, .03), (.205, .04), (.205, .13), (.23, .14), (.23, .17), (.17, .17), (.16, .11)], "metal_dark", 14)
+    lathe(m, [(.16, .11), (.09, .14), (.04, .14)], "rust", 12)
+    cap(m, .16, .08, "concrete", 12)   # concrete ballast inside rim
+    # Welded steel pole
+    m.tube((0, .12, 0), (0, 2.02, 0), .024, "rust", 8)
+    m.tube((0, .12, 0), (.11, .14, 0), .012, "rust", 5)
+    m.tube((0, .12, 0), (-.11, .14, 0), .012, "rust", 5)
+    # Double-sided hand-painted plate
+    plate_both(m, .52, .39, 1.56, .016, "minibus_sign", "minibus_sign", lit=False, frame="rust")
+    return m
+
+
+def taxi_stand():
+    """Official dark traffic green TAXI STAND / 的士站 pole sign."""
+    m = Mesh()
+    m.box(-.12, .12, 0, .06, -.12, .12, "concrete", "d")
+    m.tube((0, .05, 0), (0, 2.66, 0), .036, "steel", 8)
+    plate_both(m, .64, .40, 2.18, .022, "taxi_stand", "taxi_stand", lit=False, frame="steel")
+    return m
+
+
+def phone_booth():
+    """Street telephone booth (fictional operator, thinning out by 2005). Open front (+Z) facing pavement/road."""
+    m = Mesh()
+    w, d, h = .43, .40, 2.26
+    # Concrete base pad
+    m.box(-w - .03, w + .03, 0, .06, -d - .03, d + .03, "concrete", "d")
+    # Four slender corner posts
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            px, pz = sx * (w - .035), sz * (d - .035)
+            m.box(px - .030, px + .030, .06, h - .28, pz - .030, pz + .030, "metal_dark", "ud")
+    # Lower side kick panels (left, right, back), inset cleanly from the posts
+    m.box(-w + .012, -w + .046, .06, .88, -d + .08, d - .08, "steel", "ud")
+    m.box(w - .046, w - .012, .06, .88, -d + .08, d - .08, "steel", "ud")
+    m.box(-w + .08, w - .08, .06, 1.98, -d + .012, -d + .046, "metal_dark", "ud")
+    # Mid horizontal framing rails on open glass bays so it reads unmistakably as glazed
+    for sx in (-1, 1):
+        m.box(sx * (w - .029) - .012, sx * (w - .029) + .012, 1.40, 1.44, -d + .08, d - .08, "metal_dark")
+    # Roof lightbox hood
+    m.box(-w - .04, w + .04, h - .28, h, -d - .04, d + .04, "metal_dark")
+    m.box(-w - .05, w + .05, h + .012, h + .05, -d - .05, d + .05, "steel")
+    # Lit "Telephone / 電話" headers on front and sides (offset >= 1.4 cm)
+    pic(m, [(-w + .04, h - .25, d + .054), (w - .04, h - .25, d + .054), (w - .04, h - .03, d + .054), (-w + .04, h - .03, d + .054)], "phone_top", lit=True)
+    pic(m, [(w + .054, h - .25, d - .04), (w + .054, h - .25, -d + .04), (w + .054, h - .03, -d + .04), (w + .054, h - .03, d - .04)], "phone_top", lit=True)
+    pic(m, [(-w - .054, h - .25, -d + .04), (-w - .054, h - .25, d - .04), (-w - .054, h - .03, d - .04), (-w - .054, h - .03, -d + .04)], "phone_top", lit=True)
+    # Interior coin payphone mounted on back wall (+Z facing)
+    m.box(-.16, .16, 1.02, 1.48, -d + .062, -d + .20, "steel")
+    m.box(-.14, .14, 1.04, 1.18, -d + .212, -d + .255, "metal_dark")    # coin return chute
+    m.box(-.10, -.04, 1.24, 1.44, -d + .212, -d + .248, "metal_dark")   # handset
+    m.box(-.01, .12, 1.27, 1.40, -d + .212, -d + .226, "paint_white")   # keypad face
+    m.box(-.28, .28, .92, .96, -d + .062, -d + .30, "steel")            # small shelf
+    pic(m, [(-.11, 1.56, -d + .068), (.11, 1.56, -d + .068), (.11, 1.78, -d + .068), (-.11, 1.78, -d + .068)], "phone_inst")
+    # Small warm interior tube light under ceiling
+    m.box(-.20, .20, h - .325, h - .295, -.08, .08, "em_warm", "u")
+    return m
+
+
+LIGHTS = {
+    "dt_phone": [[0, 1.85, .15, 0, -1, 0, .55, .45, .30, .35]],
+}
+
+ALL = {
+    "dt_hydrant": lambda: hydrant("red_box", "hydrant_no"),
+    "dt_hydrant_y": lambda: hydrant("paint_yellow", "hydrant_no_y"),
+    "dt_bollard": bollard,
+    "dt_bollard_c": bollard_concrete,
+    "dt_bin": litter_bin,
+    "dt_postbox": postbox,
+    "dt_minibus": minibus,
+    "dt_taxi_stand": taxi_stand,
+    "dt_phone": phone_booth,
+}
+
 for name, fn in ALL.items():
-    mesh = fn(); assert mesh.tris() <= 2000, name
-    export(mesh, name, OUT, {"type": "prop", "tags": ["detail"], "tier": "A", "faces": ["all"], "weight": 1.0})
+    mesh = fn()
+    assert mesh.tris() <= 2000, f"{name}: {mesh.tris()} tris"
+    meta = {"type": "prop", "tags": ["detail"], "tier": "A", "faces": ["all"], "weight": 1.0}
+    if name in LIGHTS:
+        meta["lights"] = LIGHTS[name]
+    export(mesh, name, OUT, meta)

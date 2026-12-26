@@ -13,7 +13,50 @@ public sealed partial class StreetLayout
 
     private void BuildDetails()
     {
-        Along(40, 1, (s, side, r) => Kerbed("dt_hydrant", s, side, .5f, seed: r.Int(0, 9999)));
+        // Red pillar hydrants for fresh water (away from the harbour stretch).
+        Along(50, 1, (s, side, r) => { if (s >= 200) Kerbed("dt_hydrant", s, side, .5f, seed: r.Int(0, 9999)); });
+
+        // Yellow seawater pillar hydrants near the harbour (108-200 m).
+        Along(45, 2, (s, side, r) => { if (s < 200) Kerbed("dt_hydrant_y", s, side, .5f, seed: r.Int(0, 9999)); });
+
+        // Short galvanized steel bollards (H2246A) in clusters of 2 or 3 spaced 1.5 m apart.
+        Along(100, 3, (s, side, r) =>
+        {
+            int count = r.Int(2, 3);
+            for (int k = 0; k < count; k++) Kerbed("dt_bollard", s + k * 1.5f, side, .30f, seed: r.Int(0, 9999));
+        });
+
+        // Precast concrete bollards (H2247) in old town and walled block.
+        Along(85, 4, (s, side, r) =>
+        {
+            int count = r.Int(1, 2);
+            for (int k = 0; k < count; k++) Kerbed("dt_bollard_c", s + k * 1.5f, side, .32f, seed: r.Int(0, 9999));
+        });
+
+        // Deep purple cylindrical FEHD street litter bins (2001-2005 era).
+        Along(60, 5, (s, side, r) => Kerbed("dt_bin", s, side, .45f, seed: r.Int(0, 9999)));
+
+        // Green cast-iron pillar post boxes: one or two along the whole street.
+        int postboxes = 0;
+        Along(180, 6, (s, side, r) => { if (postboxes < 2 && Kerbed("dt_postbox", s, side, .55f, seed: r.Int(0, 9999))) postboxes++; });
+
+        // Hand-painted green minibus stop signs on recycled wheel rims: one or two along the street.
+        int minibuses = 0;
+        Along(170, 7, (s, side, r) => { if (minibuses < 2 && Kerbed("dt_minibus", s, side, .50f, toRoad: true, seed: r.Int(0, 9999))) minibuses++; });
+
+        // One official taxi stand sign near the first side-street mouth.
+        foreach (var j in Route.Junctions)
+        {
+            int side = j.Opens(1) ? 1 : j.Opens(-1) ? -1 : 0;
+            if (side == 0) continue;
+            if (Kerbed("dt_taxi_stand", j.FarCrossing + Junction.CrossingWidth + 3.5f, side, .5f, toRoad: true, seed: 801)
+                || Kerbed("dt_taxi_stand", j.StopLine - 4.0f, side, .5f, toRoad: true, seed: 802))
+                break;
+        }
+
+        // Telephone booths against the building wall: one or two left by 2005 (old town where pavement is wider).
+        int phones = 0;
+        Along(110, 9, (s, side, r) => { if (phones < 2 && DistrictAt(s) == District.OldTown && AtWall("dt_phone", s, side, .48f, .65f, seed: r.Int(0, 9999))) phones++; });
     }
 
     /// <summary>Tries about every so many metres on either side of the street. Give every kind its own key.</summary>
