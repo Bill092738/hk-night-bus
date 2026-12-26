@@ -37,7 +37,7 @@ public sealed record Scene
         foreach (var p in People)
         {
             var (at, facing) = Stand(p, l.Path);
-            l.Modules.RemoveAll(m => m.Module is "ped" or "ped_umbrella" && Vector3.Distance(m.Pos, at) < .8f);
+            l.Modules.RemoveAll(m => (m.Module is "ped" or "ped_umbrella" || m.Module.StartsWith("dt_")) && Vector3.Distance(m.Pos, at) < .8f);
             if (!p.Loose) l.Modules.Add(new(p.Umbrella ? "ped_umbrella" : "ped", at, facing, Vector3.One, Array.IndexOf(Cast.Street, p.Who), 0, 0));
         }
         return l;

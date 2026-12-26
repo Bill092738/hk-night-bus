@@ -78,6 +78,7 @@ public sealed class Street : IDisposable
         "plate" => ("Sign", "plates"),
         "ad" => ("Sign", "ads"),
         "bay" => ("Sign", "bays"), "board" or "kiosk" => ("Sign", mat), "wayf" or "wayb" => ("Sign", "ways"),
+        _ when mat.StartsWith("dt_") => ("Sign", "details"),          // painted, from the atlas of make_detail_textures.py
         _ when mat.StartsWith("tex_") => ("Surface", mat[4..]),
         _ => ("Surface", "concrete"),
     };
@@ -297,7 +298,8 @@ public sealed class Street : IDisposable
                 "em_white" or "em_warm" => new(m.Module.StartsWith("works") ? 3 : 4.5f, 0, 0, 0),
                 "em_red" => new(5, 0, 0, 0),
                 "flag" => new(.10f, 0, 0, 1),
-                "plate" => new(.05f, 0, 0, 1),
+                "plate" or "dt_paint" => new(.05f, 0, 0, 1),
+                "dt_lit" => new(1.3f, 0, 0, 0),
                 "bay" or "board" or "kiosk" => new(1.1f, 0, 0, 0),
                 "wayf" or "wayb" => new(1.3f, 0, 0, 0),
                 "ad" => new(1.5f, 0, 0, 0),

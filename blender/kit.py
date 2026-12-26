@@ -29,6 +29,7 @@ MATERIALS = {
     "in_yellow": (.80, .52, .06), "in_green": (.10, .30, .15), "in_soup": (.62, .36, .12), "in_blue": (.10, .22, .50), "in_card": (.48, .34, .20),
     "inx": (1, 1, 1), "inxe": (1, 1, 1), "ine_tube": (1, .92, .76), "ine_warm": (1, .66, .32), "ine_coal": (1, .20, .03), "ine_green": (.1, 1, .4),
     "pane": (1, 1, 1),
+    "dt_paint": (1, 1, 1), "dt_lit": (1, 1, 1),        # cells of details.png: painted, or lit from inside
     "taxi_red": (.50, .025, .02), "taxi_silver": (.50, .51, .52),
 }
 

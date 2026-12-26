@@ -1,0 +1,18 @@
+{
+  "id": "dt_hydrant",
+  "size": [
+    0.4,
+    0.83,
+    0.34
+  ],
+  "triangles": 344,
+  "type": "prop",
+  "tags": [
+    "detail"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}
