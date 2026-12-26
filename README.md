@@ -4,7 +4,7 @@
 
 **A quiet ride through a rainy Hong Kong night, around 2005.**
 
-![Status](https://img.shields.io/badge/status-look%20demo-orange)
+![Status](https://img.shields.io/badge/status-agile%20development-brightgreen)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Assets: CC BY 4.0](https://img.shields.io/badge/assets-CC%20BY%204.0-lightgrey.svg)](LICENSE-ASSETS.txt)
 ![C#](https://img.shields.io/badge/game-C%23%20%C2%B7%20MonoGame%203.8-512bd4)
@@ -24,9 +24,10 @@ block. The city, the bus company, the route and all shop names are fictional.
 
 **[Web page and downloads](https://bill092738.github.io/hk-night-bus/)** · [All releases](https://github.com/Bill092738/hk-night-bus/releases)
 
-> **Status: look demo.** Generated routes of about 1,000 m with 6 to 10 stops,
-> a ride of about five minutes, and two short stories. You cannot
-> get off the bus yet. See [Limitations](#limitations).
+> **Status: agile development.** The game grows in small steps, each of them
+> playable, and what comes next is decided along the way. The
+> [changelog](docs/CHANGELOG.md) has what is new and what is planned,
+> [Limitations](#limitations) what is still missing.
 
 ## Contents
 
@@ -208,7 +209,7 @@ python3 scripts/make_sounds.py DIR2
 - **Windows and macOS are experimental.** Every release is tried on GitHub's computers: on macOS it draws a picture, on Windows it starts. Nobody has played on either yet.
 - **A new street takes 4 to 7 seconds to load**, most of it spent on light and shadow.
 - **Passengers in the bus do not act.**
-- **You cannot get off** once the bus has left. The shops can only be looked into from outside, or with `--eye`.
+- **You can only get off at an interchange**, to change to the bus in front. Of the shops, only the ramen shop at the terminus can be walked into.
 - **Passengers never get on or off.**
 
 ## Documentation
