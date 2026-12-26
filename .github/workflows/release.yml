@@ -98,7 +98,7 @@ jobs:
       # Runners are virtual machines, whose OpenGL may not do: worth trying, but no reason to hold back a release.
       - name: Take a picture
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 4
         run: |
           cd / && "$GITHUB_WORKSPACE/try/HK Night Bus.app/Contents/MacOS/NightBus" --hub --size 640x360 --scale 1 --screenshot "$GITHUB_WORKSPACE/mac.png" --exit
       - uses: actions/upload-artifact@v7

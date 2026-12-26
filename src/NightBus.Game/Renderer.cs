@@ -266,7 +266,7 @@ public sealed class Renderer : IDisposable
         Set(_post, "FogColor", V(p.FogColor)); Set(_post, "FogTint", haze); Set(_post, "GroundY", bus.Pos.Y);
         Set(_post, "DepthTex", _depth);
         Pass("Fog", _scene, _fogged);
-        DrawHalos(street, p, eye, view.Forward, right, up, sodium, state.Signals);
+        DrawHalos(street, p, eye, view.Forward, right, up, tan * aspect, tan, sodium, state.Signals);
 
         _rain.Drops = Drops;
         _rain.Draw(street, p, weather, view, bus, traffic, _depth, _lp, _lc, haze, fogDensity, 2 * tan / _fogged.Height, time, Add);
@@ -333,7 +333,7 @@ public sealed class Renderer : IDisposable
         return haze * .035f;
     }
 
-    private void DrawHalos(Street street, Preset p, Vector3 eye, Vector3 fwd, Vector3 right, Vector3 up, Vector3 sodium, float[] signals)
+    private void DrawHalos(Street street, Preset p, Vector3 eye, Vector3 fwd, Vector3 right, Vector3 up, float wide, float high, Vector3 sodium, float[] signals)
     {
         int n = 0;
         foreach (var e in street.AllEmitters)
@@ -348,7 +348,11 @@ public sealed class Renderer : IDisposable
             c *= 1 - far * far * (3 - 2 * far);
             // A lamp's halo should not swallow the view while the camera is right beside it.
             c *= Math.Clamp((d.Length() - 1) / 5, 0, 1);
-            foreach (var (x, y) in ((float, float)[])[(-1, -1), (1, -1), (1, 1), (-1, -1), (1, 1), (-1, 1)])
+            // Only what is on the screen: Macs lose a piece of a halo that has to be cut off at the edge.
+            float ahead = Vector3.Dot(d, fwd), cx = Vector3.Dot(d, right), cy = Vector3.Dot(d, up), w = ahead * wide, h = ahead * high;
+            float x0 = Math.Max(-1, (-w - cx) / r), x1 = Math.Min(1, (w - cx) / r), y0 = Math.Max(-1, (-h - cy) / r), y1 = Math.Min(1, (h - cy) / r);
+            if (x0 >= x1 || y0 >= y1) continue;
+            foreach (var (x, y) in ((float, float)[])[(x0, y0), (x1, y0), (x1, y1), (x0, y0), (x1, y1), (x0, y1)])
                 _glowV[n++] = new GlowVertex { Pos = X(e.Pos), Corner = new(x, y, r, e.Size + .15f), Color = new(c.X, c.Y, c.Z, 0) };
         }
         if (n == 0) return;

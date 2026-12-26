@@ -202,7 +202,7 @@ python3 scripts/make_sounds.py DIR2
 
 ## Limitations
 
-- **Windows and macOS are experimental.** The packages build, but nobody has run them on a real computer yet.
+- **Windows and macOS are experimental.** Every release is tried on GitHub's computers: on macOS it draws a picture, on Windows it starts. Nobody has played on either yet.
 - **A new street takes 4 to 7 seconds to load**, most of it spent on light and shadow.
 - **Passengers in the bus do not act.**
 - **You cannot get off** once the bus has left. The shops can only be looked into from outside, or with `--eye`.

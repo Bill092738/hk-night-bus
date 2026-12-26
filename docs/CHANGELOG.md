@@ -51,6 +51,8 @@ Hong Kong of about 2005.
 
 ### Changed
 
+- Halos are cut to the screen before they are drawn. A Mac lost a piece of
+  those at the edge.
 - On a Mac, F12 saves pictures in `Pictures/HK Night Bus`.
 - `scripts/publish.sh` takes the platforms to build; without any it builds all.
 

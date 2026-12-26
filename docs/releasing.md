@@ -11,4 +11,4 @@
 
 `.github/workflows/release.yml` then tests the game, builds the four packages with `scripts/publish.sh`, tries them on Linux, Windows and macOS runners, and publishes them with their checksums. Afterwards it rebuilds the [web page](https://bill092738.github.io/hk-night-bus/), which links to the newest release.
 
-What the runners can show: on Linux the packaged game draws a picture. On macOS the signature is valid and the program starts, and a picture is tried. On Windows the program starts. They have no graphics card, so nobody has *played* the Windows and Mac packages there.
+What the runners can show: on Linux the packaged game draws a picture. On macOS the signature is valid, the program starts, and on Apple silicon it draws a picture; compare it with the one from Linux among the artifacts. On Windows the program starts. They have no graphics card, so nobody has *played* the Windows and Mac packages there.
