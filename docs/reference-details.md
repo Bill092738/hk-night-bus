@@ -302,3 +302,84 @@ https://www.hyd.gov.hk/en/technical_references/standard_drawings/hyd_standard_dr
 - [ ] **Telephone kiosk**: PCCW street phone booth, glass panels with
   the operator's livery, coin/card phone inside; by 2005 already
   thinning out as mobiles spread, but still ordinary street furniture.
+
+## Vehicle reference: urban red taxi (Toyota Crown Comfort)
+
+The taxi model is currently a rough blockout; this section is the
+reference set for rebuilding it the same way the bus was done —
+studying views and recombining them into an original model.
+Licence rule as above: dimensions and functional layout are facts to
+replicate from (criterion 2); reference photos come from Wikimedia
+Commons categories whose files are CC BY / CC BY-SA (check each file
+page; credit in THIRD_PARTY.md if a photo itself is ever shipped —
+normally it is only looked at). Do not reproduce Toyota/Crown badges
+or lettering as textures; the car's identity in game comes from
+shape and livery, not trademarks.
+
+### Which version is correct for 2005
+
+- Long-wheelbase Crown Comfort (XS10), in Hong Kong service since the
+  late 1990s; over 99% of the ~18,000 taxis. In 2005 the fleet is the
+  **5-seat pre-facelift** car: 2.0 L 3Y-PE LPG (79 PS), 4-speed auto.
+  Diesel imports ceased in 2001 and diesel taxis became illegal in
+  2006, so 2005 streets are mostly LPG with a shrinking diesel tail.
+  The 4-seat facelift (1TR-FPE, 114 PS, green semicircular 4-seat
+  sticker, different roof sign) is a later car — do not use it.
+- Early LPG cars had fender-mounted mirrors (沙板鏡); the trade pushed
+  for door mirrors, so by 2005 door mirrors dominate but fender
+  mirrors still appear. C-pillar crown badge on early cars (omit or
+  genericise the badge itself).
+
+### Dimensions (facts to model from)
+
+- Length 4,695 mm, width 1,695 mm, height 1,515 mm, wheelbase
+  2,785 mm; front track 1,455 mm, rear track 1,400 mm, ground
+  clearance 165 mm; kerb weight ~1,330–1,390 kg.
+- Tyres **175/80R14** on 14-inch wheels — tall, narrow sidewalls are
+  part of the silhouette; steel wheels with simple covers are common
+  in taxi service.
+- Sources: https://en.wikipedia.org/wiki/Toyota_Crown_Comfort
+  https://www.autodata1.com/en/car/toyota/crown/crown-comfort-xs10-20-16v-79-hp-lpg/m:amp
+
+### Exterior, view by view
+
+- [ ] **Side**: formal three-box sedan, tall near-vertical glasshouse,
+  high roofline for rear headroom, long rear door (the LWB stretch is
+  in the rear compartment), short overhangs, black window frames,
+  body-colour bumpers with black rubbing strips, side indicator on
+  the front wing, fuel/LPG filler flap on the rear wing.
+- [ ] **Front**: wide rectangular headlamps wrapping slightly, simple
+  horizontal grille with centre emblem (genericise), deep front
+  bumper with intake slots and fog-lamp blanks, number plate below.
+- [ ] **Rear**: full-width-ish tail lamps at the corners, boot lid
+  with a slight lip, plate in the centre, exhaust tip low on one
+  side, 「TAXI 5 SEATS」 marking.
+- [ ] **Livery**: urban red body with **silver roof**; 「的士 TAXI」
+  lettering on the front doors; roof sign (招客燈箱) lit when for
+  hire, dark when hired; fare/licence stickers on the windscreen and
+  rear side windows; small fleet/company markings vary — keep them
+  fictional, as with the bus operator.
+- [ ] **Details**: driver-operated remote rear passenger door
+  (mechanical linkage) — the left rear door opens by itself at ranks;
+  whitewall-free black tyres, mud flaps behind wheels on many cars,
+  aerial on the rear wing or roof, windscreen sun strip with
+  operator name on some fleets.
+
+### Interior (seen through glass at night)
+
+- [ ] Right-hand drive; column or floor auto selector; taximeter on
+  the dashboard with red LED fare display; driver ID plate and fare
+  table card on the dash; lace seat covers are a period taxi trait;
+  no partition between front and rear seats; rear bench with centre
+  armrest (5-seat car takes three behind); grab handles, dome light.
+- [ ] Payment in 2005 is cash; Octopus in taxis came much later.
+
+### Reference photos (look, don't ship)
+
+- Commons category, 468 files of Crown Comfort in Hong Kong, all
+  angles: https://commons.wikimedia.org/wiki/Category:Taxis_in_Hong_Kong
+- Red taxis category (570 files):
+  https://commons.wikimedia.org/wiki/Category:Red_taxis_in_Hong_Kong
+- Period street scenes with taxis for livery/marking placement:
+  search Commons for 2005–2007 Hong Kong street photos; check each
+  file's licence (CC BY / CC BY-SA) and credit if ever redistributed.
