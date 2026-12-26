@@ -39,4 +39,20 @@ public class FacadeTests
         Assert.InRange(tall / (float)plots, .08f, .40f);
         Assert.True(raised > plots * 2);
     }
+
+    [Fact]
+    public void SmallShopsSellWhatTheirSignSays()
+    {
+        foreach (var l in new[] { new StreetLayout(28), new StreetLayout(1234, RouteMaker.Make(1234)) })
+        {
+            int seen = 0;
+            foreach (var m in l.Modules.Where(m => m.Goods > 0))
+            {
+                var above = l.Signs.Where(g => g.Kind == SignKind.Fascia).MinBy(g => System.Numerics.Vector3.Distance(g.Centre, m.Pos + System.Numerics.Vector3.UnitY * 3.18f));
+                Assert.Equal(m.Goods - 1, above!.Cell);
+                seen++;
+            }
+            Assert.True(seen > 20);
+        }
+    }
 }

@@ -1,7 +1,7 @@
 # Pictures drawn by a model
 
 What is seen through lit windows (`rooms.json`), behind the glass of the
-smaller shops (`shops.json`) and on the adverts of the bus shelters
+smaller shops (`shops.json`, `shops_signs.json`) and on the adverts of the bus shelters
 (`ads.json`, `ads_loud.json`). `pictures/` holds the ones that were chosen,
 `pictures.json` the model, seed and words behind each of them.
 

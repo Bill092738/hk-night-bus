@@ -28,6 +28,8 @@ Roughly in this order. Nothing here is promised, and the order may change.
   with depth as the bus goes by. They were one plain colour.
 - The smaller shops have goods on their shelves instead of coloured blocks:
   herbs, tea, tools, stationery, a tailor, a bakery, videos, repairs.
+- Shops sell what their signs say: fish tanks in the seafood restaurant, green
+  booths in the cafe, barber chairs at the hairdresser's.
 - Sixteen adverts at the bus stops, up from two: loud ones that use every
   inch, and very quiet ones.
 - `art/` holds the pictures with the prompts they were made from. They are

@@ -16,7 +16,11 @@ public sealed record Plot(int Index, District District, int Side, float S0, floa
 
 /// <summary>A module instance. Origin is bottom centre of its front face; it faces Facing.</summary>
 public readonly record struct Placement(string Module, Vector3 Pos, Vector3 Facing, Vector3 Scale, int Palette,
-    int LitPercent, int Seed);
+    int LitPercent, int Seed)
+{
+    /// <summary>What a small shop sells: the number of the sign above it, from 1. 0 is a shop without a sign.</summary>
+    public int Goods { get; init; }
+}
 
 public enum SignKind { Blade, Fascia, Overhead }
 
@@ -252,7 +256,8 @@ public sealed partial class StreetLayout
         }
     }
 
-    private delegate void ShopSign(int bay, bool lit, Rand r);
+    /// <summary>Hangs a sign over a shop. Returns the cell of its design, or -1 for none.</summary>
+    private delegate int ShopSign(int bay, bool lit, Rand r);
 
     /// <summary>One building face: ground floor, storeys and roof line. mid is the middle of its base.</summary>
     /// <param name="depth">How deep the building is behind this face; 0 if another face already gives it a body.</param>
@@ -278,8 +283,8 @@ public sealed partial class StreetLayout
                 if (b == interior.Bay) Modules.Add(new(interior.Module, interior.Floor, facing, Vector3.One, palette, 100, seed));
                 continue;
             }
-            Modules.Add(new(ground, At(b, 0), facing, Vector3.One, palette, 100, seed));
-            if (ground != "tl_ground_stair") sign(b, ground is "tl_ground_shop" or "wl_ground_b", name);
+            int cell = ground != "tl_ground_stair" ? sign(b, ground is "tl_ground_shop" or "wl_ground_b", name) : -1;
+            Modules.Add(new(ground, At(b, 0), facing, Vector3.One, palette, 100, seed) { Goods = cell + 1 });
         }
         float baseY = GroundHeight;
         void Body(int b0, int b1, float from, float to, float dist, float deep, bool hollow = false)
@@ -353,13 +358,15 @@ public sealed partial class StreetLayout
     /// <summary>Shop signs on faces that are not on the main street.</summary>
     private ShopSign SideFascia(Vector3 mid, Vector3 facing) => (bay, lit, r) =>
     {
-        if (!lit && !r.Percent(20)) return;
+        if (!lit && !r.Percent(20)) return -1;
         var across = Vector3.Cross(Vector3.UnitY, facing);
         int bays = (int)(FlankDepth / BayWidth);
         var c = mid + across * ((bay - (bays - 1) / 2f) * BayWidth) + facing * .42f + Vector3.UnitY * 3.18f;
         // S is only used to look up nearby lights; X marks it as off the main street.
         float s = NearestS(c);
-        Signs.Add(new(SignKind.Fascia, false, PickCell(false, s + bay * 7 + c.X * 3, ref r), 0, s, 99, 3.18f, 2.8f, .7f, c, facing, across, false));
+        int cell = PickCell(false, s + bay * 7 + c.X * 3, ref r);
+        Signs.Add(new(SignKind.Fascia, false, cell, 0, s, 99, 3.18f, 2.8f, .7f, c, facing, across, false));
+        return cell;
     };
 
     private float NearestS(Vector3 p)
@@ -393,7 +400,7 @@ public sealed partial class StreetLayout
         }
     }
 
-    private static void NoSign(int bay, bool lit, Rand r) { }
+    private static int NoSign(int bay, bool lit, Rand r) => -1;
 
     private void SideBlade(Vector3 mid, Vector3 along, Vector3 facing, ref Rand r)
     {
@@ -422,15 +429,17 @@ public sealed partial class StreetLayout
         return best;
     }
 
-    private void Fascia(Plot p, int bay, bool lit, ref Rand r)
+    private int Fascia(Plot p, int bay, bool lit, ref Rand r)
     {
-        if (!lit && !r.Percent(35)) return;
+        if (!lit && !r.Percent(35)) return -1;
         float s = p.S0 + (bay + 0.5f) * BayWidth;
         var f = Path.Beside(p.Mid, p.Side);
         float x = (FacadeX(p.District) - 0.42f) * p.Side;
         var c = f.At(x, 0, s - p.Mid) with { Y = p.BaseY + 3.18f };
-        Signs.Add(new(SignKind.Fascia, false, PickCell(false, s, ref r), p.Side, s, x, c.Y - Path.At(s).Pos.Y, 2.8f, 0.7f,
+        int cell = PickCell(false, s, ref r);
+        Signs.Add(new(SignKind.Fascia, false, cell, p.Side, s, x, c.Y - Path.At(s).Pos.Y, 2.8f, 0.7f,
             c, f.Right * -p.Side, f.Forward * -p.Side, false));
+        return cell;
     }
 
     private void Blades(Plot p)
@@ -600,13 +609,14 @@ public sealed partial class StreetLayout
             Vector3 facing = f.Right * -p.Side, at = f.At((Junction.ArcRadius - flat) * p.Side, 0) with { Y = p.BaseY }, scale = new(wide / BayWidth, 1, 1);
             bool shop = r.Percent(75);
             string ground = b == stair ? "tl_ground_stair" : shop ? "tl_ground_shop" : "tl_ground_shutter";
-            Modules.Add(new(ground, at, facing, scale, p.Palette, 100, r.Int(0, 9999)));
+            int seed = r.Int(0, 9999), cell = -1;
             var name = new Rand(r.Next());
             if (b != stair && (shop || name.Percent(35)))
             {
                 var c = at + facing * .42f + Vector3.UnitY * 3.18f;
-                Signs.Add(new(SignKind.Fascia, false, PickCell(false, s, ref name), p.Side, s, (FacadeX(p.District) - .42f) * p.Side, 3.18f, 2.8f * scale.X, .7f, c, facing, Vector3.Cross(Vector3.UnitY, facing), false));
+                Signs.Add(new(SignKind.Fascia, false, cell = PickCell(false, s, ref name), p.Side, s, (FacadeX(p.District) - .42f) * p.Side, 3.18f, 2.8f * scale.X, .7f, c, facing, Vector3.Cross(Vector3.UnitY, facing), false));
             }
+            Modules.Add(new(ground, at, facing, scale, p.Palette, 100, seed) { Goods = cell + 1 });
             for (int k = 0; k < p.Floors; k++)
                 Modules.Add(new(bands ? "tl_floor_e" : r.Percent(88) ? column : r.Pick(OldFloors), at + Vector3.UnitY * (GroundHeight + k * p.FloorHeight), facing, scale, p.Palette, 38, r.Int(0, 9999)));
             Modules.Add(new("tl_roof", at + Vector3.UnitY * (GroundHeight + p.Floors * p.FloorHeight), facing, scale, p.Palette, 0, r.Int(0, 9999)));

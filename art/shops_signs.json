@@ -1,0 +1,114 @@
+[
+ {
+  "name": "cafe",
+  "prompt": "An empty old Hong Kong cafe: green vinyl booths and formica tables along both walls, folding stools, glass sugar pots, a small tiled counter with a steel tea urn at the back, ceiling fans. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "seafood",
+  "prompt": "A seafood restaurant front room: stacked glass fish tanks with bubbling water, live fish and crabs, blue tubes, plastic basins on a wet floor, round tables with pink tablecloths at the back. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "grocer",
+  "prompt": "A convenience store: a narrow aisle between shelves of plain colourful packets, tins and bottles, glass door refrigerators full of drinks along the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "congee",
+  "prompt": "A congee and noodle shop: a steamy open kitchen at the back with big steel pots, stacks of white bowls, small square tables with chopstick holders, white wall tiles. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "fashion",
+  "prompt": "A ladies' fashion boutique: racks of sequined dresses and blouses on both walls, two headless mannequins in evening dresses, a big mirror at the back, pink curtains. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "money",
+  "prompt": "A money changer: a counter with a thick glass window across the back, a grey steel safe behind it, a calculator, a potted plant, wood panelling, a clock on the wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "mahjong_hall",
+  "prompt": "An empty mahjong parlour: four green felt tables with ivory tiles and folding chairs, red patterned carpet, mirrors on the walls, ceiling fans. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "watches",
+  "prompt": "A watch and clock shop: glass counters full of wristwatches on velvet on both sides, dozens of round wall clocks and pendulum clocks on the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "salon",
+  "prompt": "A hair salon: a row of red leather barber chairs facing mirrors with light bulbs on one side, hood dryers on the other, towels and bottles on glass shelves. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "arcade",
+  "prompt": "A video game arcade: two rows of old arcade cabinets with glowing abstract screens along both walls, small round stools, dark ceiling with purple tubes. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "keys",
+  "prompt": "A locksmith's booth: hundreds of blank brass keys on hooks covering the back wall and both side walls, padlocks, a key cutting machine and a vice on a small counter. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "billiards",
+  "prompt": "A billiard hall: two snooker tables with green cloth under low hanging lamps, cue racks and a wooden scoreboard on the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "chiuchow",
+  "prompt": "A cooked food stall shop: braised geese hanging on hooks behind a steamed-up glass counter, steel trays of cold crab and tofu, a round chopping block, white tiles. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "pawn",
+  "prompt": "An old pawnshop: a very high dark red wooden counter with iron bars across the whole back wall, a bare green wall on both sides, a single wooden bench. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "stairs",
+  "prompt": "The narrow entrance hall of an old tenement: steep terrazzo stairs going straight up in the middle, rows of battered steel letter boxes on the left wall, electric meters and pipes on the right wall, one bare tube. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ },
+ {
+  "name": "fruit",
+  "prompt": "A fruit shop: pyramids of oranges, apples, dragon fruit and pomelos on slanted stands on both sides, red plastic lampshades hanging above, cardboard boxes at the back. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain.",
+  "size": "1024x1024",
+  "seed": 28,
+  "n": 2
+ }
+]

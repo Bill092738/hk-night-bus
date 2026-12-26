@@ -21,9 +21,11 @@ def sheet(names, columns, size, mean, edge=0):
 
 
 ROOMS = ["living", "kitchen", "bunk", "mahjong", "altar", "laundry", "books", "tv", "fish", "sewing", "dining", "office", "hall", "child", "store", "old"]
-SHOPS = ["herbs", "tea", "tools", "paper", "tailor", "bakery", "video", "repair"]
+# The first sixteen stand below the sixteen wide signs of make_signs.py, in the same order; then a stairway, and shops without a sign.
+SHOPS = ["cafe", "seafood", "grocer", "video", "congee", "fashion", "money", "mahjong_hall", "watches", "salon", "tea", "arcade", "keys", "billiards", "chiuchow", "pawn",
+         "stairs", "herbs", "tools", "paper", "tailor", "bakery", "repair", "fruit"]
 sheet(ROOMS, 4, 512, .13).save(A / "textures/rooms.jpg", quality=88)
-sheet(SHOPS, 4, 512, .20, 70).save(A / "textures/shopfronts.jpg", quality=88)
+sheet(SHOPS, 6, 512, .20, 70).save(A / "textures/shopfronts.jpg", quality=88)
 
 # --- adverts: eight, four to a row, as tall as the light boxes of the shelters -----------------------------
 W, H = 512, 800

@@ -295,7 +295,7 @@ public sealed class Street : IDisposable
             {
                 // Late at night most homes are dark; tl_floor_c and wl_floor_c share one answer for both panes.
                 "window" => new((int)(h / 1000 % 100) < m.LitPercent ? .55f + seed * .5f : 0, seed, 0, 0),
-                "shop" => new(m.Module == "tl_ground_stair" ? .35f : m.Module == "wl_ground_b" ? .75f : 1.15f, seed, 0, 0),
+                "shop" => new(m.Module == "tl_ground_stair" ? .35f : m.Module == "wl_ground_b" ? .75f : 1.15f, seed, 0, m.Module == "tl_ground_stair" ? 17 : m.Goods),      // 17: the picture of a stairway
                 "em_sodium" => new(m.LitPercent > 0 ? 7f : 0, 0, 0, 1),
                 "em_white" or "em_warm" => new(m.Module.StartsWith("works") ? 3 : 4.5f, 0, 0, 0),
                 "em_red" => new(5, 0, 0, 0),

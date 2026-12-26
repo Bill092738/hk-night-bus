@@ -92,8 +92,8 @@ POut WindowPS(VOut i)
     return Emit(c, i.wp);
 }
 
-// Shop interior by intersecting the view ray with a virtual room, so it has parallax from a moving bus. Eight photographs
-// of shops that do not exist.
+// Shop interior by intersecting the view ray with a virtual room, so it has parallax from a moving bus. Photographs of
+// shops that do not exist: sixteen that go with the signs, a stairway, and seven for shops without a sign. fx.w says which, from 1.
 POut ShopPS(VOut i)
 {
     float3 n = normalize(i.n);
@@ -112,7 +112,8 @@ POut ShopPS(VOut i)
     float2 middle = room.xy * float2(0.5, 0.48);
     float2 from = (middle + (q.xy - middle) * 3.0 / (3.0 + q.z)) / room.xy;
     float3 light = lerp(float3(1, 0.86, 0.68), float3(1.0, 0.95, 0.84), step(0.45, hash1(seed + 2.1)));
-    float3 c = picture(float2(4, 2), floor(hash1(seed + 7.7) * 7.99), float2(from.x, 1 - from.y)) * light * 1.9;
+    float which = i.fx.w > 0.5 ? floor(i.fx.w - 0.5) : 17 + floor(hash1(seed + 7.7) * 6.99);
+    float3 c = picture(float2(6, 4), which, float2(from.x, 1 - from.y)) * light * 1.9;
     float3 env = i.light.rgb * NeonIntensity + i.light.w * SodiumColor;
     return Emit(c * i.fx.x * WindowIntensity + env * 0.05, i.wp);
 }
