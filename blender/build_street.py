@@ -81,30 +81,6 @@ def plate():
     m = Mesh(); m.box(-.62, .62, 0, .31, 0, .03, "metal_dark", "b"); m.rect(-.6, .6, .01, .30, .034, "plate", unit=True); return m
 
 
-def taxi():
-    """Fictional three-box saloon in the urban red-and-silver livery. Front faces +Z."""
-    m = Mesh(); w = .85
-    prof = [(-2.3, .32), (2.3, .32), (2.33, .62), (2.2, .80), (1.15, .92), (-1.55, .95), (-2.28, .88)]           # z, y along the side
-    for s in (-1, 1):
-        q = [(s * w, y, z) for z, y in prof]; m.quad(q if s < 0 else q[::-1], "taxi_red")
-        roof = [(s * w, .93, 1.12), (s * (w - .14), 1.42, .45), (s * (w - .14), 1.42, -.95), (s * w, .95, -1.62)]
-        m.quad(roof if s > 0 else roof[::-1], "bus_black")
-        for a, b in ((.40, .32), (-.42, -.34)): m.quad([(s * (w + .004), .93, a), (s * (w + .004), .93, b), (s * (w - .134), 1.42, b), (s * (w - .134), 1.42, a)], "taxi_silver")
-        for zc in (1.42, -1.40):
-            for k in range(12):
-                a, b = 2 * math.pi * k / 12, 2 * math.pi * (k + 1) / 12; c = s * (w + .006)
-                m.quad([(c, .31, zc), (c, .31 + .31 * math.sin(a), zc + .31 * math.cos(a)), (c, .31 + .31 * math.sin(b), zc + .31 * math.cos(b))], "bus_black")
-                m.quad([(c * 1.003, .31, zc), (c * 1.003, .31 + .17 * math.sin(a), zc + .17 * math.cos(a)), (c * 1.003, .31 + .17 * math.sin(b), zc + .17 * math.cos(b))], "steel")
-    for (z0, y0), (z1, y1) in zip(prof[1:] + prof[:1], prof[2:] + prof[:2]): m.quad([(-w, y0, z0), (w, y0, z0), (w, y1, z1), (-w, y1, z1)], "taxi_red")
-    v = w - .14
-    m.quad([(-w, .93, 1.12), (w, .93, 1.12), (v, 1.42, .45), (-v, 1.42, .45)], "bus_black"); m.quad([(w, .95, -1.62), (-w, .95, -1.62), (-v, 1.42, -.95), (v, 1.42, -.95)], "bus_black")
-    m.quad([(-v, 1.42, .45), (v, 1.42, .45), (v, 1.42, -.95), (-v, 1.42, -.95)], "taxi_silver"); m.box(-.24, .24, 1.42, 1.55, -.32, -.16, "em_warm", "d")
-    for s in (-1, 1):
-        a, b = sorted((s * .48, s * .80)); m.box(a, b, .56, .70, 2.3, 2.345, "em_head", "b"); m.box(a, b, .66, .80, -2.32, -2.28, "em_tail", "f")
-    m.box(-.40, .40, .52, .68, 2.3, 2.342, "metal_dark", "b")
-    return m
-
-
 def works_barrier():
     """Plastic barrier of a street works, 1.5 m, with a flashing lamp on one end."""
     m = Mesh()
@@ -169,7 +145,7 @@ LIGHTS = {"info_board": [[0, 1.8, .5, 0, 0, 1, 1.5, 1.35, 1.1, .8]], "kiosk": [[
           "bay_sign": [[.25, 2.9, .3, 0, 0, 1, .55, .5, .42, .5], [.25, 2.9, -.3, 0, 0, -1, .55, .5, .42, .5]]}
 ALL = {"bay_sign": (bay_sign, ["terminus"]), "way_sign": (way_sign, ["terminus"]), "info_board": (info_board, ["terminus"]), "kiosk": (kiosk, ["terminus"]), "works_barrier": (works_barrier, ["works"]), "works_heap": (works_heap, ["works"]), "shelter": (shelter, ["stop"]), "queue_rail": (queue_rail, ["stop"]), "kerb_rail": (kerb_rail, ["junction"]), "quay_rail": (quay_rail, ["seafront"]),
        "stop_pole": (stop_pole, ["stop"]), "signal_main": (lambda: signal("main"), ["junction"]), "signal_side": (lambda: signal("side"), ["junction"]),
-       "signal_ped": (signal_ped, ["junction"]), "street_plate": (plate, ["junction"]), "taxi": (taxi, ["vehicle"])}
+       "signal_ped": (signal_ped, ["junction"]), "street_plate": (plate, ["junction"])}
 for name, (fn, tags) in ALL.items():
     mesh = fn(); assert mesh.tris() <= 2000, name
-    export(mesh, name, OUT, {"type": "vehicle" if name == "taxi" else "prop", "tags": tags, "tier": "A", "faces": ["all"], "weight": 1.0, **({"lights": LIGHTS[name]} if name in LIGHTS else {})})
+    export(mesh, name, OUT, {"type": "prop", "tags": tags, "tier": "A", "faces": ["all"], "weight": 1.0, **({"lights": LIGHTS[name]} if name in LIGHTS else {})})
