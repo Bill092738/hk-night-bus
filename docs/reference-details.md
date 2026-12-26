@@ -431,3 +431,29 @@ polygon between diverging edge lines filled with chevron bars.
 Box junction = clipped rectangle grid. This keeps markings correct
 by construction when road class changes mid-route (street →
 expressway slip), which is exactly the hard case.
+
+### Integration verdict for this codebase (.NET 10, Core stdlib-only)
+
+None of these drop in as a library — all are bound to another
+engine (Unity/CS, Unreal, Godot) or language (C++, GDScript). What
+transfers cheaply is algorithms and data models, reimplemented in
+Core (pure C#, no graphics dependency):
+
+1. **Improved Lane Connections — borrow the algorithm (best fit).**
+   Pure lane-count mathematics with documented rules and pictures;
+   a few hundred lines to reimplement, no engine coupling, LHT by
+   mirroring. Output is exactly the lane-connection table the
+   marking painter and bus pathing need.
+2. **Intersection Marking Tool — borrow the anchor model.** Its
+   code is Unity/CS-coupled, but the design (anchors on lane
+   boundaries at junction mouths, markings as curves between
+   anchors, patterned area fills) ports directly to a Core
+   geometry pass emitting marking polylines/polygons for the
+   renderer. MIT, credit in THIRD_PARTY.md if code is adapted.
+3. **ika RoadGeneration — borrow the data model only.** C++ /
+   OpenDRIVE; its road/laneSection/lane/roadmark/junction structs
+   are a proven schema for the generator's internal representation.
+   Do not add an OpenDRIVE dependency.
+4. **RoadBuilder / Godot Road Generator — reference only.** Unreal
+   C++ and GDScript respectively; useful to see how gore areas and
+   ramp forks are parameterised, not code to port.
