@@ -8,7 +8,7 @@ Dimensions come mainly from Hong Kong's Transport Department, *Transport Plannin
 | Stop line | About 1 m before the near-side signal | 0.9 m |
 | Kerb lettering | "LOOK RIGHT" and characters 450-500 mm high beside the kerb | Same wording with arrow, characters about 300 mm: the lane is narrower than a standard one |
 | Yellow box | Criss-cross kept clear of the crossing | Same |
-| Bus stop marking | BUS / STOP / 巴士 / 站 in a broken white box 3 m wide | Same; about 8 m long to suit the short street |
+| Bus stop marking | BUS / STOP / 巴士 / 站 in a broken white box 3 m wide | Same; about 8 m long to suit the short street. The left-hand yellow kerb line stops across the box so the two markings do not overlap (a design choice, not cited from the manual) |
 | Shelter | 1.2 m module, 90-100 mm posts, at least 0.5 m back from the kerb, queue head at the front door | 6 m long, 95 mm posts at the back, roof edge 0.4 m back at the street stop (the pavement is only 2.5 m wide) |
 | Terminus | Parallel bays 3.5 m wide, platforms at least 38 m | 3.5 m lanes, 54 m platforms, see below |
 

@@ -354,11 +354,13 @@ public sealed class Street : IDisposable
                 Quad(list, f0.At(a0, y), f0.At(b0, y), f1.At(b1, y), f1.At(a1, y), new(a0 * uv, s * uv), new(b0 * uv, s * uv), new(b1 * uv, (s + 1) * uv), new(a1 * uv, (s + 1) * uv), n, tint, fx, near);
             // No yellow lines across a junction or a crossing.
             bool lines = !_l.Route.Junctions.Any(j => s + .5f > (j.Signals ? j.StopLine : j.S - j.Extent) && s + .5f < (j.Signals ? j.FarCrossing + Junction.CrossingWidth : j.S + j.Extent));
+            // Nor along the box of a bus stop, which is on the left and says more than they do.
+            bool box = _l.Route.Stops.Skip(1).Any(b => s + .5f > b.S - 2.5f && s + .5f < b.S + 5.5f);
             const int N = 6;
             for (int i = 0; i < N; i++)
             {
                 float a = i * 2f / N - 1, b = (i + 1) * 2f / N - 1;
-                Strip(road, f0, f1, a * h0, a * h1, b * h0, b * h1, 0, new(.85f), new(1, h0, 0, lines ? 1 : 0), 1);
+                Strip(road, f0, f1, a * h0, a * h1, b * h0, b * h1, 0, new(.85f), new(1, h0, 0, lines && !(box && i < N / 2) ? 1 : 0), 1);
             }
             float outer = StreetLayout.FacadeX(_l.Route.DistrictAt(s)) + .6f, k = StreetLayout.KerbHeight;
             foreach (int side in (int[])[-1, 1])
