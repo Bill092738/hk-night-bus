@@ -85,6 +85,21 @@ public sealed partial class StreetLayout
         Along(55, 15, (s, side, r) => AtShutter("dt_bucket_broom", s, side, .22f, .35f, .25f, seed: r.Int(0, 9999)));
         Along(70, 16, (s, side, r) => AtShutter("dt_fold_table", s, side, .18f, .55f, .45f, seed: r.Int(0, 9999)));
         Along(55, 17, (s, side, r) => AtShutter("dt_bicycle", s, side, .26f, .85f, .90f, seed: r.Int(0, 9999)));
+
+        // Tactile paving along the kerb at both crossings of signalised junctions (inside Reserved, so add directly).
+        foreach (var j in Route.Junctions)
+        {
+            if (!j.Signals) continue;
+            foreach (float c in (float[])[j.NearCrossing, j.FarCrossing])
+                foreach (int side in (int[])[-1, 1])
+                    for (float s = c + .20f; s < c + Junction.CrossingWidth - .05f; s += .40f)
+                    {
+                        var f = Path.At(s);
+                        var at = f.At((RoadHalf(s) + .28f) * side, KerbHeight);
+                        if (Modules.Any(m => m.Module == "signal_ped" && (m.Pos.X - at.X) * (m.Pos.X - at.X) + (m.Pos.Z - at.Z) * (m.Pos.Z - at.Z) < .35f * .35f)) continue;
+                        Modules.Add(new("dt_tactile", at, f.Right * -side, Vector3.One, 0, 100, 0));
+                    }
+        }
     }
 
     private bool TryFacing(string module, float s, int side, float room, int seed)

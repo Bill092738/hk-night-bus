@@ -335,6 +335,17 @@ def bicycle():
     return m
 
 
+def tactile():
+    """Yellow blister tactile paving tile (0.4 x 0.4 m, 1.6 cm plate, 9 raised domes)."""
+    m = Mesh()
+    m.box(-.20, .20, 0, .016, -.20, .20, "paint_yellow", "d")
+    for ix in (-1, 0, 1):
+        for iz in (-1, 0, 1):
+            cx, cz = ix * .12, iz * .12
+            m.box(cx - .022, cx + .022, .016, .026, cz - .022, cz + .022, "paint_yellow", "d")
+    return m
+
+
 LIGHTS = {
     "dt_phone": [[0, 1.85, .15, 0, -1, 0, .55, .45, .30, .35]],
 }
@@ -362,6 +373,7 @@ ALL = {
     "dt_bucket_broom": bucket_broom,
     "dt_fold_table": fold_table,
     "dt_bicycle": bicycle,
+    "dt_tactile": tactile,
 }
 
 for name, fn in ALL.items():
