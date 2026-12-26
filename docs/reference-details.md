@@ -337,3 +337,97 @@ the same split fits here:
    from noise.
 4. **Detail pass**: markings, gantries, barriers, noise screens,
    lighting type by class (sodium on expressway, mixed on streets).
+
+## Road naming, stop naming, and junction marking generation
+
+### Hong Kong street-name grammar
+
+Suffix encodes road class (Lands Department naming guidelines):
+道/路 Road (district/urban trunk), 街 Street (district distributor
+or minor road with buildings), 徑 Path (footpath/minor), 里 Lane
+(short narrow passage between buildings), 巷 Lane (very narrow
+back alley), 坊/圍 Square/Crescent/Court (road around an open
+space), 臺 Terrace (hillside platform road), 大道 Boulevard,
+公路 Highway, 繞道 Bypass, 走廊 Corridor, 交匯處 Interchange,
+橋/大橋 Bridge, 隧道 Tunnel, 海旁 (waterfront). English name is
+usually Cantonese romanisation of the Chinese stem + translated
+suffix (Nathan Road = 彌敦道 is the colonial-era exception pattern:
+English person/place names from the early period). Direction words
+（東/西/南/北， 上/下） translate in English.
+
+Naming systems Hong Kong actually uses — pick one per district so
+names cohere instead of reading random:
+- Theme sets: trees （大角咀）, English counties （九龍塘）, auspicious
+  business characters （觀塘工業區）, numbers + meaning （新蒲崗八街）.
+- Shared first character: 青衣 streets start with 青； 天水圍
+  everything starts with 天.
+- Nearby place/village names systematised （荃灣， 沙田火炭）.
+- Colonial layer in old cores: governors, officials, ships,
+  British places; trades and gentry names in Chinese districts.
+Rules from LandsD: no duplicates or near-duplicates, harmonious
+with neighbours, no personal/organisation names (modern practice),
+extensions keep the existing name. Generator: maintain a used-name
+set per city seed, sample stem from the district theme, suffix from
+road class, reject collisions and near-homophones.
+
+### Stop naming
+
+Hong Kong stop names are landmarks, not street numbers: estate or
+building （廣福邨）, junction of two roads （彌敦道近窩打老道 style /
+"X Road near Y Street"), facility （碼頭， 體育館， 街市）, village,
+or the road + a local feature. Terminus names are place names.
+BBI names are the tunnel/bridge + 轉車站. Generate from the same
+district theme pool as the buildings actually placed, so the name
+matches something visible from the bus.
+
+### Signs driven by names
+
+- Street name plates (implemented): generated at every junction,
+  both ends and corners, arrow end + building-number range.
+- Direction signs name the *next* decision: advance sign lists
+  destinations reachable via each exit, coloured by the class of
+  road they lead to (green expressway / blue trunk / white local).
+  Generator must therefore know the route graph ahead, not just the
+  current segment — names come from downstream district/terminus
+  names in the skeleton.
+- Road lettering repeats destination + arrow in-lane before splits.
+
+### Junction marking generation: prior art (licence-checked)
+
+The hard part is lane connectivity through a junction and painting
+markings that follow it (guide lines, hatched gores, box junctions,
+stop/give-way lines, lane arrows). Open-source references, all
+usable under the project's MIT code licence if credited in
+THIRD_PARTY.md; verify licence file at adoption:
+
+- **Intersection Marking Tool** (Cities: Skylines mod, macsergey,
+  MIT): anchor points on lane boundaries at junction mouths,
+  markings as curves between anchors, area fills (box junction,
+  hatching, chevrons) as patterned bars. The anchor-point model is
+  the key idea to borrow.
+- **Improved Lane Connections** (CS1 mod): documented lane-math
+  algorithm — distribute in-lanes to out-lanes by strict ratios,
+  prefer 1-to-1 forward connections, dedicated turning lanes,
+  supports left-hand traffic by mirroring. Algorithm write-up with
+  pictures on its GitHub.
+- **RoadBuilder** (Unreal plugin, MIT): junctions/ramps/forks
+  generation, gore area generation, lane marking styles, OpenDRIVE
+  export. Closest to "expressway ramp done right" in open source.
+- **ika RoadGeneration** (RWTH Aachen, MIT): generates OpenDRIVE
+  networks — junction lane connections, roundabouts, roadmarks as
+  data. Good model for a lane-level graph representation.
+- **Godot Road Generator** (MIT): cross-section interpolation,
+  procedural intersections, highway ramp prefabs.
+- **Parish & Müller (2001) procedural city**: L-system road growth
+  with local constraints — the classic reference for network growth
+  patterns (grid/radial/organic) if the generator ever grows a
+  network instead of a route skeleton.
+
+Recommended approach for this game: do not simulate traffic; model
+each junction as anchor points (lane boundary positions at each
+mouth) + a lane-connection table from the lane-math rules, then
+paint markings as offset curves between anchors. Gore hatching =
+polygon between diverging edge lines filled with chevron bars.
+Box junction = clipped rectangle grid. This keeps markings correct
+by construction when road class changes mid-route (street →
+expressway slip), which is exactly the hard case.
