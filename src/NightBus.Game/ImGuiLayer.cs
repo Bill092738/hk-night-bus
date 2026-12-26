@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework.Input;
 
 namespace NightBus.Game;
 
-/// <summary>Minimal Dear ImGui backend: mouse and sliders only, which is all the tuning panel needs.</summary>
+/// <summary>Minimal Dear ImGui backend: the mouse, and enough of the keyboard to type a number, which is all the tuning panel needs.</summary>
 public sealed class ImGuiLayer
 {
     private readonly GraphicsDevice _gd;
@@ -41,6 +41,25 @@ public sealed class ImGuiLayer
         io.Fonts.SetTexID(1);
         _fx = new BasicEffect(gd) { TextureEnabled = true, VertexColorEnabled = true, Texture = _font };
     }
+
+    /// <summary>A box of the panel has the keyboard.</summary>
+    public bool Typing => ImGui.GetIO().WantTextInput;
+
+    /// <summary>Numbers are all there is to type; a letter among them would make the box ignore the lot.</summary>
+    public void Type(char c) { if (char.IsAsciiDigit(c) || c is '.' or '-') ImGui.GetIO().AddInputCharacter(c); }
+
+    public void Key(Keys key, bool down)
+    {
+        ImGuiKey k = key switch
+        {
+            Keys.Back => ImGuiKey.Backspace, Keys.Delete => ImGuiKey.Delete, Keys.Left => ImGuiKey.LeftArrow, Keys.Right => ImGuiKey.RightArrow,
+            Keys.Home => ImGuiKey.Home, Keys.End => ImGuiKey.End, Keys.Enter => ImGuiKey.Enter, Keys.Escape => ImGuiKey.Escape, _ => ImGuiKey.None,
+        };
+        if (k != ImGuiKey.None) ImGui.GetIO().AddKeyEvent(k, down);
+    }
+
+    /// <summary>Forget what is held down: the panel hears nothing while it is closed.</summary>
+    public void Release() { ImGui.GetIO().ClearInputKeys(); ImGui.GetIO().ClearEventsQueue(); }
 
     public void Begin(float dt, int w, int h, MouseState m)
     {

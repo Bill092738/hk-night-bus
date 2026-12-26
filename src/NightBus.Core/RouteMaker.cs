@@ -12,7 +12,7 @@ public static class RouteMaker
     public static readonly (string Name, string English, bool Tunnel)[] InterchangeNames =
         [("望月隧道轉車站", "Mong Yuet Tunnel Interchange", true), ("青磚隧道轉車站", "Tsing Chuen Tunnel Interchange", true), ("長坡轉車站", "Cheung Po Interchange", false), ("石澗轉車站", "Shek Kan Interchange", false)];
     /// <summary>So many routes in a hundred take to an expressway on the way.</summary>
-    public const int HighwayPercent = 55;
+    public const int HighwayPercent = 25;
 
     /// <param name="highway">With or without an expressway; null leaves it to the seed.</param>
     public static Route Make(ulong seed, bool? highway = null)

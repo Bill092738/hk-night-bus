@@ -97,7 +97,7 @@ The keys that work are listed along the bottom of the picture; the settings can 
 | N | New street |
 | M / Esc | Menu: stories, settings, quit |
 | B | Brightness |
-| Tab | Tuning panel |
+| Tab | Tuning panel; before the bus leaves the terminus also the seed of the street |
 | F11 / F12 | Fullscreen / save a picture to `out/` |
 | H | Hide text |
 

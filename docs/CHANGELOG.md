@@ -21,6 +21,20 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-26 · Choose the street
+
+### Added
+
+- The tuning panel (Tab) takes a seed, as long as the bus of a free ride has
+  not left the terminus: type a number, step through them or take a random
+  one, read what the route passes, and have it built.
+
+### Changed
+
+- An expressway is rarer: about every fourth free ride has one, not every
+  second. Seeds that lost theirs lead somewhere else; those that kept it and
+  those that never had one are as before.
+
 ## 2026-12-26 · Up on the expressway
 
 ### Added

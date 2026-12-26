@@ -77,8 +77,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         Pace();
         Window.Title = "香港夜間巴士 HK Night Bus";
         Window.AllowUserResizing = true;
-        Window.KeyDown += (_, e) => { if (_held.Add(e.Key)) _pressed.Add(e.Key); };
-        Window.KeyUp += (_, e) => _held.Remove(e.Key);
+        Window.KeyDown += (_, e) => { if (_held.Add(e.Key)) _pressed.Add(e.Key); if (_panel) _imgui?.Key(e.Key, true); };
+        Window.KeyUp += (_, e) => { _held.Remove(e.Key); if (_panel) _imgui?.Key(e.Key, false); };
+        Window.TextInput += (_, e) => { if (_panel) _imgui?.Type(e.Character); };
         (_outside, _panel, _hud, _hold) = (o.Outside, o.Panel, o.Hud, o.Preset);
         (_yaw, _pitch) = (o.Yaw * MathF.PI / 180, o.Pitch * MathF.PI / 180);
     }
@@ -387,6 +388,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         // An unattended run advances exactly one step per drawn frame, so recordings are repeatable.
         if (_brightness && !_o.Unattended) BrightnessInput(dt);
         if (_loader != null) { LoadUpdate(dt); return; }
+        if (BuildPicked()) return;
         if (_brightness && !_o.Unattended) return;
         // An open menu stops everything behind it; the main menu only keeps the bus at its stop.
         if (_atTitle) TitleUpdate(dt);
@@ -407,6 +409,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     {
         var pp = GraphicsDevice.PresentationParameters;
         if (_renderer != null) ResizeTargets();
+        if (_panel && _imgui!.Typing) _pressed.RemoveWhere(k => k != Keys.Tab);      // a number typed in the panel is not a seat
         var mouse = Mouse.GetState();
         bool click = IsActive && !_panel && mouse.LeftButton == ButtonState.Pressed && _mouse.LeftButton == ButtonState.Released;
         int wheel = IsActive && !_panel ? mouse.ScrollWheelValue - _mouse.ScrollWheelValue : 0;
@@ -415,7 +418,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (Hit(Keys.F12)) Screenshot(Path.Combine(Pictures, $"shot_{_seed}_{_ride.S:F0}_{_seat.Id}_{DateTime.Now:HHmmss}.png"));
         if (MenuInput(Hit, click, wheel, mouse) || StoryInput(Hit, click, wheel) || _loader != null) { (_mouse, _focused) = (mouse, false); IsMouseVisible = true; return; }
         _mouse = mouse;
-        if (Hit(Keys.Tab)) { _panel = !_panel; _focused = false; }
+        if (Hit(Keys.Tab)) { _panel = !_panel; _focused = false; _imgui!.Release(); }
         if (Hit(Keys.C) && !inStory && !OnFoot && _ride.Waiting == null) { _outside = !_outside; _yaw = _pitch = 0; }
         if (OnFoot && !inStory && Hit(Keys.Space)) SitAtOnce();
         else if (_walk != null && (Hit(Keys.Space) || Hit(Keys.Enter))) _walk.Skip();
@@ -635,6 +638,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         ImGui.SameLine();
         bool stop = _ride.Paused;
         if (ImGui.Checkbox("Stop bus", ref stop)) _ride.Paused = stop;
+        SeedPicker();
         var p = _presets[region];
         void F(string label, Func<Preset, float> get, Action<Preset, float> set, float min, float max)
         {

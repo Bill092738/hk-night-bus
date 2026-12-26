@@ -68,7 +68,7 @@ public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int 
 /// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
 public sealed partial class StreetLayout
 {
-    public const int GeneratorVersion = 10;
+    public const int GeneratorVersion = 11;
     public const float FlankDepth = 12;
     // The edges of the terminus, metres from the way of the bus. Water starts beyond the quay.
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
