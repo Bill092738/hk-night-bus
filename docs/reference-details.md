@@ -261,3 +261,44 @@ https://www.hyd.gov.hk/en/technical_references/standard_drawings/hyd_standard_dr
   and crossings.
 - [ ] **Sign plate on bus-shelter hand railing** H2144 — the small
   plate fixing detail where shelters meet railings.
+
+### Hydrants, post boxes, litter bins, taxi and minibus stops
+
+- [ ] **Street fire hydrant (街井)**: pillar hydrant, **red for fresh
+  water, yellow for seawater** (common near the harbour), white band
+  if fed directly from a government main (works during water
+  rationing), blue cap on the outlet if new/unused or defective, green
+  for treated effluent, silver if not yet handed to Fire Services.
+  Painted V arrow (100 mm tall, 50 mm wide, yellow on red / red on
+  yellow) pointing to the underground valve, whose cover is marked
+  "FH"; hydrant number at least 75 mm on the road-facing side.
+  Source: https://zh.wikipedia.org/wiki/%E6%B6%88%E9%98%B2%E6%A0%93
+- [ ] **Post box**: British cast-iron pillar box form, but **green
+  since May 1997** (Hongkong Post's green/purple identity, swallow
+  logo) — a red box in 2005 is wrong except as a museum piece. Older
+  boxes keep their royal cipher (VR/GR/EIIR) cast under the green
+  paint; the cipher was only covered over in 2015, so in 2005 a close
+  look still shows it. Rectangular plate boxes are the later local
+  form. Collection-times plate on the front.
+  Source: https://thebeat.asia/hong-kong/nomads/explore/the-story-of-hong-kongs-colonial-postboxes
+- [ ] **Litter bin**: FEHD green cylindrical bin with a domed/hooded
+  top and side openings, usually chained or bolted near crossings,
+  shelters and shopfronts; recycling bins (blue/yellow/brown trio)
+  appear at larger spots. Replicate from photos; no standard drawing
+  collected yet.
+- [ ] **Taxi stand**: sign pole with 「的士站 TAXI STAND」 plate and
+  road markings, queue railings at busy ranks (hotels, ferry piers);
+  urban taxis red with silver roof, New Territories green, Lantau
+  blue — colour tells the operating area.
+- [ ] **Minibus stop signs**: the anarchic counterpart to franchised
+  bus flags. Green (scheduled) minibus stops got official Transport
+  Department signs from 1987 in no-stopping zones, but operators
+  still put up their own terminus signage; red minibuses have no
+  fixed stops at all. DIY signs range from near-franchised route
+  panels to hand-painted route number and destination, sometimes
+  welded onto a recycled wheel rim as the base. A wheel-rim-based
+  hand-painted sign at a side street is exactly right for 2005.
+  Source: https://cityunseen.hk/minibus-signs/
+- [ ] **Telephone kiosk**: PCCW street phone booth, glass panels with
+  the operator's livery, coin/card phone inside; by 2005 already
+  thinning out as mobiles spread, but still ordinary street furniture.
