@@ -14,6 +14,8 @@ public static class RouteMaker
     /// <summary>So many routes in a hundred take to an expressway on the way, and so many to a trunk road. Expressways are about 8 % of the
     /// length of Hong Kong's roads; the others are all streets, and most of the change should come from them.</summary>
     public const int HighwayPercent = 11, TrunkPercent = 42;
+    /// <summary>So many wide roads in a hundred have a roundabout at one of their ends: about one route in five.</summary>
+    public const int RoundPercent = 40;
 
     /// <param name="highway">With an expressway or without any wide road; null leaves it to the seed.</param>
     /// <param name="trunk">With a trunk road.</param>
@@ -128,7 +130,7 @@ public static class RouteMaker
             }
         // Over a trunk road, clear of the lamps in its middle.
         if (h is { Level: true })
-            for (float s = h.From + 48 + r.Int(0, 10) * 3, last = -999; s < h.To - 48; s += 3)
+            for (float s = h.From + h.Flat(true) + 30 + r.Int(0, 10) * 3, last = -999; s < h.To - h.Flat(false) - 30; s += 3)
             {
                 if (s - last < 190 || h.OnLand(s - 18) > 0 || h.OnLand(s + 18) > 0 || (s - h.From - 27) % 32 is < 5 or > 27) continue;
                 bridges.Add(s); last = s;
@@ -143,6 +145,9 @@ public static class RouteMaker
         static int Bay(float s) => (int)MathF.Ceiling(s / 3) * 3;
         const float Before = Highway.PlatformBefore + Highway.Taper, After = Highway.PlatformAfter + Highway.Taper;
         var h = new Highway(from, from) { Lanes = r.Percent(65) ? 2 : 3, Number = r.Int(11, 19), Level = level };
+        // Decided apart from the rest, so that the other routes stay as they were.
+        var ring = Rand.For(seed, Layer.Highway, 4);
+        if (ring.Percent(RoundPercent)) h = ring.Percent(65) ? h with { RoundFrom = true } : h with { RoundTo = true };
         float at = h.MainFrom + (level ? r.Int(50, 110) : r.Int(90, 200));
         int kind = level ? r.Int(0, 99) switch { < 50 => 0, < 58 => 1, < 92 => 2, _ => 3 } : r.Int(0, 99) switch { < 22 => 0, < 37 => 1, < 55 => 2, _ => 3 };       // a viaduct only, platforms, a tunnel, both
         bool hub = (kind & 1) != 0, tunnel = (kind & 2) != 0;
@@ -152,7 +157,7 @@ public static class RouteMaker
         if (hub) { h = h with { Interchange = Bay(at + Before) }; at = h.Interchange + After; }
         if (tunnel) { int a = Bay(at + 30), b = Bay(a + (level ? r.Int(90, 190) : r.Int(170, 290))); h = h with { TunnelFrom = a, TunnelTo = b }; at = b + 30; }
         at += kind > 0 ? Highway.Foot + (level ? r.Int(50, 110) : r.Int(60, 170)) : r.Int(160, 260);
-        return (h with { To = Bay(at + h.Climb + Highway.Apron) }, (named.Name, named.English));
+        return (h with { To = Bay(at + h.Climb + h.Flat(false)) }, (named.Name, named.English));
     }
 
 }

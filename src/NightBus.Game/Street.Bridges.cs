@@ -162,8 +162,8 @@ public sealed partial class Street
     /// <summary>Beside and between the lanes of a trunk road: pavements up to the houses or the foot of the hill, and a planted strip in the middle.</summary>
     private void Kerbs(Dictionary<(string, string), List<Vtx>> o, Highway h, float s0, float s1, Emitter[] near)
     {
-        const float Cross = NightBus.Core.Highway.Cross, K = StreetLayout.KerbHeight;
-        s0 = Math.Max(s0, h.From + Cross); s1 = Math.Min(s1, h.To - Cross);
+        const float K = StreetLayout.KerbHeight;
+        s0 = Math.Max(s0, h.From + h.Mouth(true)); s1 = Math.Min(s1, h.To - h.Mouth(false));
         if (s1 <= s0 || h.InTunnel((s0 + s1) / 2)) return;
         var pave = List(o, "Road", "paving");
         Frame a = _l.Path.At(s0), b = _l.Path.At(s1);
@@ -182,8 +182,8 @@ public sealed partial class Street
             }
             Kerb(pave, a.At(k0, 0), b.At(k1, 0), a.Right * -side, near);
         }
-        const float Apron = NightBus.Core.Highway.Apron;
-        if (s0 < h.From + Apron || s1 > h.To - Apron) return;
+        s0 = Math.Max(s0, h.From + h.Flat(true)); s1 = Math.Min(s1, h.To - h.Flat(false));
+        if (s1 <= s0) return;
         var stone = List(o, "Surface", "concrete"); var steel = List(o, "Surface", "metal");
         Extrude(stone, s0, s1, h.Middle, [new(-1.0f, 0), new(-1.0f, .32f), new(-.82f, .32f), new(-.82f, .24f), new(.82f, .24f), new(.82f, .32f), new(1.0f, .32f), new(1.0f, 0)], Cast_ * 1.05f, near);
         // A clipped hedge, not quite level and with gaps where it has died; a fence keeps people from crossing.

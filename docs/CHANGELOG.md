@@ -28,6 +28,10 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - Night works at both ends of an interchange, which used to stop at a bare
   railing: an excavator, a trench and floodlights behind the platform, and at
   its head a subway exit behind a hoarding, wrapped in bamboo and net.
+- Roundabouts. On about one route in five the narrow street meets the wide road
+  at one: a bed with trees and a tall lamp in the middle, a rim of stone setts,
+  give-way lines, zebras and signs, and houses that stand back round it. The bus
+  bears left, goes round and comes out in its lane.
 - Above the second storey the stairs go on, behind a locked folding gate.
 
 ### Changed
@@ -35,6 +39,10 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - What is sold in the shops: packets, bottles, cans, cup noodles, chilled meals
   and magazines have pictures, shapes and sizes of their own instead of coloured
   blocks. Posters, counters, tiles and the television have new pictures too.
+- Where a street opens into a wide road without a roundabout: shops, windows and
+  lamps instead of two blank walls, round kerbs, and lines that lead from the one
+  into the other. Routes with a roundabout are new; all others stay as they were.
+- Cars keep enough distance to stop when the one ahead does.
 - The ceiling of a stairway follows the stairs up at the height of a room.
 - The game needs about half as much memory while it loads.
 

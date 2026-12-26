@@ -502,6 +502,21 @@ def works_sign():
     return m
 
 
+def round_sign():
+    """Give way over a blue disc with three arrows, on one pole."""
+    m = disc_sign("sign_roundabout", .30, 2.35); m.tube((0, 2.4, -.04), (0, 3.42, -.04), .036, "steel", 8); x, y, w, h, n = *CELLS["sign_give_way"], CELLS["size"]
+    m.quad([(0, 2.76, .024), (.40, 3.44, .024), (-.40, 3.44, .024)], "dt_paint", [((x + 96) / n, (y + 184) / n), ((x + 184) / n, (y + 14) / n), ((x + 8) / n, (y + 14) / n)]); m.quad([(.40, 3.44, .002), (0, 2.76, .002), (-.40, 3.44, .002)], "steel")
+    return m
+
+
+def round_chevrons():
+    """A long board at the edge of the bed. Arrowheads point to the left of whoever comes: that way round."""
+    m = Mesh(); x, y, w, h, n = *CELLS["chevrons"], CELLS["size"]
+    for s in (-1, 1): m.tube((s * .75, 0, -.03), (s * .75, .95, -.03), .035, "steel", 7)
+    m.box(-1.1, 1.1, .42, .98, -.02, 0, "metal_dark"); m.quad([(-1.08, .44, .014), (1.08, .44, .014), (1.08, .96, .014), (-1.08, .96, .014)], "dt_paint", [((x + w) / n, (y + h) / n), (x / n, (y + h) / n), (x / n, y / n), ((x + w) / n, y / n)])
+    return m
+
+
 LIGHTS = {
     "works_flood": [[0, 2.94, .25, 0, -.45, .9, 9.0, 8.6, 7.4, .4]],
     "works_hoarding": [[1.08, 2.5, .12, 0, 0, 0, .55, .05, .03, .08]],
@@ -534,6 +549,9 @@ ALL = {
     "dt_tactile": tactile,
     "dt_timetable": timetable,
     "dt_planter": planter,
+    "round_sign": round_sign,
+    "round_ahead": lambda: tri_sign("sign_ring_ahead"),
+    "round_chevrons": round_chevrons,
     "works_digger": digger,
     "works_compressor": compressor,
     "works_cone": cone,

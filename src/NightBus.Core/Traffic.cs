@@ -36,23 +36,31 @@ public sealed class Traffic
     public void CatchUp(float bus, float speed) { if (_h != null) for (float back = 55; back > 0; back -= .1f) Update(.1f, bus - speed * back, speed); }
 
     // The way of a car: along the arm, round the corner, over the expressway, round the corner, along the other arm.
-    private const float Lane = Junction.RoadHalf / 2, Bend = Radius * MathF.PI / 2;
-    private float FootIn => Highway.Cross / 2 + Lane;
-    private float ArmLength(bool far, bool leaving) { float s = far != leaving ? _h!.To - FootIn : _h!.From + FootIn; return Arm - Radius - (far ? _h.FarLane(0, s) : 0); }
-    private float Main => _h!.To - _h.From - 2 * FootIn - 2 * Radius;
-    private float MainAt(bool far) => ArmLength(far, false) + Bend;
-    private float End(bool far) => MainAt(far) + Main + Bend + ArmLength(far, true);
+    private const float Lane = Junction.RoadHalf / 2, FootIn = Highway.Cross / 2 + Lane;
+    // Start: the end of the wide road where the bus comes in. Through a roundabout the first way out is a wider bend.
+    private bool Round(bool start) => start ? _h!.RoundFrom : _h!.RoundTo;
+    private float TurnOf(bool start) => Round(start) ? Roundabout.CarTurn : Radius;
+    private float Bend(bool start) => TurnOf(start) * MathF.PI / 2;
+    /// <summary>Metres of the way of the bus where cars are round the corner.</summary>
+    private float MainStart(bool start) { float d = Round(start) ? Roundabout.Span / 2f + Roundabout.HalfWay : FootIn + Radius; return start ? _h!.From + d : _h!.To - d; }
+    private float ArmLength(bool far, bool leaving) { bool start = far == leaving; return Arm - TurnOf(start) - (far ? _h!.FarLane(0, MainStart(start)) : 0); }
+    private float Main => MainStart(false) - MainStart(true);
+    private float MainAt(bool far) => ArmLength(far, false) + Bend(!far);
+    private float End(bool far) => MainAt(far) + Main + Bend(far) + ArmLength(far, true);
 
     private (Frame At, float S) Place(Mover m)
     {
         var h = _h!;
         int dir = m.Far ? -1 : 1;
-        float u = m.U, a = ArmLength(m.Far, false), foot0 = m.Far ? h.To - FootIn : h.From + FootIn, foot1 = m.Far ? h.From + FootIn : h.To - FootIn;
+        float u = m.U, a = ArmLength(m.Far, false), bendIn = Bend(!m.Far);
         // side: where the arm lies that it comes from; it leaves by the arm on its left as well.
-        Frame Turn(float foot, float round, bool leaving)
+        Frame Turn(float round, bool leaving)
         {
+            bool start = m.Far == leaving;
+            float Radius = TurnOf(start), Bend = this.Bend(start), foot = start ? h.From + FootIn : h.To - FootIn;
             var f = _l.Path.At(foot);
-            float x0 = m.Far ? h.FarLane(0, foot) : 0, t = Math.Clamp(round / Bend, 0, 1) * MathF.PI / 2, over = round < 0 ? -round : round > Bend ? round - Bend : 0;
+            if (Round(start)) { f = _l.Path.Ring(start); f = f with { Pos = f.Pos - f.Right * Roundabout.Aside + f.Forward * (start ? Lane : -Lane) }; }
+            float x0 = m.Far ? h.FarLane(0, MainStart(start)) : 0, t = Math.Clamp(round / Bend, 0, 1) * MathF.PI / 2, over = round < 0 ? -round : round > Bend ? round - Bend : 0;
             var (sin, cos) = MathF.SinCos(t);
             Vector3 on = f.Forward * dir, left = -f.Right * dir;
             if (!leaving)
@@ -69,10 +77,10 @@ public sealed class Traffic
                 return new(p, d, Vector3.Cross(d, Vector3.UnitY), 0);
             }
         }
-        if (u < a + Bend) return (Turn(foot0, u - a, false), foot0);
-        float along = u - a - Bend;
-        if (along > Main) return (Turn(foot1, along - Main, true), foot1);
-        float s = foot0 + dir * (Radius + along), part = Smooth(Math.Min(along - 14, Main - 14 - along) / Merge);
+        if (u < a + bendIn) return (Turn(u - a, false), MainStart(!m.Far));
+        float along = u - a - bendIn;
+        if (along > Main) return (Turn(along - Main, true), MainStart(m.Far));
+        float s = MainStart(!m.Far) + dir * along, part = Smooth(Math.Min(along - 14, Main - 14 - along) / Merge);
         float X(float q) => m.Far ? h.FarLane(0, q) - part * m.Lane * h.Pitch(q) : float.Lerp(h.Lane(0, q), h.Lane(m.Lane, q), part);
         var g = _l.Path.At(s);
         float slide = (X(s + 1) - X(s - 1)) / 2;
@@ -98,22 +106,22 @@ public sealed class Traffic
         if ((_farIn -= dt) < 0) { Enter(true); _farIn = _r.Int(26, h.Lanes == 3 ? 70 : 90) * .1f; }
         if (bus > h.From - 70 && bus < h.To - 330 && (_nearIn -= dt) < 0) { Enter(false); _nearIn = _r.Int(30, 85) * .1f; }
         // Where the bus would be among those that go its way.
-        float busU = MainAt(false) + bus - (h.From + FootIn + Radius);
+        float busU = MainAt(false) + bus - MainStart(true);
         foreach (var m in _cars)
         {
-            float end = MainAt(m.Far) + Main, left = end - m.U, begun = m.U - MainAt(m.Far), pace = m.Pace;
+            float end = MainAt(m.Far) + Main, left = end - m.U, begun = m.U - MainAt(m.Far), pace = m.Pace, bendIn = Bend(!m.Far), bendOut = Bend(m.Far);
             // Slowly round the corners.
-            if (left > 0) pace = Math.Min(pace, MathF.Sqrt(6.5f * 6.5f + 2 * 1.6f * left)); else pace = left > -Bend ? 6.5f : 10;
-            if (begun < 0) pace = begun > -Bend - 1 ? 6 : Math.Min(pace, MathF.Sqrt(36 + 2 * 1.6f * (-begun - Bend)));
+            if (left > 0) pace = Math.Min(pace, MathF.Sqrt(6.5f * 6.5f + 2 * 1.6f * left)); else pace = left > -bendOut ? 6.5f : 10;
+            if (begun < 0) pace = begun > -bendIn - 1 ? 6 : Math.Min(pace, MathF.Sqrt(36 + 2 * 1.6f * (-begun - bendIn)));
             // Slowly through the toll plaza.
             if (h.HasToll && begun > 0 && left > 0)
             {
-                float s = m.Far ? h.To - FootIn - Radius - begun : h.From + FootIn + Radius + begun, d = (m.Far ? s - h.TollAt : h.TollAt - s) - Highway.TollHalf;
+                float s = m.Far ? MainStart(false) - begun : MainStart(true) + begun, d = (m.Far ? s - h.TollAt : h.TollAt - s) - Highway.TollHalf;
                 if (d > -2 * Highway.TollHalf) pace = Math.Min(pace, MathF.Sqrt(8 * 8 + 2 * 1.4f * Math.Max(0, d)));
             }
-            float half = Models[m.Model].Length / 2, line = -begun - Bend - 4 - half;
+            float half = Models[m.Model].Length / 2, line = -begun - bendIn - 4 - half;
             // They wait for the bus to come out of its street, and set off behind it.
-            if (!m.Far && line > 0 && bus < h.From + 22) pace = Math.Min(pace, MathF.Sqrt(2 * 1.5f * Math.Max(0, line - .3f)));
+            if (!m.Far && line > 0 && bus < h.From + h.Flat(true) + 4) pace = Math.Min(pace, MathF.Sqrt(2 * 1.5f * Math.Max(0, line - .3f)));
             bool one = begun < Merge + 14 || left < Merge + 14;     // everybody in one lane, or on the way into it
             foreach (var q in _cars)
                 if (q != m && q.Far == m.Far && q.U > m.U && (one || q.Lane == m.Lane)) pace = Math.Min(pace, Behind(q.U - m.U - half - Models[q.Model].Length / 2, q.Speed));
@@ -129,9 +137,11 @@ public sealed class Traffic
     public float Allows(float bus)
     {
         if (_h is not { } h || !h.Has(bus)) return float.MaxValue;
-        float v = float.MaxValue, busU = MainAt(false) + bus - (h.From + FootIn + Radius), end = MainAt(false) + Main;
+        float v = float.MaxValue, busU = MainAt(false) + bus - MainStart(true), end = MainAt(false) + Main;
         foreach (var m in _cars)
         {
+            // Those still in the side road wait for the bus; it must not wait for them.
+            if (m.U < MainAt(false) - Bend(true)) continue;
             if (m.Far || m.U <= busU + 3 || m.U > end + 1 || m.U - busU > 70 || end - m.U > Merge + 14 && m.U - MainAt(false) > 60) continue;
             float gap = m.U - busU - (Models[m.Model].Length + BusLength) / 2;
             v = Math.Min(v, Math.Max(gap > 4 ? 2 : 0, m.Speed + Math.Max(-4, (gap - 7 - .5f * m.Speed) * .28f)));
@@ -139,8 +149,8 @@ public sealed class Traffic
         return v;
     }
 
-    /// <summary>Speed that keeps a second and a half to the one ahead.</summary>
-    private static float Behind(float gap, float speed) => gap < 3 ? 0 : Math.Max(0, speed + (gap - 4 - 1.3f * speed) * .5f);
+    /// <summary>Speed that keeps a second and a half to the one ahead, and from which one can still stop if they do.</summary>
+    private static float Behind(float gap, float speed) => gap < 3 ? 0 : Math.Max(0, Math.Min(speed + (gap - 4 - 1.3f * speed) * .5f, MathF.Sqrt(speed * speed + 2 * 3 * (gap - 3))));
 
     public IEnumerable<Car> Cars { get { foreach (var m in _cars) { var (f, s) = Place(m); yield return new(Models[m.Model].Model, f.Pos, f.Forward, s, m.Speed, Models[m.Model].Length, m.Far); } } }
 }

@@ -6,6 +6,39 @@ namespace NightBus.Site;
 /// <summary>The expressway of a route, in few faces: deck, lines, walls, lamps, signs, slopes, toll plaza and tunnel. Like everything on the page it lies flat.</summary>
 public static partial class Street
 {
+    /// <summary>A roundabout: tarmac between the houses, pavement at the four corners, the bed as a disc of wedges.</summary>
+    private static void Round(StreetLayout l, Highway h, bool start, Vector3 road, Vector3 white)
+    {
+        var plan = Roundabout.Of(h, l.Path, l.Route, start);
+        Vector3 P(Vector2 q, float y) => plan.At(q.X, q.Y) with { Y = y };
+        // Everything on the page is a parallelogram; a thin one between two points of a line and two of another is near enough.
+        void Sheet(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float y, Vector3 rgb, Kind kind, float w = 0) { Vector3 p = P(a, y); Face(p, P(b, y) - p, P(d, y) - p, rgb, kind, w); if (Vector2.Distance(a + c, b + d) > .2f) { p = P(c, y); Face(p, P(d, y) - p, P(b, y) - p, rgb, kind, w); } }
+        float reach = Roundabout.Reach, flat = reach + Highway.Apron - Highway.Cross, half = Roundabout.ArmHalf;
+        float x0 = Math.Min(-24, plan.Edge(-1, 1).Kerb - 1), x1 = Math.Max(24, plan.Edge(1, 1).Kerb + 1);
+        Sheet(new(x0, -reach), new(x1, -reach), new(x1, reach), new(x0, reach), .006f, road, Kind.Road, 99);
+        Sheet(new(plan.Edge(-1, 1).Wall, reach), new(plan.Edge(1, 1).Wall, reach), new(plan.Edge(1, 1).Wall, flat), new(plan.Edge(-1, 1).Wall, flat), .006f, road, Kind.Road, 99);
+        Sheet(new(-78, -half), new(x0, -half), new(x0, half), new(-78, half), .006f, road, Kind.Road, half); Sheet(new(x1, -half), new(78, -half), new(78, half), new(x1, half), .006f, road, Kind.Road, half);
+        foreach (int side in (int[])[-1, 1])
+            foreach (int away in (int[])[-1, 1])
+            {
+                var kerb = plan.Kerb(side, away); var wall = plan.Walls(side, away);
+                for (int i = 1; i < kerb.Length; i++)
+                {
+                    Vector2 W(float t) { float a = Vector2.Distance(wall[0], wall[1]), b = Vector2.Distance(wall[1], wall[2]), d = t * (a + b); return d < a ? Vector2.Lerp(wall[0], wall[1], d / a) : Vector2.Lerp(wall[1], wall[2], (d - a) / b); }
+                    float n = kerb.Length - 1; Sheet(kerb[i - 1], kerb[i], W(i / n), W((i - 1) / n), StreetLayout.KerbHeight, new(.12f, .115f, .11f), Kind.Pavement);
+                }
+            }
+        const int N = 28;
+        for (int i = 0; i < N; i++)
+        {
+            Vector2 Q(float r, int k) { var (sin, cos) = MathF.SinCos(k * MathF.Tau / N); return new Vector2(cos, sin) * r; }
+            Sheet(Q(Roundabout.Island, i), Q(Roundabout.Island, i + 1), Q(Roundabout.Rim, i + 1), Q(Roundabout.Rim, i), .05f, i % 2 == 0 ? new(.20f) : new(.10f), Kind.Plain);
+            Sheet(Q(4.3f, i), Q(4.3f, i + 1), Q(Roundabout.Island, i + 1), Q(Roundabout.Island, i), .44f, new(.020f, .045f, .018f), Kind.Plain);
+            Sheet(Q(.05f, i), Q(.05f, i + 1), Q(4.3f, i + 1), Q(4.3f, i), .46f, new(.022f, .050f, .020f), Kind.Plain);
+            Vector3 a = P(Q(Roundabout.Island, i), 0); Face(a, P(Q(Roundabout.Island, i + 1), 0) - a, Vector3.UnitY * .44f, new(.30f, .30f, .27f), Kind.Plain);
+        }
+    }
+
     private static void Expressway(StreetLayout l, Highway h)
     {
         Vector3 road = new(.075f), stone = new(.20f, .195f, .185f), white = new(.62f, .62f, .60f), steel = new(.14f, .145f, .15f), hill = new(.11f, .11f, .10f), up = Vector3.UnitY;
@@ -30,14 +63,15 @@ public static partial class Street
         // Level ground at both ends, with the road that crosses there.
         foreach (float s in (float[])[h.From, h.To - Highway.Apron])
         {
+            if (s == h.From ? h.RoundFrom : h.RoundTo) { Round(l, h, s == h.From, road, white); continue; }
             for (float q = s; q < s + Highway.Apron; q += 2) Strip(q, q + 2, z => h.Wall(-1, z), z => h.Wall(1, z), .008f, .008f, road, Kind.Road, 99);
             float mid = s == h.From ? h.From + Highway.Cross / 2 : h.To - Highway.Cross / 2;
             var f = l.Path.At(mid);
             Face((f.Pos - f.Right * 76 - f.Forward * 3.5f) with { Y = .006f }, f.Right * 152, f.Forward * 7, road, Kind.Road, Junction.RoadHalf);
         }
-        for (float s = h.From + Highway.Apron; s < h.To - Highway.Apron; s += 2)
+        for (float s = h.From + h.Flat(true); s < h.To - h.Flat(false); s += 2)
         {
-            float e = Math.Min(s + 2, h.To - Highway.Apron);
+            float e = Math.Min(s + 2, h.To - h.Flat(false));
             bool inside = h.InTunnel(s + 1);
             Strip(s, e, h.DeckLeft, h.DeckRight, .01f, .01f, road, Kind.Road, 99);
             foreach (var x in (Func<float, float>[])[h.NearLeft, h.NearRight, h.FarLeft, h.FarRight]) Strip(s, e, z => x(z) - .08f, z => x(z) + .08f, .02f, .02f, white);

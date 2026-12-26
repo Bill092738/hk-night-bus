@@ -124,6 +124,7 @@ static int ShowRoute(Route r)
     {
         if (h.Level) at.Add((h.From, $"trunk road, {h.Lanes} lanes"));
         else at.AddRange([(h.From, $"expressway {h.Number} {h.Name}, {h.Lanes} lanes"), (h.MainFrom, "viaduct"), (h.MainTo, "ramp down")]);
+        if (h.RoundFrom) at.Add((h.From + Roundabout.Span / 2f, "roundabout")); if (h.RoundTo) at.Add((h.To - Roundabout.Span / 2f, "roundabout"));
         if (h.HasTunnel) at.AddRange([(h.TunnelFrom, "tunnel"), (h.TunnelTo, "end of the tunnel")]);
     }
     Console.WriteLine($"{r.Number} to {r.Destination}, {r.Length} m");

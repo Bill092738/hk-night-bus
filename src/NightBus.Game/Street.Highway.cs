@@ -17,8 +17,8 @@ public sealed partial class Street
             jobs.Add(o => { for (float q = a; q < b; q += 2) Deck(o, h, q, Math.Min(q + 2, b), near(q)); if (h.Level) Kerbs(o, h, a, b, near(a)); else Sides(o, h, a, b, near(a)); });
         }
         if (!h.Level) for (float s = h.From; s < h.To; s += 6) { float a = s; jobs.Add(o => Below(o, h, a, Math.Min(a + 6, h.To), near(a))); }
-        jobs.Add(o => FootRoad(o, h, true, near(h.From + 6)));
-        jobs.Add(o => FootRoad(o, h, false, near(h.To - 6)));
+        jobs.Add(o => FootRoad(o, h, true, near(h.From + h.Mouth(true) / 2)));
+        jobs.Add(o => FootRoad(o, h, false, near(h.To - h.Mouth(false) / 2)));
         foreach (var l in _l.HighwayLamps) jobs.Add(o => TallLamp(o, l, near(l.S)));
         foreach (var g in _l.Gantries) jobs.Add(o => Frame(o, g, near(g.S)));
         foreach (var p in _l.Panels) jobs.Add(o => Board(o, p, near(p.S)));
@@ -42,6 +42,9 @@ public sealed partial class Street
     /// <summary>Two metres of the surface, in strips: hard shoulder, the lane of the bus, lanes, reserve, lanes, hard shoulder.</summary>
     private void Deck(Dictionary<(string, string), List<Vtx>> o, Highway h, float s0, float s1, Emitter[] near)
     {
+        // On level ground at the foot the whole width is tarmac, drawn by FootRoad.
+        s0 = Math.Max(s0, h.From + h.Flat(true)); s1 = Math.Min(s1, h.To - h.Flat(false));
+        if (s1 <= s0) return;
         var road = List(o, "Road", "asphalt");
         Frame f0 = _l.Path.At(s0), f1 = _l.Path.At(s1);
         var n = Vector3.Normalize(new Vector3(-f0.Forward.X * f0.Grade, 1, -f0.Forward.Z * f0.Grade));
@@ -61,8 +64,6 @@ public sealed partial class Street
             }
         }
         const float Half = NightBus.Core.Highway.LaneWidth / 2;
-        // On level ground at the foot the whole width is tarmac, drawn by FootRoad.
-        if (s0 < h.From + NightBus.Core.Highway.Apron || s1 > h.To - NightBus.Core.Highway.Apron) return;
         bool apart = h.ByPlatform(s0) > 0 || h.ByPlatform(s1) > 0;
         Strip(h.DeckLeft, _ => -Half, 5, h.ByPlatform(s0) > .5f ? 3 : 1, false);
         if (apart)
@@ -94,8 +95,9 @@ public sealed partial class Street
     /// <summary>Four metres of parapets, of the barrier in the middle, and what holds the deck up at the sides.</summary>
     private void Sides(Dictionary<(string, string), List<Vtx>> o, Highway h, float s0, float s1, Emitter[] near)
     {
-        const float P = NightBus.Core.Highway.Parapet, Apron = NightBus.Core.Highway.Apron;
-        if (s0 < h.From + Apron || s1 > h.To - Apron) return;
+        const float P = NightBus.Core.Highway.Parapet;
+        s0 = Math.Max(s0, h.From + h.Flat(true)); s1 = Math.Min(s1, h.To - h.Flat(false));
+        if (s1 <= s0) return;
         var stone = List(o, "Surface", "concrete");
         var steel = List(o, "Surface", "metal");
         float under = Math.Max(h.Under(s0), h.Under(s1));
@@ -137,8 +139,7 @@ public sealed partial class Street
     /// <summary>The street at the foot of the houses, from wall to wall, partly under the deck.</summary>
     private void Below(Dictionary<(string, string), List<Vtx>> o, Highway h, float s0, float s1, Emitter[] near)
     {
-        const float Apron = NightBus.Core.Highway.Apron, Cross = NightBus.Core.Highway.Cross;
-        s0 = Math.Max(s0, h.From + Cross); s1 = Math.Min(s1, h.To - Cross);
+        s0 = Math.Max(s0, h.From + h.Mouth(true)); s1 = Math.Min(s1, h.To - h.Mouth(false));
         if (s1 <= s0) return;
         var road = List(o, "Road", "asphalt");
         var pave = List(o, "Road", "paving");
@@ -166,6 +167,7 @@ public sealed partial class Street
     /// <summary>The road that crosses at the foot of a ramp, and the level ground up to where the ramp begins.</summary>
     private void FootRoad(Dictionary<(string, string), List<Vtx>> o, Highway h, bool start, Emitter[] near)
     {
+        if (start ? h.RoundFrom : h.RoundTo) { Ring(o, h, start, near); return; }
         const float Apron = NightBus.Core.Highway.Apron, Cross = NightBus.Core.Highway.Cross, Far = 80.4f, R = 3.5f;
         var road = List(o, "Road", "asphalt");
         var pave = List(o, "Road", "paving");
@@ -194,16 +196,113 @@ public sealed partial class Street
             float w = side < 0 ? left : right;
             void Walk(float x0, float x1, float z0, float z1) => Tile(pave, Math.Min(x0 * side, x1 * side), Math.Max(x0 * side, x1 * side), z0, z1, k, 1.6f, PaveTint, PaveFx, PaveUv);
             void Edge(float x0, float x1, float z, Vector3 n) { for (float x = x0; x < x1; x += 2) Kerb(pave, At(x * side, z), At(Math.Min(x + 2, x1) * side, z), n, near); }
+            // A round corner between the kerb of the street, at x, and that of the crossing road, at z, whose pavement reaches back to z0.
+            void Corner(float x, float z0, float z)
+            {
+                float r = Math.Min(2.4f, Math.Abs(z0 - z)), e = MathF.Sign(z0 - z); const int N = 7;
+                Vector2 c = new(x + r, z + e * r), hub = new(x + r, z0);
+                for (int i = 0; i < N; i++)
+                {
+                    Vector2 P(int q) { var (sin, cos) = MathF.SinCos(MathF.PI / 2 * q / N); return c + new Vector2(-cos, -e * sin) * r; }
+                    Vector2 a = P(i), b = P(i + 1), m = c - (a + b) / 2;
+                    Quad(pave, At(a.X * side, a.Y, k), At(b.X * side, b.Y, k), At(hub.X * side, hub.Y, k), At(hub.X * side, hub.Y, k), a * PaveUv, b * PaveUv, hub * PaveUv, hub * PaveUv, Vector3.UnitY, PaveTint, PaveFx, near);
+                    Kerb(pave, At(a.X * side, a.Y), At(b.X * side, b.Y), Vector3.Normalize(f.Right * (-m.X * side) + f.Forward * (way * -m.Y)), near);
+                }
+                if (Math.Abs(z0 - c.Y) > .02f) { Walk(x, x + r, Math.Min(z0, c.Y), Math.Max(z0, c.Y)); Kerb(pave, At(x * side, z0), At(x * side, c.Y), f.Right * -side, near); }
+            }
             var ahead = f.Forward * way;
             // Along the houses at the mouth of the street, and along those beside the ramp.
-            Walk(street, Far, 0, Mid - R);
-            Edge(street, Far, Mid - R, ahead);
-            Kerb(pave, At(street * side, 0), At(street * side, Mid - R), f.Right * -side, near);
+            Corner(street, 0, Mid - R);
+            Walk(street + 2.4f, Far, 0, Mid - R);
+            Edge(street + 2.4f, Far, Mid - R, ahead);
             float corner = h.Level ? side < 0 ? -h.DeckLeft(s) : h.DeckRight(s) : w - 1.9f;
-            Walk(corner, Far, Mid + R, Cross + .1f);
-            Edge(corner, Far, Mid + R, -ahead);
-            Kerb(pave, At(corner * side, Mid + R), At(corner * side, Cross + .1f), f.Right * -side, near);
+            Corner(corner, Cross + .1f, Mid + R);
+            Walk(corner + 2.4f, Far, Mid + R, Cross + .1f);
+            Edge(corner + 2.4f, Far, Mid + R, -ahead);
         }
+    }
+
+    /// <summary>The ground of a roundabout: tarmac from house to house, the stone rim round the bed, four corners of pavement.</summary>
+    private void Ring(Dictionary<(string, string), List<Vtx>> o, Highway h, bool start, Emitter[] near)
+    {
+        var road = List(o, "Road", "asphalt"); var pave = List(o, "Road", "paving"); var stone = List(o, "Surface", "concrete");
+        var plan = Roundabout.Of(h, _l.Path, _l.Route, start);
+        const float K = StreetLayout.KerbHeight, Far = 82.4f, Half = Roundabout.ArmHalf, Wall = Roundabout.ArmWall + .3f;
+        float reach = Roundabout.Reach, flat = reach + NightBus.Core.Highway.Apron - NightBus.Core.Highway.Cross;
+        var wet = new Vector4(1, 99, 0, 0); var up = Vector3.UnitY;
+        void Flat(List<Vtx> l, Vector2 a, Vector2 b, Vector2 c, Vector2 d, float y, Vector3 tint, Vector4 fx, float uv) => Quad(l, plan.At(a.X, a.Y, y), plan.At(b.X, b.Y, y), plan.At(c.X, c.Y, y), plan.At(d.X, d.Y, y), a * uv, b * uv, c * uv, d * uv, up, tint, fx, near);
+        void Tile(float x0, float x1, float z0, float z1, float y)
+        {
+            int nx = Math.Max(1, (int)MathF.Ceiling((x1 - x0) / 1.8f)), nz = Math.Max(1, (int)MathF.Ceiling((z1 - z0) / 1.8f));
+            for (int i = 0; i < nx; i++)
+                for (int q = 0; q < nz; q++)
+                {
+                    float a = x0 + (x1 - x0) * i / nx, b = x0 + (x1 - x0) * (i + 1) / nx, c = z0 + (z1 - z0) * q / nz, d = z0 + (z1 - z0) * (q + 1) / nz;
+                    Flat(road, new(a, c), new(b, c), new(b, d), new(a, d), y, new(.85f), wet, 1);
+                }
+        }
+        float left = plan.Edge(-1, 1).Kerb - 1, right = plan.Edge(1, 1).Kerb + 1, x0 = Math.Min(-24, left), x1 = Math.Max(24, right);
+        // A hand's breadth lower than the ring laid over it, too little to see.
+        Tile(x0, x1, -reach, reach, -.015f); Tile(-Far, x0, -Half - .1f, Half + .1f, -.015f); Tile(x1, Far, -Half - .1f, Half + .1f, -.015f);
+        Tile(plan.Edge(-1, 1).Wall - .4f, plan.Edge(1, 1).Wall + .4f, reach, flat, 0);
+        // Round the bed the wheels have left their tracks too.
+        const int N = 84; float[] rings = [Roundabout.Rim, 10.4f, 11.5f, 12.5f, 13.5f, 14.6f, 15.6f];
+        static Vector2 Polar(float r, int i) { var (sin, cos) = MathF.SinCos(i * MathF.Tau / N); return new Vector2(cos, sin) * r; }
+        Vector3 W(Vector2 p, float y = 0) => plan.At(p.X, p.Y, y);
+        for (int i = 0; i < N; i++)
+        {
+            float v0 = i * Roundabout.Way * MathF.Tau / N, v1 = (i + 1) * Roundabout.Way * MathF.Tau / N;
+            for (int q = 1; q < rings.Length; q++)
+            {
+                float a = rings[q - 1], b = rings[q];
+                Quad(road, W(Polar(a, i)), W(Polar(b, i)), W(Polar(b, i + 1)), W(Polar(a, i + 1)), new(a - Roundabout.Way, v0), new(b - Roundabout.Way, v0), new(b - Roundabout.Way, v1), new(a - Roundabout.Way, v1), up, new(.85f), new(1, 3, 0, 0), near);
+            }
+            // Setts, a little higher towards the bed, in a chequer of two greys.
+            Vector2 p = Polar(Roundabout.Rim, i), p1 = Polar(Roundabout.Rim, i + 1), m = Polar(Roundabout.Island - .1f, i), m1 = Polar(Roundabout.Island - .1f, i + 1);
+            var tint = i % 2 == 0 ? new Vector3(.62f, .60f, .56f) : new Vector3(.30f, .29f, .28f);
+            Quad(stone, W(p, .035f), W(p1, .035f), W(m1, .09f), W(m, .09f), new(v0, 0), new(v1, 0), new(v1, 1), new(v0, 1), up, tint, Dull, near);
+            var n = plan.Dir(p.X, p.Y) / Roundabout.Rim;
+            Quad(stone, W(p), W(p1), W(p1, .035f), W(p, .035f), new(v0, 0), new(v1, 0), new(v1, .05f), new(v0, .05f), n, tint, Dull, near);
+        }
+        foreach (int side in (int[])[-1, 1])
+            foreach (int away in (int[])[-1, 1])
+            {
+                var kerb = plan.Kerb(side, away); var wall = plan.Walls(side, away);
+                // A little into the houses, so that no gap shows at their foot.
+                wall = [wall[0] + new Vector2(side * .4f, 0), new(wall[1].X + side * .15f, wall[1].Y + away * .3f), new(wall[2].X + side * .3f, away * Wall)];
+                Vector2 On(Vector2[] line, float t)
+                {
+                    float all = 0; for (int i = 1; i < line.Length; i++) all += Vector2.Distance(line[i - 1], line[i]);
+                    float at = t * all;
+                    for (int i = 1; i < line.Length; i++) { float l = Vector2.Distance(line[i - 1], line[i]); if (at <= l || i == line.Length - 1) return Vector2.Lerp(line[i - 1], line[i], Math.Clamp(at / Math.Max(l, 1e-4f), 0, 1)); at -= l; }
+                    return line[^1];
+                }
+                // Both lines are cut at each other's corners, or the pavement would reach over the kerb.
+                float Length(Vector2[] line, int to) { float all = 0; for (int i = 1; i <= to; i++) all += Vector2.Distance(line[i - 1], line[i]); return all; }
+                var cuts = new SortedSet<float> { 0, 1 };
+                foreach (var line in (Vector2[][])[kerb, wall]) for (int i = 1; i < line.Length - 1; i++) cuts.Add(MathF.Round(Length(line, i) / Length(line, line.Length - 1), 4));
+                var ts = cuts.ToArray();
+                for (int i = 1; i < ts.Length; i++)
+                {
+                    Vector2 a0 = On(kerb, ts[i - 1]), a1 = On(kerb, ts[i]), b0 = On(wall, ts[i - 1]), b1 = On(wall, ts[i]);
+                    const int Cuts = 5;
+                    for (int q = 0; q < Cuts; q++) Flat(pave, Vector2.Lerp(a0, b0, q / (float)Cuts), Vector2.Lerp(a1, b1, q / (float)Cuts), Vector2.Lerp(a1, b1, (q + 1f) / Cuts), Vector2.Lerp(a0, b0, (q + 1f) / Cuts), K, PaveTint, PaveFx, PaveUv);
+                }
+                for (int i = 1; i < kerb.Length; i++)
+                {
+                    Vector2 d = kerb[i] - kerb[i - 1]; if (d.LengthSquared() < 1e-6f) continue;
+                    d = Vector2.Normalize(d); var n = side * away > 0 ? new Vector2(d.Y, -d.X) : new Vector2(-d.Y, d.X);
+                    int parts = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(kerb[i], kerb[i - 1]) / 2));
+                    for (int q = 0; q < parts; q++) Kerb(pave, W(Vector2.Lerp(kerb[i - 1], kerb[i], q / (float)parts)), W(Vector2.Lerp(kerb[i - 1], kerb[i], (q + 1f) / parts)), plan.Dir(n.X, n.Y), near);
+                }
+                // Along the side road.
+                for (float x = Math.Abs(kerb[^1].X); x < Far; x += 1.6f)
+                {
+                    float e = Math.Min(x + 1.6f, Far); Vector2 a = new(side * x, away * Half), b = new(side * e, away * Half), c = new(side * e, away * Wall), d = new(side * x, away * Wall), m = (a + d) / 2, m1 = (b + c) / 2;
+                    Flat(pave, a, b, m1, m, K, PaveTint, PaveFx, PaveUv); Flat(pave, m, m1, c, d, K, PaveTint, PaveFx, PaveUv);
+                    Kerb(pave, W(a), W(b), plan.Dir(0, -away), near);
+                }
+            }
     }
 
     /// <summary>Two lanterns on one tall post in the middle of the reserve.</summary>

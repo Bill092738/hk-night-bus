@@ -16,7 +16,12 @@ public static class Footprint
         if (route.Highway is { } h)
         {
             for (float s = h.From; s <= h.To; s += 8) p.Add(new(path.At(s).At(h.Middle(s) + 6, 0), s, .01f));
-            foreach (float s in (float[])[h.From + Highway.Cross / 2, h.To - Highway.Cross / 2]) foreach (int side in (int[])[-1, 1]) for (float d = 30; d <= 78; d += 8) p.Add(new(path.At(s).At(d * side, 0), s, d));
+            foreach (bool start in (bool[])[true, false])
+            {
+                float s = start ? h.From + h.Mouth(true) / 2 : h.To - h.Mouth(false) / 2;
+                var f = (start ? h.RoundFrom : h.RoundTo) ? path.Ring(start) : path.At(s);
+                foreach (int side in (int[])[-1, 1]) for (float d = 30; d <= 78; d += 8) p.Add(new(f.At(d * side, 0), s, d));
+            }
         }
         foreach (var j in route.Junctions)
         {

@@ -74,6 +74,71 @@ public class HighwayTests
         Assert.True(passed > 0, "nobody ever overtakes the bus");
     }
 
+    private static (ulong Seed, Route Route)[] Rings(int n) => [.. Fast(120).Concat(Trunk(120)).Where(x => x.Route.Highway is { RoundFrom: true } or { RoundTo: true }).Take(n)];
+
+    [Fact]
+    public void TheBusGoesRoundTheBedAndBackIntoItsLane()
+    {
+        var some = Rings(60);
+        Assert.Contains(some, x => x.Route.Highway!.RoundFrom); Assert.Contains(some, x => x.Route.Highway!.RoundTo); Assert.Contains(some, x => x.Route.Highway!.Lanes == 3);
+        foreach (var (seed, r) in some)
+        {
+            var h = r.Highway!; var path = new StreetPath(seed, r);
+            foreach (bool start in (bool[])[true, false])
+            {
+                if (!(start ? h.RoundFrom : h.RoundTo)) continue;
+                int from = start ? h.From : h.To - Roundabout.Span;
+                Frame a = path.At(from), b = path.At(from + Roundabout.Span - .01f), mid = path.Ring(start);
+                Assert.True(Vector3.Dot(a.Forward, b.Forward) > .9999f, "comes out in another direction");
+                Assert.InRange(Vector3.Dot(b.Pos - a.Pos, a.Right), -.05f, .05f);
+                Assert.InRange(Vector3.Dot(b.Pos - a.Pos, a.Forward), 2 * Roundabout.Reach - .1f, 2 * Roundabout.Reach + .1f);
+                var plan = Roundabout.Of(h, path, r, start);
+                // Twelve metres of bus: its sides at every metre of its length, against the bed's rim and the outer kerb.
+                for (float s = from; s < from + Roundabout.Span; s += .5f)
+                {
+                    Vector3 front = path.At(s + 3.6f).Pos, back = path.At(s - 3.6f).Pos, d = Vector3.Normalize(front - back), side = Vector3.Cross(d, Vector3.UnitY), c = (front + back) / 2;
+                    for (float q = -6; q <= 6; q++)
+                        foreach (int e in (int[])[-1, 1])
+                        {
+                            var p = c + d * q + side * (e * StreetLayout.BusHalfWidth) - mid.Pos; p.Y = 0;
+                            Assert.True(p.Length() > Roundabout.Rim, $"seed {seed}: over the stones at {s}");
+                            Vector2 at = new(Vector3.Dot(p, mid.Right), Vector3.Dot(p, mid.Forward) * plan.Out);
+                            if (Math.Abs(at.Y) > Roundabout.Reach) continue;
+                            foreach (int away in (int[])[-1, 1])
+                                foreach (int hand in (int[])[-1, 1]) Assert.False(Inside(at, [.. plan.Kerb(hand, away), .. plan.Walls(hand, away).Reverse()]), $"seed {seed}: on the pavement at {s} ({at})");
+                        }
+                }
+            }
+        }
+    }
+
+    private static bool Inside(Vector2 p, Vector2[] poly)
+    {
+        bool inside = false;
+        for (int i = 0, k = poly.Length - 1; i < poly.Length; k = i++)
+            if (poly[i].Y > p.Y != poly[k].Y > p.Y && p.X < (poly[k].X - poly[i].X) * (p.Y - poly[i].Y) / (poly[k].Y - poly[i].Y) + poly[i].X) inside = !inside;
+        return inside;
+    }
+
+    [Fact]
+    public void NobodyIsHeldUpForLongInARoundabout()
+    {
+        foreach (var (seed, r) in Rings(24))
+        {
+            var l = new StreetLayout(seed, r); var h = r.Highway!;
+            var ride = new Ride(r); ride.Start(h.From - 60);
+            var cars = new Traffic(l); cars.CatchUp(ride.S, ride.Speed);
+            float stood = 0;
+            for (float t = 0; ride.S < h.To + 5 && t < 500; t += .1f)
+            {
+                ride.Room = cars.Allows(ride.S); ride.Update(.1f); cars.Update(.1f, ride.S, ride.Speed);
+                stood = ride.Speed < .3f && ride.Phase == RidePhase.Driving ? stood + .1f : 0;
+                Assert.True(stood < 12, $"seed {seed}: the bus stands still at {ride.S:F0}, the road is {h.From} to {h.To}");
+            }
+            Assert.True(ride.S >= h.To, $"seed {seed}: never got past {ride.S:F0}");
+        }
+    }
+
     [Fact]
     public void ATrunkRoadStaysOnTheGround()
     {
@@ -85,7 +150,7 @@ public class HighwayTests
             foreach (var b in l.Footbridges.Where(b => b.Stairs)) Assert.True(b.Left > h.Wall(-1, b.S) && b.Left < h.DeckLeft(b.S) && b.Right < h.Wall(1, b.S) && b.Right > h.DeckRight(b.S), $"seed {seed}: the stairs of the footbridge at {b.S} miss the pavement");
             // Trees leave room for the bus, and nobody stands in the road.
             foreach (var m in l.Modules.Where(m => m.Module is "st_tree" or "ped" or "ped_umbrella"))
-                for (int s = h.From + 12; s < h.To - 12; s += 1)
+                for (int s = h.From + (int)h.Mouth(true); s < h.To - h.Mouth(false); s += 1)
                 {
                     var d = m.Pos - l.Path.At(s).Pos; float x = Vector3.Dot(d, l.Path.At(s).Right);
                     if (MathF.Abs(Vector3.Dot(d, l.Path.At(s).Forward)) > .6f || MathF.Abs(x) > 60 || d.Y > 3) continue;

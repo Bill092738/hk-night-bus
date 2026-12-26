@@ -32,7 +32,7 @@ public sealed partial class StreetLayout
         if (h.Level) Avenue(h);
         FootRoads(h);
         Lanes(h);
-        for (float s = h.From + Highway.Apron + 9; s < h.To - Highway.Apron - 6; s += 32)
+        for (float s = h.From + h.Flat(true) + 9; s < h.To - h.Flat(false) - 6; s += 32)
         {
             if (h.InTunnel(s, 12) || Route.Bridged(s, 1)) continue;
             HighwayLamps.Add(new(s, h.Middle(s), true));
@@ -54,10 +54,10 @@ public sealed partial class StreetLayout
         foreach (int side in (int[])[-1, 1])
         {
             int lastFloors = 0;
-            for (float s = h.From + Highway.Cross; s < h.To - Highway.Cross - 1; )
+            for (float s = h.From + h.Mouth(true); s < h.To - h.Mouth(false) - 1; )
             {
                 var r = Rand.For(Seed, Layer.Highway, (int)s, side);
-                float left = h.To - Highway.Cross - s;
+                float left = h.To - h.Mouth(false) - s;
                 int bays = Math.Min(r.Int(2, 4), (int)(left / BayWidth));
                 if (left - bays * BayWidth < 2 * BayWidth) bays = Math.Max(1, (int)(left / BayWidth));
                 float width = bays * BayWidth, mid = s + width / 2;
@@ -89,7 +89,7 @@ public sealed partial class StreetLayout
                 else Signs.Add(new(SignKind.Fascia, false, PickCell(false, mid, ref r), 0, mid, 99, y, w, height, c, facing, Vector3.Cross(Vector3.UnitY, facing), r.Percent(10)));
             }
             // Lamps of the street beside the piers.
-            if (!h.Level) for (float s = h.From + 30; s < h.To - 26; s += 30)
+            if (!h.Level) for (float s = h.From + h.Flat(true) + 12; s < h.To - h.Flat(false) - 8; s += 30)
             {
                 if (h.OnLand(s) > 0) continue;
                 var f = Path.At(s);
@@ -105,6 +105,7 @@ public sealed partial class StreetLayout
     {
         foreach (bool start in (bool[])[true, false])
         {
+            if (start ? h.RoundFrom : h.RoundTo) { BuildRoundabout(h, start); continue; }
             float a = start ? h.From : h.To - Highway.Cross, b = a + Highway.Cross, mid = (a + b) / 2;
             var f = Path.At(mid);
             float inner = FacadeX(start ? District.OldTown : District.Walled) + FlankDepth;
@@ -129,7 +130,12 @@ public sealed partial class StreetLayout
                     Lamps.Add(new(0, mid, 99, 6.9f, f.At(x, 6.9f, e * 2.55f), true));
                 }
                 for (float x = 24; x < 74; x += 6) Markings.Add(new(Mark.Solid, mid, x * side, 2.5f, .1f, false));
+                // One more at the mouth of the street, or its corners would be two dark walls.
+                float door = (start ? -1 : 1) * 3.85f;
+                Modules.Add(new("lamp", f.At(8.5f * side, KerbHeight, door), f.Forward * -MathF.Sign(door), Vector3.One, 0, 100, 3));
+                Lamps.Add(new(0, mid, 99, 6.9f, f.At(8.5f * side, 6.9f, door - MathF.Sign(door) * 1.3f), true));
             }
+            PaintFoot(h, start, f, start ? 1 : -1, -Highway.Cross / 2, Highway.Apron - Highway.Cross / 2);
         }
     }
 
@@ -255,7 +261,7 @@ public sealed partial class StreetLayout
 
     private void Lanes(Highway h)
     {
-        float a = h.From + Highway.Apron + 1, b = h.To - Highway.Apron - 1;
+        float a = h.From + h.Flat(true) + 1, b = h.To - h.Flat(false) - 1;
         const float Edge = .15f;
         // Solid lines at the edges, broken ones between the lanes: 2 m of paint, 7 m of gap.
         Line(a, b, s => h.NearLeft(s) + .08f, Edge, s => h.ByPlatform(s) is 0 or > .32f);
@@ -270,9 +276,8 @@ public sealed partial class StreetLayout
                     if (h.ByToll(s) > .55f) continue;      // the islands take over
                     Markings.Add(new(Mark.Solid, s, X(s), .12f, 2, false) { Drift = X(s + 1) - X(s - 1) });
                 }
-        // Give way at the foot of the ramps.
-        foreach (float x in (float[])[-.45f, .45f, 1.35f, -1.35f]) Paint(Mark.Solid, h.From + 1.2f, x, .6f, .2f, false);
-        for (float x = h.FarLeft(h.From) + .5f; x < h.FarRight(h.From); x += .95f) Paint(Mark.Solid, h.From + Highway.Apron - .8f, x, .6f, .25f, false);
+        // Which way each lane leads, soon after the start.
+        for (int lane = 0; lane < h.Lanes; lane++) if (h.ByPlatform(a + 14) == 0) Paint(Mark.Ahead, a + 14, h.Lane(lane, a + 14), 1.0f, 4, false);
         if (!h.HasInterchange) return;
 
         float out0 = h.Interchange - Highway.PlatformBefore - Highway.Taper, out1 = h.Interchange - Highway.PlatformBefore, in0 = h.Interchange + Highway.PlatformAfter, in1 = in0 + Highway.Taper;
@@ -316,8 +321,8 @@ public sealed partial class StreetLayout
         void Behind(float s) { if (h.Level) return; for (int i = 0; i < 2; i++) Panels.Add(new(PanelKind.Back, s, h.FarLane(i, s), GantryClear, 3.5f, 2.1f, true)); }
         void Post(PanelKind kind, float s, float w, float height, string name = "", string english = "", string tag = "") => Panels.Add(new(kind, s, h.DeckLeft(s) - .02f + w / 2 * .2f, 1.75f, w, height, false, name, english, tag));
 
-        if (!h.Level) Post(PanelKind.Start, h.From + Highway.Apron + 12, 1.3f, 1.7f, h.Name + "快速公路", h.English + " Expressway", h.Number.ToString());
-        if (!h.Level) Post(PanelKind.End, h.To - Highway.Apron - 40, 1.3f, 1.7f);
+        if (!h.Level) Post(PanelKind.Start, h.From + h.Flat(true) + 12, 1.3f, 1.7f, h.Name + "快速公路", h.English + " Expressway", h.Number.ToString());
+        if (!h.Level) Post(PanelKind.End, h.To - h.Flat(false) - 40, 1.3f, 1.7f);
         var stop = h.HasInterchange ? Stops.First(b => b.S == h.Interchange) : default;
         string exit = (r.Int(1, 9)).ToString();
         List<float> taken = [];

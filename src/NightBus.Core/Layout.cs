@@ -68,7 +68,7 @@ public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int 
 /// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
 public sealed partial class StreetLayout
 {
-    public const int GeneratorVersion = 15;
+    public const int GeneratorVersion = 16;
     public const float FlankDepth = 12;
     // The edges of the terminus, metres from the way of the bus. Water starts beyond the quay.
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
@@ -269,10 +269,10 @@ public sealed partial class StreetLayout
         foreach (int end in (int[])[-1, 1])
         {
             float s = end < 0 ? p.S0 : p.S0 + p.Width;
-            if (p.District != District.OldTown || !(Math.Abs(s - SeafrontTo) < .1f || Math.Abs(s - (Route.Highway?.From ?? -1)) < .1f || Junctions.Any(j => j.Opens(p.Side) && Math.Abs(Math.Abs(s - j.S) - j.Gap) < .1f))) continue;
+            if (Math.Abs(s - (Route.Highway?.To ?? -1)) > .1f && (p.District != District.OldTown || !(Math.Abs(s - SeafrontTo) < .1f || Math.Abs(s - (Route.Highway?.From ?? -1)) < .1f || Junctions.Any(j => j.Opens(p.Side) && Math.Abs(Math.Abs(s - j.S) - j.Gap) < .1f)))) continue;
             var c = mid + half * end + f.Right * (p.Side * FlankDepth / 2);
             var rr = Rand.For(Seed, Layer.Junction, p.Index, end);
-            Front(c, f.Forward * end, (int)(FlankDepth / BayWidth), p.Floors, p.FloorHeight, p.Palette, p.District, 0, ref rr, default, SideFascia(c, f.Forward * end), flank: true);
+            Front(c, f.Forward * end, (int)(FlankDepth / BayWidth), p.Floors, p.FloorHeight, p.Palette, District.OldTown, 0, ref rr, default, SideFascia(c, f.Forward * end), flank: true);
         }
     }
 
@@ -383,11 +383,10 @@ public sealed partial class StreetLayout
     }
 
     /// <summary>Shop signs on faces that are not on the main street.</summary>
-    private ShopSign SideFascia(Vector3 mid, Vector3 facing) => (bay, lit, r) =>
+    private ShopSign SideFascia(Vector3 mid, Vector3 facing, int bays = (int)(FlankDepth / BayWidth)) => (bay, lit, r) =>
     {
         if (!lit && !r.Percent(20)) return -1;
         var across = Vector3.Cross(Vector3.UnitY, facing);
-        int bays = (int)(FlankDepth / BayWidth);
         var c = mid + across * ((bay - (bays - 1) / 2f) * BayWidth) + facing * .42f + Vector3.UnitY * 3.18f;
         // S is only used to look up nearby lights; X marks it as off the main street.
         float s = NearestS(c);
@@ -409,7 +408,7 @@ public sealed partial class StreetLayout
     }
 
     /// <summary>A run of plain tenements away from the main street. from is the left end seen from outside the wall.</summary>
-    private void Row(Vector3 from, Vector3 along, Vector3 facing, int bays, int key, int minFloors, int maxFloors)
+    private void Row(Vector3 from, Vector3 along, Vector3 facing, int bays, int key, int minFloors, int maxFloors, bool signs = false)
     {
         for (int done = 0, i = 0; done < bays; i++)
         {
@@ -419,7 +418,7 @@ public sealed partial class StreetLayout
             int floors = r.Int(minFloors, maxFloors), palette = r.Int(0, 6);
             if (n == 2 && r.Percent(55)) floors = r.Int(12, 20);
             var mid = from + along * ((done + n / 2f) * BayWidth);
-            Front(mid, facing, n, floors, 3.2f, palette, District.OldTown, 9, ref r, default, NoSign);
+            Front(mid, facing, n, floors, 3.2f, palette, District.OldTown, 9, ref r, default, signs ? SideFascia(mid, facing, n) : NoSign);
             if (r.Percent(55)) SideBlade(mid, along, facing, ref r);
             Vector3 half = along * (n * BayWidth / 2);
             Masses.Add(new(mid - half, mid + half, -facing, from.Y, from.Y + GroundHeight, 9, palette));

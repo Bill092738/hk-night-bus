@@ -1,0 +1,18 @@
+{
+  "id": "round_island",
+  "size": [
+    17.0,
+    1.09,
+    17.0
+  ],
+  "triangles": 2576,
+  "type": "prop",
+  "tags": [
+    "terminus"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

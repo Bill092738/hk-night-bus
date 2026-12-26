@@ -76,7 +76,15 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
     public float CruiseAt(float s)
     {
         float v = 6.6f - 1.2f * route.WalledBlend(s);
-        if (route.Highway is { } way && way.Has(s)) return way.Speed(s, v);
+        if (route.Highway is { } way)
+        {
+            // Bear left into a roundabout at little more than walking pace, and pick up speed once back in line.
+            float ring = float.MaxValue;
+            foreach (var (round, from) in ((bool, float)[])[(way.RoundFrom, way.From), (way.RoundTo, way.To - Roundabout.Span)])
+                if (round && s < from + Roundabout.Span - 1) ring = Math.Min(ring, s > from + 1 ? Roundabout.Speed : MathF.Sqrt(Roundabout.Speed * Roundabout.Speed + 2 * .7f * (from + 1 - s)));
+            if (way.Has(s)) return Math.Min(way.Speed(s, v), ring);
+            v = Math.Min(v, ring);
+        }
         // Slow before the front wheels start to turn, and faster again once the rear ones are straight.
         foreach (var h in route.Happenings)
             if (h.Kind == HappeningKind.Works && s < h.S + h.Half + HalfLength)

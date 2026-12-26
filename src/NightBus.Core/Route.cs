@@ -180,7 +180,7 @@ public sealed record Route
             if (i > 0 && b < Footbridges[i - 1] + 30) e.Add($"footbridge at {b}: they must be in order and 30 m apart");
             if (Highway is { Level: true } avenue && avenue.Has(b))
             {
-                if (b < avenue.From + Highway.Apron + 18 || b > avenue.To - Highway.Apron - 18 || avenue.OnLand(b - 16) > 0 || avenue.OnLand(b + 16) > 0) e.Add($"footbridge at {b}: its stairs need 18 m of houses on each side");
+                if (b < avenue.From + avenue.Flat(true) + 18 || b > avenue.To - avenue.Flat(false) - 18 || avenue.OnLand(b - 16) > 0 || avenue.OnLand(b + 16) > 0) e.Add($"footbridge at {b}: its stairs need 18 m of houses on each side");
             }
             else if (b < SeafrontTo + 9 || b > (Highway?.From ?? WalledFrom) - 6) e.Add($"footbridge at {b}: they cross the old town or a trunk road");
             else if (Junctions.Any(j => Math.Abs(b - j.S) < j.Extent + (j.Flyover ? 12 : 5))) e.Add($"footbridge at {b}: too close to a side street");

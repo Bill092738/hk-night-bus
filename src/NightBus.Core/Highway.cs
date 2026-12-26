@@ -21,6 +21,9 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     /// <summary>Both portals of a tunnel, or 0 and 0.</summary>
     public int TunnelFrom { get; init; }
     public int TunnelTo { get; init; }
+    /// <summary>A roundabout instead of a crossing road at its beginning or its end, see <see cref="Roundabout"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RoundFrom { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RoundTo { get; init; }
     /// <summary>Its name, without the word for expressway, and the number on the yellow shield.</summary>
     public string Name { get; init; } = "海旁";
     public string English { get; init; } = "Hoi Pong";
@@ -28,6 +31,9 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
 
     /// <summary>Level ground at the foot of each ramp, with the road that crosses there; the first Cross metres are its opening between the houses.</summary>
     public const float Apron = 18, Cross = 12;
+    /// <summary>The opening between the houses at one end, and the level ground from there to where the lanes begin.</summary>
+    public float Mouth(bool start) => (start ? RoundFrom : RoundTo) ? Roundabout.Span : Cross;
+    public float Flat(bool start) => Mouth(start) + Apron - Cross;
     /// <summary>How high the deck lies above the streets, and the steepness of the ramps (TPDM allows 8 % at most).</summary>
     public const float Height = 8, Slope = .06f, Ease = 20, Ramp = Height / Slope + Ease;
     public const float LaneWidth = 3.65f, Reserve = 2.6f, Shoulder = 2.0f, RightStrip = .6f;
@@ -42,8 +48,8 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     [JsonIgnore] public float Climb => Level ? 0 : Ramp;
 
     public bool Has(float s) => s > From && s < To;
-    [JsonIgnore] public float MainFrom => From + Apron + Climb;
-    [JsonIgnore] public float MainTo => To - Apron - Climb;
+    [JsonIgnore] public float MainFrom => From + Flat(true) + Climb;
+    [JsonIgnore] public float MainTo => To - Flat(false) - Climb;
     [JsonIgnore] public bool HasTunnel => TunnelTo > TunnelFrom;
     [JsonIgnore] public bool HasInterchange => Interchange > 0;
 
@@ -51,7 +57,7 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     public float Lift(float s)
     {
         if (Level) return 0;
-        float d = Math.Min(s - From, To - s) - Apron;
+        float d = Math.Min(s - From - Flat(true), To - Flat(false) - s);
         return d <= 0 ? 0 : d < Ease ? Slope * d * d / (2 * Ease) : d < Ramp - Ease ? Slope * (d - Ease / 2) : d < Ramp ? Height - Slope * (Ramp - d) * (Ramp - d) / (2 * Ease) : Height;
     }
 
@@ -121,7 +127,7 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     public float Speed(float s, float street)
     {
         const float Up = .75f, Down = .85f;
-        float a = From + Apron, b = To - Apron, v = Level ? LevelLimit : Limit;
+        float a = From + Flat(true), b = To - Flat(false), v = Level ? LevelLimit : Limit;
         if (HasInterchange && s > Interchange - PlatformBefore - Taper && s < Interchange + PlatformAfter + Taper * .5f) v = 11.5f;
         return Math.Min(v, s < a || s > b ? street : Math.Min(MathF.Sqrt(street * street + 2 * Up * (s - a)), MathF.Sqrt(street * street + 2 * Down * (b - s))));
     }
@@ -132,7 +138,7 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
         if (From % 3 != 0) yield return $"expressway from {From} must be a multiple of 3";
         if (To != r.WalledFrom) yield return $"the expressway must end where the walled block begins, at {r.WalledFrom}, not {To}";
         if (From < Route.SeafrontTo + 60) yield return $"expressway from {From}: use {Route.SeafrontTo + 60} or more";
-        if (MainTo - MainFrom < 90) yield return $"expressway from {From} to {To} is too short for its ramps; it needs {2 * (Apron + Climb) + 90:F0} m";
+        if (MainTo - MainFrom < 90) yield return $"expressway from {From} to {To} is too short for its ramps; it needs {Flat(true) + Flat(false) + 2 * Climb + 90:F0} m";
         if (Land is { To: > 0 } l && (l.From - Foot < MainFrom || l.To + Foot > MainTo)) yield return "the interchange and the tunnel must lie between the ramps";
         if (HasTunnel && TunnelTo - TunnelFrom < 60) yield return "a tunnel is at least 60 m long";
         if (HasTunnel && HasInterchange && !(Interchange + PlatformAfter + Taper + 20 <= TunnelFrom || Interchange - PlatformBefore - Taper - 20 >= TunnelTo)) yield return "the interchange must not lie in the tunnel";

@@ -53,7 +53,7 @@ public sealed partial class StreetLayout
     /// <summary>Pavements of a trunk road: trees along the kerb, people, railings by the footbridges.</summary>
     private void Avenue(Highway h)
     {
-        bool Houses(float s) => h.OnLand(s) == 0 && s > h.From + Highway.Cross + 3 && s < h.To - Highway.Cross - 3;
+        bool Houses(float s) => h.OnLand(s) == 0 && s > h.From + h.Mouth(true) + 3 && s < h.To - h.Mouth(false) - 3;
         bool Stairs(float s) => Route.Footbridges.Any(b => Math.Abs(s - b) < Route.BridgeFloor * StairRun + 6);
         foreach (int side in (int[])[-1, 1])
         {

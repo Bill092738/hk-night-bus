@@ -16,6 +16,7 @@ public sealed class StreetPath
 
     private readonly Frame[] _f;
     private readonly List<(int From, int To, int Way)> _bends = [];
+    private readonly Frame[] _rings = new Frame[2];
     public int Length => _f.Length - 1;
 
     public StreetPath(ulong seed, Route route)
@@ -57,9 +58,13 @@ public sealed class StreetPath
             if (route.Highway is { } h)
             {
                 // Level where the houses stand; the ramps are the expressway's own, and its bends are wide ones.
-                double m = Smooth((Math.Max(h.From - s, s - h.To) - 2) / 18.0), foot = Smooth((Math.Abs(s < (h.From + h.To) / 2 ? s - h.From - 9 : h.To - 9 - s) - 14) / 20.0);
+                double m = Smooth((Math.Max(h.From - s, s - h.To) - 2) / 18.0), foot = s < (h.From + h.To) / 2 ? Foot(s - h.From, h.Flat(true)) : Foot(h.To - s, h.Flat(false));
+                static double Foot(float s, float flat) => Smooth((Math.Abs(s - flat / 2) - flat / 2 - 5) / 20.0);
                 grade *= m; curve *= foot * (h.Has(s) ? .34 * (1 - h.ByPlatform(s)) : 1);
                 if (h.Has(s)) { grade += h.Lift(s + .5f) - h.Lift(s - .5f); veer = -Math.Atan(h.Veer(s)); }
+                // Round the near side of a roundabout, and back into line.
+                foreach (var (round, first) in ((bool, int)[])[(h.RoundFrom, h.From), (h.RoundTo, h.To - Roundabout.Span)])
+                    if (round && s >= first && s < first + Roundabout.Span) bend = Roundabout.Heading(s + 1 - first) - Roundabout.Heading(s - first);
             }
             var fwd = new Vector3((float)Math.Sin(heading + veer), 0, (float)-Math.Cos(heading + veer));
             _f[s] = new Frame(pos, fwd, new Vector3(-fwd.Z, 0, fwd.X), (float)grade);
@@ -69,6 +74,12 @@ public sealed class StreetPath
             heading += curve + bend;
             straight += bend;
         }
+        if (route.Highway is { } way)
+            for (int i = 0; i < 2; i++)
+            {
+                var f = _f[i == 0 ? way.From : way.To - Roundabout.Span];
+                _rings[i] = f with { Pos = f.Pos + f.Forward * Roundabout.Reach + f.Right * Roundabout.Aside };
+            }
         foreach (var j in route.Junctions.Where(j => j.Turn != Turn.None)) _bends.Add(((int)j.S - Junction.ArcHalf, (int)j.S + Junction.ArcHalf, j.Way));
     }
 
@@ -94,6 +105,9 @@ public sealed class StreetPath
         var f = _f[(int)j.S - Junction.ArcHalf];
         return f with { Pos = f.Pos + f.Forward * Junction.ArcRadius };
     }
+
+    /// <summary>The middle of the roundabout at the beginning or the end of the wide road, facing the way of the bus.</summary>
+    public Frame Ring(bool start) => _rings[start ? 0 : 1];
 
     private static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 

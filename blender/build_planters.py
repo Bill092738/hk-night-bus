@@ -64,6 +64,18 @@ random.seed(3); m = Mesh(); bed(m, 6.4, 2.3, .85); shrubs(m, 5.7, 1.6, flowers=1
 random.seed(8); m = Mesh(); bed(m, 3.0, 3.0, 1.15); shrubs(m, 2.2, 2.2, flowers=10); tree(m, 0, 0, 3.4, 1.15, 400); export(m, "bed_round", OUT, META)
 random.seed(9); m = Mesh(); bed(m, 2.4, 1.5, .55, .42, .24); shrubs(m, 1.8, .95, flowers=6); tree(m, .1, 0, 2.3, .62, 200); export(m, "bed_small", OUT, META)
 
+# The bed in the middle of a roundabout: 17 m across, earth heaped up in it, grass, a ring of shrubs.
+random.seed(12); m = Mesh(); bed(m, 17, 17, 8.5, .42, .42); R = [(8.09, .31), (7.0, .42), (5.4, .60), (3.4, .76), (1.6, .84), (0, .86)]
+for (r0, y0), (r1, y1) in zip(R, R[1:]):
+    n = 28
+    for i in range(n):
+        a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; P = lambda r, y, t: (r * math.cos(t), y, r * math.sin(t))
+        q = [P(r0, y0, b), P(r0, y0, a), P(r1, y1, a), P(r1, y1, b)]; m.quad(q if r1 else q[:3], "leaf_dark" if r0 < 7.5 else "soil")
+for i in range(46):
+    a = 2 * math.pi * i / 46; leaves(m, (6.7 * math.cos(a), .58, 6.7 * math.sin(a)), random.uniform(.30, .44), 13, .8, .7, low=-.2)
+    if i % 2: leaves(m, (6.3 * math.cos(a), .98, 6.3 * math.sin(a)), .07, 3, 1, .3, ("petal",))
+export(m, "round_island", OUT, META)
+
 # The earth god lives on the ground: a red box with a roof, two lamps, a cup of incense and three oranges.
 m = Mesh(); m.box(-.42, .42, 0, .10, -.02, .52, "concrete", "d"); m.box(-.34, .34, .10, .72, .04, .10, "shrine_red"); [m.box(*sorted((s * .34, s * .29)), .10, .72, .10, .40, "shrine_red") for s in (-1, 1)]; m.box(-.40, .40, .72, .78, .02, .46, "shrine_red")
 m.quad([(-.42, .78, .50), (.42, .78, .50), (.34, .92, .20), (-.34, .92, .20)], "shrine_red"); m.quad([(.42, .78, -.0), (-.42, .78, 0), (-.34, .92, .20), (.34, .92, .20)], "shrine_red")
