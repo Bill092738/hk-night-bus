@@ -118,6 +118,8 @@ public static class RouteSigns
             float k = Math.Min(1, room / m.X);
             batch.DrawString(f, s, new XV2(x, y), c, 0, m / 2, new XV2(k, 1));
         }
+        // Dust and runs of rain over a sign that hangs outside.
+        void Wear(float x, float y, float w, float h, float much = 1) => batch.Draw(a.Textures["sign_wear"], new Rectangle((int)x, (int)y, (int)w, (int)h), new Color(1f, 1f, 1f, 1f) * much);
         void Keep(string name, Texture2D t) { if (a.Textures.Remove(name, out var old)) old.Dispose(); a.Textures[name] = t; }
         Texture2D Sheet(int w, int h, Action draw)
         {
@@ -140,6 +142,7 @@ public static class RouteSigns
                 Fill(x + 22, 232, 213, 87, new(18, 34, 84));
                 Text(route.Number, 54, x + 76, 275, 96, new(255, 214, 60)); Text(route.Destination, 28, x + 181, 275, 100, Color.White);
                 for (int k = 0; k < 7; k++) Fill(x + 24, 338 + k * 22, 46 + (k * 53 + i * 31) % 150, 9, new(120, 120, 124));
+                Wear(x + 4, 4, 248, 504, .8f);
             }
         }));
         Keep("plates", Sheet(512, 128 * Math.Max(1, route.Junctions.Count), () =>
@@ -183,9 +186,10 @@ public static class RouteSigns
                 Text(Terminus.Letter(i).ToString(), 210, x + 88, 178, 160, pale); Text("月台 Bay", 30, x + 88, 330, 160, pale);
                 if (At(i) is { } d) { Text(d.Bus.Number, 128, x + 344, 104, 300, amber); Text(d.Bus.Destination, 66, x + 344, 232, 310, pale); Text(d.Bus.English, 34, x + 344, 310, 310, pale); }
                 else { Text("暫停服務", 62, x + 344, 160, 310, soft); Text("Not in Service", 36, x + 344, 240, 310, soft); }
+                Wear(x, 0, 512, 384);
             }
         }));
-        Keep("kiosk", Sheet(512, 100, () => { Fill(0, 0, 512, 100, new(16, 78, 60)); Text("站長室", 62, 150, 50, 260, pale); Text("Regulator", 44, 386, 52, 230, pale); }));
+        Keep("kiosk", Sheet(512, 100, () => { Fill(0, 0, 512, 100, new(16, 78, 60)); Text("站長室", 62, 150, 50, 260, pale); Text("Regulator", 44, 386, 52, 230, pale); Wear(0, 0, 512, 100); }));
         Keep("board", Sheet(1536, 870, () =>
         {
             void Left(string s, float size, float x, float y, float room, Color c) { var f = hand.GetFont(size); var m = f.MeasureString(s); float k = Math.Min(1, room / m.X); batch.DrawString(f, s, new XV2(x, y - m.Y / 2), c, 0, default, new XV2(k, 1)); }
@@ -219,6 +223,7 @@ public static class RouteSigns
             var here = Terminus.Board;
             Fill(MX(here.X) - 4, MY(here.Y) - 11, 22, 22, new(230, 40, 30)); Fill(1180, 821, 22, 22, new(230, 40, 30)); Left("你在這裡 You are here", 28, 1214, 832, 280, pale);
             Text("的士 Taxi", 28, MX(-21), MY(99.8f), 170, amber); Text("出口 Out", 28, MX(1), MY(99.8f), 140, amber); Text("入口 In", 24, MX(Terminus.EntryX), MY(-46), 72, amber); Text("渡輪", 34, MX(17.5f), MY(40), 84, pale); Text("Ferry", 26, MX(17.5f), MY(31), 84, pale);
+            Wear(0, 0, 1536, 870, .7f);
         }));
 
         // Lamps: write the words on a tiny grid, then put a round lamp in every cell.

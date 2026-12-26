@@ -293,6 +293,7 @@ public sealed partial class NightBusGame
             return menu;
         }
         if (_log) return [("↑↓", L("翻看", "Scroll")), ("L", L("返回", "Back"))];
+        if (_cab != null) return [("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, _cabWalk != null ? L("略過", "Skip") : L("下車", "Get out")), ("M", L("選單", "Menu"))];
         if (_stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, L("上最近的車", "Nearest bus")), ("N", L("換街", "New street")), ("M", L("選單", "Menu"))];
         if (_stand != null) return [("", L("轉頭", "Look")), ("E", L("坐下／上下樓", "Sit / stairs")), ("1-5", L("座位", "Seats")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];
         if (_walk != null) return [("", L("轉頭", "Look")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];

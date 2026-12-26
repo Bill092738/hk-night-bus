@@ -21,6 +21,27 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-26 · Taxi?
+
+### Added
+
+- The taxi stand at the terminus is open to people on foot: off the kerb,
+  round the taxis and across the road to the other pavement.
+- The three taxis there have an inside. Point at the left rear door and press
+  E to get in: seat covers, a driver on wooden beads, the meter, the fare
+  table, rain on the windows. The driver has a word to say, and the door lets
+  one out again. The taxis do not drive anywhere yet.
+- Eight adverts for the sides of the buses, from herbal tea to the last
+  episode of a drama. No two buses at the terminus wear the same one, and the
+  next street has them on other buses.
+- Two posters by the stairs of every bus.
+
+### Changed
+
+- The direction signs of the terminus are old enamel, scratched and rusty at
+  the screws, with a small picture beside the words. Lit signs, the board and
+  the stop flags have gathered some dust.
+
 ## 2026-12-26 · Choose the street
 
 ### Added

@@ -102,6 +102,28 @@ public sealed class Walk
         return w;
     }
 
+    /// <summary>Into the back of a taxi: up to the open door, down under the roof and onto the seat. In the space of the taxi, see <see cref="Cab"/>.</summary>
+    public static Walk IntoTaxi(Vector3 eye, float heading)
+    {
+        var w = new Walk(eye, heading);
+        w.Go(Way.Aisle, Cab.Beside, .95f, Quarter * .8f, -.14f, .5f);
+        w.Go(Way.Side, new(-1.10f, 1.34f, -.72f), .55f, Quarter * .8f, -.30f, .4f);
+        w.Go(Way.Side, new(-.66f, 1.17f, -.74f), .50f, Quarter * .5f, -.16f, .4f);
+        w.Go(Way.Sit, Cab.Eye, .9f, 0);
+        w.Stand(Cab.Eye, 0);
+        return w;
+    }
+
+    public static Walk OutOfTaxi()
+    {
+        var w = new Walk(Cab.Eye, 0);
+        w.Go(Way.Rise, new(-.62f, 1.17f, -.76f), .9f, -Quarter * .8f, -.12f);
+        w.Go(Way.Side, new(-1.06f, 1.32f, -.74f), .50f, -Quarter, -.10f, .4f);
+        w.Go(Way.Side, Cab.Beside, .60f, -Quarter, 0, .4f);
+        w.Stand(Cab.Beside, -Quarter);
+        return w;
+    }
+
     /// <summary>The short way round.</summary>
     private float Turned(float to) => _facing += MathF.IEEERemainder(to - _facing, 2 * MathF.PI);
 

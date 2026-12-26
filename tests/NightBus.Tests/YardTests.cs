@@ -56,6 +56,54 @@ public class YardTests
     }
 
     [Fact]
+    public void EveryTaxiCanBeReachedAndWalkedRoundOnEveryStreet()
+    {
+        Parallel.For(1, 40, i =>
+        {
+            var yard = new Yard(new StreetLayout((ulong)i), All);
+            const float D = .12f;
+            var seen = new HashSet<(int, int)> { (0, 0) };
+            var todo = new Queue<(int X, int Y)>([(0, 0)]);
+            // Beside its left rear door, and on the far side of it.
+            var left = Enumerable.Range(0, Cab.Stand.Length).SelectMany(k => new[] { Cab.Beside, new(1.5f, 0, 0) }.Select(p => Cab.OutOf(k, p)).Select(p => new Vector2(p.X, p.Z))).ToHashSet();
+            while (todo.TryDequeue(out var c) && left.Count > 0)
+                foreach (var (dx, dy) in ((int, int)[])[(1, 0), (-1, 0), (0, 1), (0, -1)])
+                {
+                    var n = (c.X + dx, c.Y + dy);
+                    var p = Terminus.Arrival + new Vector2(n.Item1, n.Item2) * D;
+                    if (!yard.Free(p) || !seen.Add(n)) continue;
+                    left.RemoveWhere(q => Vector2.Distance(p, q) < .15f);
+                    todo.Enqueue(n);
+                }
+            Assert.True(left.Count == 0, $"seed {i}: no way to {string.Join(", ", left)}");
+            // Not onto the way of the buses, whatever one does.
+            var at = new Vector2(-8, 100);
+            for (int k = 0; k < 400; k++) at = yard.Step(at, new(.06f, k % 90 < 45 ? .04f : -.04f));
+            Assert.True(at.X <= Yard.StandTo + .001f && yard.Free(at), $"seed {i}: got to {at}");
+        });
+    }
+
+    [Fact]
+    public void OneGetsIntoATaxiThroughItsDoorAndOutAgain()
+    {
+        foreach (var from in (Vector3[])[new(-2.6f, 1.76f, -.4f), new(-1.6f, 1.76f, -1.9f), new(-2.0f, 1.76f, .9f)])
+            foreach (var w in (Walk[])[Walk.IntoTaxi(from, 1.2f), Walk.OutOfTaxi()])
+            {
+                var last = w.Look(1).Eye;
+                while (!w.Done)
+                {
+                    w.Update(1 / 60f);
+                    var e = w.Look(1).Eye;
+                    Assert.True(Vector3.Distance(last, e) < .06f, $"jumps at {e}");
+                    if (e.X > -1 && e.X < -.60f) { Assert.InRange(e.Z, -.92f, -.16f); Assert.InRange(e.Y, .95f, 1.40f); }       // between its frames, under the roof
+                    last = e;
+                }
+                Assert.InRange(w.Seconds, 2, 9);
+            }
+        for (int k = 0; k < Cab.Stand.Length; k++) Assert.True(Vector3.Distance(Cab.Into(k, Cab.OutOf(k, Cab.Eye)), Cab.Eye) < 1e-4f);
+    }
+
+    [Fact]
     public void TheNearestBusIsTheOneOnesPlatformBelongsTo()
     {
         int Near(Vector2 p) => All.MinBy(i => Terminus.Walk(p, i));

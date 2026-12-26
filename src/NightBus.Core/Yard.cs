@@ -55,6 +55,7 @@ public sealed class Yard
                 case "way_sign": foreach (float a in (float[])[-1.35f, 1.35f]) _round.Add((Local(a, 0), .07f)); break;
                 case "info_board": Box(-1.7f, 1.7f, -.12f, .12f); break;
                 case "kiosk": Box(-1.35f, 1.35f, -1.05f, 1.05f); break;
+                case "dt_taxi_stand": _round.Add((new(x, y), .06f)); break;
                 case "dt_bicycle": Box(-.88f, .88f, -.22f, .22f); break;
                 case "dt_timetable": Box(-.28f, .28f, -.10f, .10f); break;
                 case "dt_planter": Box(-.72f, .72f, -.30f, .30f); break;
@@ -69,9 +70,16 @@ public sealed class Yard
 
     public static float Height(Vector2 p) => Terminus.Raised(p) ? StreetLayout.KerbHeight : 0;
 
-    private static Vector2 Within(Vector2 p) => new(Math.Clamp(p.X, StreetLayout.TerminusLeft + .75f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, Terminus.Front - .8f));
+    private const float Edge = Terminus.Front - .8f;
+    /// <summary>In front of the taxi stand one may step off the kerb and walk round the taxis, as far as the pavement across the road; not where the buses come out.</summary>
+    public const float StandFrom = StreetLayout.TerminusLeft + .75f, StandTo = -5.6f, StandFar = Route.SeafrontTo - 2.8f;
 
-    public bool Free(Vector2 p) => Within(p) == p && !_blocks.Any(b => Vector2.Distance(p, Nearest(b, p)) < Shoulder - .001f) && !_round.Any(r => Vector2.Distance(p, r.At) < r.R + Shoulder - .001f);
+    /// <param name="off">Beyond the edge of the forecourt already.</param>
+    private static Vector2 Within(Vector2 p, bool off) => off || p.Y > Edge && p.X is >= StandFrom and <= StandTo
+        ? new(Math.Clamp(p.X, StandFrom, StandTo), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, StandFar))
+        : new(Math.Clamp(p.X, StreetLayout.TerminusLeft + .75f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, Edge));
+
+    public bool Free(Vector2 p) => Within(p, p.Y > Edge) == p && !_blocks.Any(b => Vector2.Distance(p, Nearest(b, p)) < Shoulder - .001f) && !_round.Any(r => Vector2.Distance(p, r.At) < r.R + Shoulder - .001f);
 
     private static Vector2 Nearest(Block b, Vector2 p) => new(Math.Clamp(p.X, b.X0, b.X1), Math.Clamp(p.Y, b.Y0, b.Y1));
 
@@ -82,7 +90,7 @@ public sealed class Yard
         int n = Math.Max(1, (int)MathF.Ceiling(step.Length() / (Shoulder * .5f)));
         for (int i = 0; i < n; i++)
         {
-            var p = Within(from + step / n);
+            var p = Within(from + step / n, from.Y > Edge);
             for (int k = 0; k < 4; k++)
             {
                 foreach (var b in _blocks) p = Push(p, Nearest(b, p), Shoulder);

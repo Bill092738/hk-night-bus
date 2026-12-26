@@ -72,7 +72,20 @@ class Loud:
     """Drawn at twice the size and made smaller at the end, for clean edges. Places are in the same 512 x 800."""
     K = 2
 
-    def __init__(self, colour): self.im = Image.new("RGB", (W * self.K, H * self.K), colour)
+    def __init__(self, colour, size=(W, H)): self.im = Image.new("RGB", (size[0] * self.K, size[1] * self.K), colour)
+
+    def wide(self, name, x, w, top=.5, light=1):
+        """A long picture as high as the sheet or higher; what it does not reach goes on in the colours of its edges."""
+        im = Image.open(P / f"{name}.jpg").convert("RGB"); w *= self.K; x *= self.K; W_, H_ = self.im.size; h = round(im.height * w / im.width); y = round((h - H_) * top)
+        im = im.resize((w, h), Image.LANCZOS).crop((0, y, w, y + H_)).point(lambda v: min(255, int(v * light)))
+        n = 120 * self.K
+        for a, b, at in ((0, x + n, 0), (x + w - n, W_, w - 24)):
+            if x > 0 if at == 0 else x + w < W_: self.im.paste(im.crop((at, 0, at + 24, H_)).resize((1, H_), Image.BOX).filter(ImageFilter.GaussianBlur(9)).resize((b - a, H_)), (a, 0))
+        # A soft seam where the picture ends.
+        m = np.full((H_, w), 255.)
+        if x > 0: m[:, :n] *= np.linspace(0, 1, n)
+        if x + w < W_: m[:, -n:] *= np.linspace(1, 0, n)
+        self.im.paste(im, (x, 0), Image.fromarray(m.astype(np.uint8))); return self
 
     def rays(self, x, y, colour, n=18, turn=0):
         d = ImageDraw.Draw(self.im); k = self.K
@@ -165,3 +178,27 @@ out = Image.new("RGB", (4 * W, 4 * H))
 # A loud one beside a quiet one, all the way.
 for i, k in enumerate([8, 0, 10, 1, 4, 9, 14, 2, 11, 3, 12, 7, 5, 13, 6, 15]): out.paste(ads[k].im, (i % 4 * W, i // 4 * H))
 out.save(A / "textures/ads.jpg", quality=88)
+
+# --- along the sides of the buses: eight, 4.60 x 0.72 m, one below the other. Every bus at the terminus wears another one -----
+BW, BH = 1660, 260; GOLD, CREAM, LEAF = (246, 204, 96), (250, 240, 216), (10, 96, 60)
+def bus(colour=BLACK): return Loud(colour, (BW, BH))
+sides = [
+    bus().wide("bus_tea", 0, 930, .55).words("夜半一杯", 780, 98, 118, CREAM, KAI).words("廿四味　落足料　慢火煎", 780, 206, 36, GOLD).words("合益涼茶", 1356, 98, 132, GOLD, KAI).words("HOP YIK HERBAL TEA", 1356, 206, 34, CREAM),
+    bus((70, 10, 14)).wide("bus_drama", 0, 990, .12).box(960, 0, 1660, 260, (54, 6, 12)).words("恩仇三代　一夜清算", 1310, 34, 36, WHITE, edges=((4, (120, 0, 10)),), space=6).words("潮退之後", 1310, 128, 152, GOLD, edges=((5, (90, 20, 0)), (4, WHITE)), lean=.14, fade=(214, 120, 20))
+        .box(960, 210, 1660, 260, RED).words("今晚十點半　海岸台　大結局", 1310, 234, 38, WHITE),
+    bus().wide("bus_flat", 0, 1660, .62, .92).words("望海。", 830, 104, 128, WHITE, SERIF, space=16).words("泊月居　最後十二伙", 1370, 176, 34, WHITE, SERIF, space=6).words("相片經電腦修飾　景觀以現場為準", 1440, 240, 13, (190, 200, 214)),
+    bus((255, 150, 20)).wide("bus_phone", 0, 1000, .5).words("傾到", 760, 84, 132, WHITE, edges=((8, RED),), tilt=4, tall=1.1).words("天光", 1016, 92, 132, YELLOW, edges=((8, RED),), tilt=-4, tall=1.1).words("凌晨任傾　唔使睇鐘", 880, 214, 46, RED, edges=((5, WHITE),))
+        .star(1254, 126, 112, RED, 20, .86, WHITE).words("$88", 1250, 118, 96, YELLOW, tilt=6).words("月費", 1266, 186, 30, WHITE, tilt=6).box(1392, 0, 1660, 260, BLUE).words("夜話通", 1526, 100, 78, WHITE).words("電話　傳呼　留言", 1526, 186, 28, YELLOW),
+    bus().wide("bus_cruise", 330, 1330, .82).words("有些路，要慢慢走。", 420, 96, 74, CREAM, KAI).words("海旁輪渡　末班十二點半", 420, 192, 34, (170, 196, 232), space=4),
+    bus(YELLOW).wide("bus_noodle", 0, 960, .42).words("大大碗", 1090, 92, 116, RED, edges=((7, WHITE), (5, BLACK)), tilt=-3, tall=1.15).words("食極都仲有", 1100, 212, 54, WHITE, edges=((6, RED),)).star(1384, 130, 88, RED, 18, .84, WHITE).words("$18", 1382, 126, 80, YELLOW, tilt=8)
+        .box(1480, 0, 1660, 260, LEAF).words("燈記", 1570, 70, 78, YELLOW).words("麵家", 1570, 152, 78, YELLOW).words("開到四點", 1570, 222, 34, WHITE),
+    bus((244, 238, 214)).wide("bus_oil", 0, 960, .5).words("清風油", 900, 104, 158, LEAF, KAI, space=10).words("提神醒腦　居家旅行", 900, 214, 40, (70, 80, 60)).words("一滴見效", 1400, 96, 112, RED, KAI).words("暈浪　蚊叮　頭暈身㷫", 1400, 200, 40, LEAF),
+    bus((20, 60, 200)).wide("bus_tutor", 0, 940, .10).words("三大名師", 1090, 84, 122, YELLOW, edges=((7, RED), (4, WHITE)), lean=.12).words("唔係講笑　係講書", 1090, 208, 56, WHITE, edges=((5, (10, 20, 90)),)).box(1400, 0, 1660, 260, (240, 20, 122))
+        .words("明燈", 1530, 72, 88, WHITE).words("夜校", 1530, 160, 88, WHITE).words("中　英　數", 1530, 230, 34, YELLOW),
+]
+out = Image.new("RGB", (2048, 320 * len(sides)))
+for i, b in enumerate(sides):
+    a = np.asarray(b.im.resize((2048, 320), Image.LANCZOS)).astype(float); n = np.random.default_rng(i).random((5, 40)); n = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((2048, 320), Image.BICUBIC)) / 255.
+    foot = np.clip((np.arange(320) - 230) / 90, 0, 1)[:, None] * n            # what the road throws up, worst along the lower edge
+    out.paste(Image.fromarray((a * (.97 - .06 * n - .22 * foot)[..., None]).astype(np.uint8)), (0, i * 320))
+out.save(A / "textures/bus_ads.jpg", quality=90)

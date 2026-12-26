@@ -36,7 +36,7 @@ public readonly record struct Emitter(Vector3 Pos, Vector3 Normal, Vector3 Neon,
 
 /// <summary>A drawn vehicle other than the player's own bus.</summary>
 /// <summary>Anything that moves or is lit like the bus. For Module "walker", Person is an index into Cast.Street and Metres how far they have walked, or -1 standing.</summary>
-public readonly record struct Vehicle(string Module, BusPose Pose, float Cabin, int Person = 0, float Metres = -1, bool Umbrella = false, Livery Livery = Livery.Red, string Blind = "dest");
+public readonly record struct Vehicle(string Module, BusPose Pose, float Cabin, int Person = 0, float Metres = -1, bool Umbrella = false, Livery Livery = Livery.Red, string Blind = "dest", float Door = 0);
 
 /// <summary>Triangles of one kind within one patch of the street, and the sphere around them.</summary>
 public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, int Triangles, Vector3 Centre, float Radius);
@@ -50,6 +50,7 @@ public sealed partial class Street : IDisposable
     public List<Emitter> Moving { get; } = [];
     public IEnumerable<Emitter> AllEmitters => Emitters.Concat(Moving);
     public List<Vehicle> Parked { get; } = [];
+    public ulong Seed => _l.Seed;
     /// <summary>Roof and awning edges that drip.</summary>
     public List<(Vector3 A, Vector3 B)> Eaves { get; } = [];
     public StreetPath Path => _l.Path;
@@ -235,7 +236,8 @@ public sealed partial class Street : IDisposable
             var d = fwd(f);
             return new(f.At(x, 0, z), Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, s, 0);
         }
-        foreach (var (what, x, s, across) in StreetLayout.Waiting) Parked.Add(new(what, Pose(0, x, s, f => across ? -f.Right : f.Forward), what != "bus" ? 0 : .02f, Livery: s > 10 ? Livery.White : Livery.Red, Blind: "dest_none"));
+        // The taxis have doors that open: the game places them, see NightBusGame.Taxi.cs.
+        foreach (var (_, x, s, _) in StreetLayout.Waiting.Where(w => w.Module == "bus")) Parked.Add(new("bus", Pose(0, x, s, f => f.Forward), .02f, Livery: s > 10 ? Livery.White : Livery.Red, Blind: "dest_none"));
         foreach (var j in _l.Route.Junctions.Where(j => !j.Signals))
             foreach (float x in (float[])[14, 20, 33]) Parked.Add(new("taxi", Pose(j.S, j.Right ? x : -x, j.Right ? -2.55f : 2.55f, f => j.Right ? f.Right : -f.Right), 0));
     }

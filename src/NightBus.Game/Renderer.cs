@@ -11,7 +11,7 @@ namespace NightBus.Game;
 
 public readonly record struct View(Vector3 Eye, Vector3 Forward, Vector3 Up, float Fov, bool Inside);
 /// <summary>What the bus and the street are doing this frame. Signals is in NightBus.Core.Lens order.</summary>
-public readonly record struct BusState(float Doors, int LedRow, float[] Signals, Riders Riders = Riders.All, Livery Livery = Livery.Red, string Blind = "dest");
+public readonly record struct BusState(float Doors, int LedRow, float[] Signals, Riders Riders = Riders.All, Livery Livery = Livery.Red, string Blind = "dest", int Cab = -1);
 public readonly record struct BusPose(Vector3 Pos, Vector3 Right, Vector3 Up, Vector3 Forward, float S, float Speed);
 
 /// <summary>Frame order: street, fog, halos, rain, then (inside) cabin and wet glass, then bloom and grading.</summary>
@@ -70,7 +70,47 @@ public sealed class Renderer : IDisposable
         _rain = new(gd, a);
         _white = new(gd, 1, 1); _white.SetData([Color.White]);
         (_world, _road, _bus, _glow, _post) = (a.Effect("World"), a.Effect("Road"), a.Effect("Bus"), a.Effect("Glow"), a.Effect("Post"));
-        foreach (string v in (string[])["bus", "bus_door", "taxi", "van", "lorry", "minibus"]) _vehicles[v] = BuildVehicle(v, a.Modules[v]);
+        foreach (string v in (string[])["bus", "bus_door", "taxi", "van", "lorry", "minibus", "taxi_open", "taxi_door", "taxi_in", "taxi_door_in", "taxi_man0", "taxi_man1", "taxi_man2"]) _vehicles[v] = BuildVehicle(v, a.Modules[v]);
+        // What is pasted along the sides of a bus is a picture of its own, one of several: see make_pictures.py.
+        using (var sheet = System.Text.Json.JsonDocument.Parse(File.ReadAllText(a.Path("textures/ext_sheet.json"))))
+        {
+            float[] cell = [.. sheet.RootElement.GetProperty("advert").EnumerateArray().Select(v => v.GetSingle())];
+            var pasted = a.Modules["bus"].Where(p => p.Material == "ext_sheet").SelectMany(p => Enumerable.Range(0, p.Pos.Length / 3).Where(t => Enumerable.Range(t * 3, 3).All(i => p.Uv[i].Y > cell[1] - .01f && p.Uv[i].Y < cell[3] + .01f)).SelectMany(t => new[] { t * 3, t * 3 + 1, t * 3 + 2 }).Select(i => (p, i))).ToArray();
+            // Two posters on the panel of the stairs, where people get on. The wall behind them knows its light already.
+            var panel = a.Modules["bus"].Where(p => p.Material == "cabin_wall" && p.Map != null).SelectMany(p => Enumerable.Range(0, p.Pos.Length / 3).Select(t => (P: p, T: t * 3)))
+                .Where(q => Enumerable.Range(q.T, 3).All(i => Math.Abs(q.P.Pos[i].X - StairPanel) < .004f) && q.P.Normal[q.T].X < -.9f).ToArray();
+            Vector2? Lit(Vector3 at)
+            {
+                foreach (var (p, t) in panel)
+                {
+                    Vector2 A = new(p.Pos[t].Z, p.Pos[t].Y), B = new(p.Pos[t + 1].Z, p.Pos[t + 1].Y), C = new(p.Pos[t + 2].Z, p.Pos[t + 2].Y), q = new(at.Z, at.Y);
+                    float Cross(Vector2 u, Vector2 v) => u.X * v.Y - u.Y * v.X;
+                    float all = Cross(B - A, C - A), b = Cross(q - A, C - A) / all, c = Cross(B - A, q - A) / all;
+                    if (b >= -.001f && c >= -.001f && b + c <= 1.001f) return p.Map![t] * (1 - b - c) + p.Map[t + 1] * b + p.Map[t + 2] * c;
+                }
+                return null;
+            }
+            for (int k = 0; k < Adverts; k++)
+            {
+                List<Vector3> pos = []; List<Vector2> uv = [], map = [];
+                for (int i = 0; i < 2; i++)
+                {
+                    // Bus space has the front at -z; whoever looks at the panel from the aisle sees the front on their left.
+                    var (z, y, w, h) = i == 0 ? (-2.98f, 1.50f, .40f, .62f) : (-2.46f, 1.32f, .40f, .62f);
+                    int cell16 = (k * 5 + i * 7 + 2) % 16;
+                    Vector3 Corner(float u, float v) => new(StairPanel - .004f, y + h * (.5f - v), z + w * (u - .5f));
+                    foreach (var (u, v) in ((float, float)[])[(0, 1), (1, 1), (1, 0), (0, 1), (1, 0), (0, 0)])
+                    {
+                        if (Lit(Corner(u, v)) is not { } light) { pos.Clear(); uv.Clear(); map.Clear(); break; }
+                        pos.Add(Corner(u, v)); uv.Add(new((cell16 % 4 + .005f + u * .99f) / 4, (cell16 / 4 + .005f + v * .99f) / 4)); map.Add(light);
+                    }
+                }
+                if (pos.Count > 0) _vehicles[$"bus_poster{k}"] = BuildVehicle($"bus_poster{k}", [new("ads", Vector3.One, [.. pos], [.. pos.Select(_ => -Vector3.UnitX)], [.. uv], Map: [.. map])]);
+            }
+            for (int k = 0; k < Adverts; k++)
+                _vehicles[$"bus_ad{k}"] = BuildVehicle($"bus_ad{k}", [new("bus_ads", Vector3.One, [.. pasted.Select(q => q.p.Pos[q.i] + q.p.Normal[q.i] * .002f)], [.. pasted.Select(q => q.p.Normal[q.i])],
+                    [.. pasted.Select(q => new Vector2(Math.Clamp((q.p.Uv[q.i].X - cell[0]) / (cell[2] - cell[0]), .001f, .999f), (k + Math.Clamp((q.p.Uv[q.i].Y - cell[1]) / (cell[3] - cell[1]), .012f, .988f)) / Adverts))])]);
+        }
         // Private cars have the shape of the taxi in other paint, without the light on the roof.
         Vector3[] paints = [new(.36f, .37f, .38f), new(.018f, .02f, .03f), new(.46f, .46f, .44f), new(.03f, .06f, .15f)];
         for (int i = 0; i < paints.Length; i++) { var paint = paints[i]; _vehicles[$"car{i}"] = BuildVehicle("taxi", a.Modules["taxi"].Where(p => p.Material is not ("em_warm" or "steel")).Select(p => p.Material is "taxi_red" or "taxi_silver" ? p with { Color = paint } : p)); }
@@ -78,6 +118,10 @@ public sealed class Renderer : IDisposable
         _tubeScale = scales.RootElement.GetProperty("tubes").GetSingle(); _windowScale = scales.RootElement.GetProperty("windows").GetSingle();
         _shadows = new(gd, ShadowW * 2, ShadowH * 4, false, SurfaceFormat.Single, DepthFormat.Depth24);
     }
+
+    private const int Adverts = 8;
+    private const float StairPanel = .265f;     // as in build_bus.py
+    private int _advert, _adsFrom;
 
     private const int StrideShots = 36;
     private readonly Dictionary<(int, int, bool), List<(VertexBuffer Vb, IndexBuffer Ib, string Tex)>> _walkers = [];
@@ -124,18 +168,20 @@ public sealed class Renderer : IDisposable
     private void Samplers() { for (int i = 0; i < 16; i++) _gd.SamplerStates[i] = SamplerState.LinearClamp; }
 
     /// <summary>Which clothes a part needs bound; anything that is not a person takes whatever is there.</summary>
-    private static string Cloth(Part p) => p.Material.StartsWith("who") ? p.Material : p.Material == "cab_dials" ? "cab_sheet" : p.Material.StartsWith("cab_") || p.Material == "ext_sheet" ? p.Material : "who_" + Cast.Driver;
+    private static string Cloth(Part p) => p.Material.StartsWith("who") ? p.Material : p.Material == "cab_dials" ? "cab_sheet" : p.Material == "cab_taxi_lit" ? "cab_taxi" : p.Material.StartsWith("cab_") || p.Material is "ext_sheet" or "bus_ads" or "ads" ? p.Material : "who_" + Cast.Driver;
 
     private static IEnumerable<Vtx> Vertices(string name, Part p)
     {
-        bool small = name is not ("bus" or "bus_door"), outside = small || p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest" || p.Material.StartsWith("ext_");
-        float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, "mini_window" => .22f, "cab_dials" => 1.2f, _ => 0 };
-        bool textured = p.Material.StartsWith("cab_") || p.Material == "ext_sheet";
-        var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, small ? 2 : outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : p.Material.StartsWith("who") ? 3 : textured ? 4 : 0,
-            p.Material switch { "bus_paint" => .55f, "bus_trim" => .56f, "ext_black" => .75f, "ext_chrome" => .95f, "ext_lens" or "ext_amber" => .8f, "ext_grey" => .35f, "ext_sheet" => .4f, "ext_tyre" => .08f, "cab_rail" => .6f, "metal_dark" => .6f, "shell" => .45f, "red_box" => .5f, "cab_floor" => .42f, "ledge" => .4f, "bus_black" => .4f, "cab_sheet" => .35f, "cabin_wall" => .3f, "cab_seat" => .22f, _ => 0 });
+        // Inside a taxi the light is known at every corner; its shell is looked at from close by, so it shines like the bus.
+        bool room = name is "taxi_in" or "taxi_door_in" || name.StartsWith("taxi_man"), polished = name is "taxi_open" or "taxi_door";
+        bool small = !name.StartsWith("bus"), outside = small || p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest" or "bus_ads" || p.Material.StartsWith("ext_");
+        float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, "mini_window" => .22f, "cab_dials" => 1.2f, "cab_taxi_lit" => .38f, "em_dome" => -3, _ => 0 };
+        bool textured = p.Material.StartsWith("cab_") || p.Material is "ext_sheet" or "bus_ads" or "ads";
+        var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, room ? 3 : polished ? 1 : small ? 2 : outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : p.Material.StartsWith("who") ? 3 : textured ? 4 : 0,
+            p.Material switch { "taxi_red" => .50f, "taxi_silver" => .45f, "cab_vinyl" => .4f, "bus_paint" => .55f, "bus_trim" => .56f, "ext_black" => .75f, "ext_chrome" => .95f, "ext_lens" or "ext_amber" => .8f, "ext_grey" => .35f, "ext_sheet" or "bus_ads" => .4f, "ext_tyre" => .08f, "cab_rail" => .6f, "metal_dark" => .6f, "shell" => .45f, "red_box" => .5f, "cab_floor" => .42f, "ledge" => .4f, "bus_black" => .4f, "cab_sheet" => .35f, "cabin_wall" => .3f, "cab_seat" => .22f, _ => 0 });
         for (int i = 0; i < p.Pos.Length; i++)
             yield return new Vtx { Pos = p.Pos[i], Normal = p.Normal[i], Uv = p.Uv[i], Tint = textured ? Color.White : new Color(p.Color.X, p.Color.Y, p.Color.Z), Fx = fx,
-                Light = p.Map is { } m && m[i].X >= 0 ? new(m[i].X, m[i].Y, 1, 0) : default };
+                Light = room && p.Light is { } l ? new(l[i].X, l[i].Y, l[i].Z, 0) : p.Map is { } m && m[i].X >= 0 ? new(m[i].X, m[i].Y, 1, 0) : default };
     }
 
     private List<(bool, bool, VertexBuffer, int, string)> BuildVehicle(string name, IEnumerable<Part> model)
@@ -185,6 +231,7 @@ public sealed class Renderer : IDisposable
     public void Draw(Street street, Preset p, View view, BusPose bus, BusState state, IReadOnlyList<Vehicle> traffic, Weather weather, float time, float fade)
     {
         var eye = view.Eye;
+        _adsFrom = (int)(street.Seed % Adverts);
         var right = Vector3.Normalize(Vector3.Cross(view.Forward, view.Up));
         var up = Vector3.Cross(right, view.Forward);
         float aspect = Output.Width / (float)Output.Height, tan = MathF.Tan(view.Fov / 2);
@@ -257,9 +304,16 @@ public sealed class Renderer : IDisposable
         foreach (var v in street.Parked.Concat(traffic))
         {
             if (!Shows(v.Pose.Pos + Vector3.UnitY * 2, 7)) continue;
-            SetupBus(street, p, v.Pose, sodium, ambient, state.Signals, v.Cabin, null);
+            SetupBus(street, p, v.Pose, sodium, ambient, state.Signals, v.Cabin, null, v.Module == "taxi_open");
             Dress(v.Livery, v.Blind);
             if (v.Module == "walker") { DrawWalker(v); continue; }
+            if (v.Module == "taxi_open")
+            {
+                DrawVehicle("taxi_open", v.Pose, "", Premultiplied);
+                DrawVehicle("taxi_door", TaxiDoor(v), "", Premultiplied);
+                if (v.Person != state.Cab) DrawTaxiInside(v, "GlassOut", Premultiplied);      // from its own seat it comes last, with the rain on its windows
+                continue;
+            }
             DrawVehicle(v.Module, v.Pose, "GlassOut", Premultiplied);
             if (v.Module == "bus") DrawDoors(v.Pose, 0, "GlassOut", Premultiplied);
         }
@@ -278,7 +332,7 @@ public sealed class Renderer : IDisposable
 
         // 4. cabin and glass, drawn over the finished street
         var final = _fogged;
-        if (view.Inside)
+        if (view.Inside || state.Cab >= 0)
         {
             Set(_bus, "ViewProj", vp);
             Pass("Down", _fogged, _down[0]); Pass("Down", _down[0], _down[1]); Pass("Down", _down[1], _down[2]); Pass("Up", _down[2], _up[1]);
@@ -287,8 +341,17 @@ public sealed class Renderer : IDisposable
             Fullscreen("Copy", _fogged);
             Set(_bus, "SceneTex", _fogged); Set(_bus, "BlurTex", _up[1]);
             Set(_bus, "MirrorL", _mirrors[0]); Set(_bus, "MirrorR", _mirrors[1]); Set(_bus, "MirrorF", _mirrors[2]); Set(_bus, "WindowReflection", Size.Mirrors > 0 ? p.WindowReflection : 0);
-            DrawVehicle("bus", bus, "Glass", BlendState.Opaque, riders: state.Riders == Riders.All);
-            DrawDoors(bus, state.Doors, "Glass", BlendState.Opaque);
+            if (view.Inside)
+            {
+                DrawVehicle("bus", bus, "Glass", BlendState.Opaque, riders: state.Riders == Riders.All);
+                DrawDoors(bus, state.Doors, "Glass", BlendState.Opaque);
+            }
+            else
+            {
+                var taxi = traffic.First(v => v.Module == "taxi_open" && v.Person == state.Cab);
+                SetupBus(street, p, taxi.Pose, sodium, ambient, state.Signals, taxi.Cabin, null, true); Set(_bus, "WindowReflection", 0f);
+                DrawTaxiInside(taxi, "Glass", BlendState.Opaque);
+            }
             final = _cabin;
         }
 
@@ -421,10 +484,11 @@ public sealed class Renderer : IDisposable
     private void Dress(Livery livery, string blind)
     {
         var (main, second, style) = Coats[livery];
+        _advert = (_adsFrom + (int)livery * 3) % Adverts;       // no two alike at the terminus, and others on the next street
         Set(_bus, "Coat1", main); Set(_bus, "Coat2", second); Set(_bus, "CoatStyle", style); Set(_bus, "Tex", _a.Textures[blind]);
     }
 
-    private void SetupBus(Street street, Preset p, BusPose bus, Vector3 sodium, Vector3 ambient, float[] signals, float cabin, Vector3? eye)
+    private void SetupBus(Street street, Preset p, BusPose bus, Vector3 sodium, Vector3 ambient, float[] signals, float cabin, Vector3? eye, bool low = false)
     {
         var light = eye == null ? _otherLight : _light;
         light.Update(street, p, bus, sodium, ambient, signals, eye);
@@ -439,10 +503,10 @@ public sealed class Renderer : IDisposable
         // Light through the windows, sampled at the camera's part of the street: this is what sweeps across the cabin.
         Vector3 Side(int s)
         {
-            Vector3 at = bus.Pos + bus.Right * (s * 1.4f) + bus.Up * 3.3f + bus.Forward * 3.5f, sum = default;
+            Vector3 at = bus.Pos + bus.Right * (s * 1.4f) + bus.Up * (low ? 1.3f : 3.3f) + bus.Forward * (low ? 0 : 3.5f), sum = default;
             foreach (var e in street.Emitters)
             {
-                if (Math.Abs(e.S - bus.S - 3.5f) > 16) continue;
+                if (Math.Abs(e.S - bus.S - (low ? 0 : 3.5f)) > 16) continue;
                 var d = e.Pos - at;
                 float d2 = d.LengthSquared();
                 float facing = Math.Clamp(Vector3.Dot(d, bus.Right * s) / MathF.Sqrt(d2) * .7f + .3f, 0, 1);
@@ -466,11 +530,27 @@ public sealed class Renderer : IDisposable
         }
     }
 
+    /// <summary>The left rear door of a taxi that can be got into, open as far as it says.</summary>
+    private static BusPose TaxiDoor(Vehicle v)
+    {
+        var at = v.Pose;
+        float k = Math.Clamp(v.Door, 0, 1), angle = k * k * (3 - 2 * k) * Cab.Swing;
+        var fwd = at.Forward * MathF.Cos(angle) + at.Right * MathF.Sin(angle);
+        return at with { Pos = at.Pos + at.Right * Cab.Hinge.X + at.Forward * Cab.Hinge.Z, Forward = fwd, Right = Vector3.Cross(fwd, at.Up) };
+    }
+
+    private void DrawTaxiInside(Vehicle v, string glass, BlendState blend)
+    {
+        DrawVehicle($"taxi_man{v.Person % 3}", v.Pose, "", blend);
+        DrawVehicle("taxi_door_in", TaxiDoor(v), glass, blend);
+        DrawVehicle("taxi_in", v.Pose, glass, blend);
+    }
+
     /// <param name="glass">Technique for the panes, or empty to leave them out.</param>
     /// <param name="riders">With the passengers of the upper deck.</param>
     private void DrawVehicle(string name, BusPose at, string glass, BlendState glassBlend, string body = "Body", bool riders = true)
     {
-        SetWorld(at, name is "bus" or "bus_door" ? 1 : -1);
+        SetWorld(at, name.StartsWith("bus") ? 1 : -1);
         _gd.RasterizerState = RasterizerState.CullNone;
         foreach (var (isGlass, rider, vb, tris, tex) in _vehicles[name])
         {
@@ -486,6 +566,9 @@ public sealed class Renderer : IDisposable
             _gd.SetVertexBuffer(vb);
             _gd.DrawPrimitives(PrimitiveType.TriangleList, 0, tris);
         }
+        if (name != "bus" || body != "Body") return;
+        DrawVehicle($"bus_ad{_advert}", at, "", glassBlend);
+        if (_vehicles.ContainsKey($"bus_poster{_advert}")) DrawVehicle($"bus_poster{_advert}", at, "", glassBlend);
     }
 
     /// <summary>Vehicles face -Z in their own space, like any glTF model; taxis and people were modelled like street furniture, facing +Z (flip -1).</summary>

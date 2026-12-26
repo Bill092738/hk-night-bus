@@ -90,7 +90,7 @@ The keys that work are listed along the bottom of the picture; the settings can 
 | Mouse | Look around |
 | 1–5 | Walk to a seat: three upstairs, two downstairs |
 | W A S D | Walk, at the terminus; Shift hurries, Space takes the nearest bus |
-| E / click | Use what the dot is on: a bus door, the board, the stairs, a seat. Space while walking sits down at once |
+| E / click | Use what the dot is on: a bus door, the door of a taxi and its driver, the board, the stairs, a seat. Space while walking sits down at once |
 | C | Watch from the street |
 | Space | Stop or start the bus |
 | R | Weather: automatic, clear, light, moderate, heavy, storm |

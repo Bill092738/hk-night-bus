@@ -1,7 +1,11 @@
 namespace NightBus.Core;
 
 /// <summary>Where the ears are and what goes on around them.</summary>
-public readonly record struct Hearing(bool Inside, bool UpperDeck, float Rain, float Wet, float Speed, float Doors, bool Storm);
+public readonly record struct Hearing(bool Inside, bool UpperDeck, float Rain, float Wet, float Speed, float Doors, bool Storm)
+{
+    /// <summary>In a parked taxi: an engine somewhere outside, and the roof close above.</summary>
+    public bool Taxi { get; init; }
+}
 
 /// <summary>How loud, how muffled and how fast each loop plays, and when the single sounds are due. No sound is made here.</summary>
 public static class Soundscape
@@ -16,7 +20,7 @@ public static class Soundscape
     }
 
     /// <summary>Rain on the roof, right above the upper deck.</summary>
-    public static Level Roof(Hearing h) => new(h.Inside ? MathF.Pow(h.Rain, .8f) * (h.UpperDeck ? .85f : .22f) : 0, h.UpperDeck ? 20000 : 1500);
+    public static Level Roof(Hearing h) => new(h.Inside ? MathF.Pow(h.Rain, .8f) * (h.UpperDeck ? .85f : h.Taxi ? .70f : .22f) : 0, h.UpperDeck ? 20000 : h.Taxi ? 9000 : 1500);
 
     /// <summary>The night when it is not raining over it.</summary>
     public static Level City(Hearing h) => new((1 - .7f * h.Rain) * (h.Inside ? .35f + .35f * h.Doors : .8f), h.Inside ? float.Lerp(900, 12000, h.Doors) : 20000);
@@ -36,6 +40,7 @@ public static class Soundscape
     /// <summary>The engine sits at the back of the lower deck.</summary>
     public static Level Engine(Hearing h)
     {
+        if (h.Taxi) return new(.10f, 900, .9f);
         float r = Revs(h.Speed), work = Math.Clamp(h.Speed / 3, 0, 1);
         return new((h.UpperDeck ? .36f : .55f) * (h.Inside ? 1 : 0) * (.75f + .35f * work), h.UpperDeck ? 1800 : 6000, r);
     }

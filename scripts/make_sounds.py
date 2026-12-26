@@ -10,7 +10,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/"
-SOURCES = {"heavy_rain": "dev/380153", "patter": "eval/238016", "car_roof": "dev/369492", "bus_inside": "dev/379379", "bus_outside": "dev/379383", "door_open": "dev/379372",
+SOURCES = {"car_open": "dev/86229", "car_shut": "dev/50698", "heavy_rain": "dev/380153", "patter": "eval/238016", "car_roof": "dev/369492", "bus_inside": "dev/379379", "bus_outside": "dev/379383", "door_open": "dev/379372",
            "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "step1": "dev/32635", "step2": "dev/32642", "step3": "dev/32643", "step4": "dev/32644", "city": "eval/344573"}
 RATE = 44100
 rng = np.random.default_rng(28)
@@ -100,7 +100,15 @@ def main(d):
     for i in range(1, 5):                   # one shoe at a time; the game varies and alternates them
         k = shape(x(f"step{i}"), [(50, -18), (110, 0), (3500, 0), (9000, -14)]); k = k[max(0, np.argmax(np.abs(k) > .08 * np.abs(k).max()) - 150):][:int(.42 * RATE)]
         save(f"step{i}", ends(k, .002, .12), peak=.7)
+    car(d)
     made()
+
+
+def car(d):
+    """The door of a taxi: the catch, and the thud."""
+    for name, long in (("car_open", .9), ("car_shut", .8)):
+        y = shape(load(d, name), [(40, -18), (80, 0), (6000, 0), (14000, -10)]); at = int(np.argmax(np.abs(y))); a = max(0, at - int((.35 if name == "car_open" else .12) * RATE))
+        save(name, ends(y[a:a + int(long * RATE)], .01, .25), peak=.7)
 
 
 def made():

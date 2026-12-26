@@ -5,6 +5,24 @@
   "size": "1024x1024",
   "prompt": "A living room with a small red household altar glowing with two red electric candles, oranges on a plate, incense, wooden folding chairs, a cabinet full of crockery. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
  },
+ "arcade": {
+  "model": "Z-Image-Turbo",
+  "seed": 29,
+  "size": "1024x1024",
+  "prompt": "A video game arcade: two rows of old arcade cabinets with glowing abstract screens along both walls, small round stools, dark ceiling with purple tubes. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "bakery": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A bakery: trays of golden buns, egg tarts and sponge cakes in glass cabinets on both sides, warm light, white tiles, a counter with a scale. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "billiards": {
+  "model": "Z-Image-Turbo",
+  "seed": 29,
+  "size": "1024x1024",
+  "prompt": "A billiard hall: two snooker tables with green cloth under low hanging lamps, cue racks and a wooden scoreboard on the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
  "books": {
   "model": "Z-Image-Turbo",
   "seed": 28,
@@ -17,11 +35,83 @@
   "size": "1024x1024",
   "prompt": "A crammed bedroom with a steel bunk bed, folded quilts, a desk with a lamp, cardboard boxes and suitcases stacked up to the ceiling. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
  },
+ "bus_cruise": {
+  "model": "Z-Image-Turbo",
+  "seed": 42,
+  "size": "1792x512",
+  "prompt": "A brightly lit white passenger ferry with rows of round windows sailing at night on a dark sea at the right, golden reflections on the water, big full moon, deep blue sky with much empty space at the left. Painted travel poster, wide panorama. No writing, no flag, no logo."
+ },
+ "bus_drama": {
+  "model": "Z-Image-Turbo",
+  "seed": 43,
+  "size": "1792x512",
+  "prompt": "Three Chinese actors in a tense family drama, shown from the chest up side by side: a stern old man in a dark silk jacket, a tearful young woman with long hair, an angry young man in a grey suit. Dramatic dark red and gold background with light rays and sparks. Television publicity still of the early 2000s, glossy studio light, saturated colours. No writing, no logo."
+ },
+ "bus_flat": {
+  "model": "Z-Image-Turbo",
+  "seed": 42,
+  "size": "1792x512",
+  "prompt": "Harbour seen at dusk from the living room balcony of a high new apartment, calm water, distant lights on hills, a glass of wine on the railing at the left, pale blue and pink sky. Very clean, elegant, much empty sky, wide panorama photograph. No people, no writing."
+ },
+ "bus_noodle": {
+  "model": "Z-Image-Turbo",
+  "seed": 43,
+  "size": "1792x512",
+  "prompt": "A huge bowl of egg noodles with prawn dumplings and a pair of chopsticks lifting the noodles high, soup splashing, at the right; at the left a chubby middle-aged Chinese cook in a white cap laughing with his mouth wide open and a thumb up. Bright yellow background, comic, wide-angle flash photograph. No writing."
+ },
+ "bus_oil": {
+  "model": "Z-Image-Turbo",
+  "seed": 41,
+  "size": "1792x512",
+  "prompt": "A small green glass medicine bottle with a gold cap and a blank cream label at the left, with green light rays bursting from behind it, white jasmine flowers around it, old-fashioned Hong Kong print advertisement, airbrushed illustration, cream and green, wide panorama. No writing."
+ },
+ "bus_phone": {
+  "model": "Z-Image-Turbo",
+  "seed": 43,
+  "size": "1792x512",
+  "prompt": "Three generic silver, red and white flip mobile phones of 2004 standing open at the left, small colour screens glowing blue, splashes of water flying round them, bright orange and yellow background with speed lines. Wide panorama, the right half is only background. Studio product photograph. No writing, no logo, blank keys."
+ },
+ "bus_tea": {
+  "model": "Z-Image-Turbo",
+  "seed": 43,
+  "size": "1792x512",
+  "prompt": "A white porcelain bowl of dark brown herbal tea with rising steam at the left, dried chrysanthemum, liquorice slices, red dates and dried herbs scattered around it on dark green lacquered wood. The right two thirds are empty dark green lacquer in soft light. Warm rim light, rich food photograph, wide panorama. No writing."
+ },
+ "bus_tutor": {
+  "model": "Z-Image-Turbo",
+  "seed": 43,
+  "size": "1792x512",
+  "prompt": "Three young Chinese teachers standing shoulder to shoulder with folded arms, shown from the waist up: a man in a white suit with gelled hair, a woman in a red blazer with glasses, a man in a black suit with a purple tie. Confident smiles, posing like pop stars. Blue background with white light beams. Television publicity still of the early 2000s, glossy studio light, saturated colours. No writing, no logo."
+ },
+ "cafe": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "An empty old Hong Kong cafe: green vinyl booths and formica tables along both walls, folding stools, glass sugar pots, a small tiled counter with a steel tea urn at the back, ceiling fans. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
  "child": {
   "model": "Z-Image-Turbo",
   "seed": 28,
   "size": "1024x1024",
   "prompt": "A child's room with a small bed, many soft toys, a paper lantern lamp, a shelf with toys, drawings on the wall, warm orange light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "chiuchow": {
+  "model": "Z-Image-Turbo",
+  "seed": 29,
+  "size": "1024x1024",
+  "prompt": "A cooked food stall shop: braised geese hanging on hooks behind a steamed-up glass counter, steel trays of cold crab and tofu, a round chopping block, white tiles. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "congee": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A congee and noodle shop: a steamy open kitchen at the back with big steel pots, stacks of white bowls, small square tables with chopstick holders, white wall tiles. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "cry": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A chubby middle-aged Chinese man in a white vest crying big tears of joy with his mouth full, holding chopsticks and a plate of baked pork chop rice towards the viewer. Comically exaggerated expression, wide-angle portrait, plain bright yellow background, flash photograph, television commercial of the early 2000s."
  },
  "dining": {
   "model": "Z-Image-Turbo",
@@ -29,17 +119,59 @@
   "size": "1024x1024",
   "prompt": "A round folding dining table with a pink plastic cloth, dishes and bowls, red plastic stools, a refrigerator with magnets, a cabinet with jars, a yellow bulb. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
  },
+ "fashion": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A ladies' fashion boutique: racks of sequined dresses and blouses on both walls, two headless mannequins in evening dresses, a big mirror at the back, pink curtains. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "ferry": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "An old cream-coloured harbour ferry with a dark red hull and one black funnel at dusk, layered blue mountains, orange sky. Gouache painting, calm dark water in the lower third. The picture fills the frame to its edges."
+ },
  "fish": {
   "model": "Z-Image-Turbo",
   "seed": 28,
   "size": "1024x1024",
   "prompt": "A living room with a big glowing aquarium with goldfish, a rattan armchair, many potted plants, a wall unit with ornaments, yellow light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
  },
+ "fruit": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A fruit shop: pyramids of oranges, apples, dragon fruit and pomelos on slanted stands on both sides, red plastic lampshades hanging above, cardboard boxes at the back. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "grocer": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A convenience store: a narrow aisle between shelves of plain colourful packets, tins and bottles, glass door refrigerators full of drinks along the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
  "hall": {
   "model": "Z-Image-Turbo",
   "seed": 28,
   "size": "1024x1024",
   "prompt": "A narrow corridor with green painted walls and a white upper half, wooden doors with folding metal gates, shoes on racks, a bicycle, umbrellas, one bulb. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "herbal": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A black pottery bowl of dark steaming herbal tea on a wooden table, dried chrysanthemums and roots around it, deep green background, a full yellow moon behind the steam. Product photograph, the lower third is plain dark wood. The picture fills the frame to its edges."
+ },
+ "herbs": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A Chinese medicine shop: a back wall of small dark wooden drawers, glass jars with dried roots and mushrooms on all shelves, a brass scale on the counter. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "keys": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A locksmith's booth: hundreds of blank brass keys on hooks covering the back wall and both side walls, padlocks, a key cutting machine and a vice on a small counter. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
  },
  "kitchen": {
   "model": "Z-Image-Turbo",
@@ -65,95 +197,23 @@
   "size": "1024x1024",
   "prompt": "A square mahjong table covered with tiles under a low hanging lamp, stools around it, a thermos flask, plates with peanuts, a cabinet with glasses behind. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
  },
- "office": {
+ "mahjong_hall": {
   "model": "Z-Image-Turbo",
   "seed": 28,
   "size": "1024x1024",
-  "prompt": "A small crammed office: a grey steel desk, a bulky CRT computer monitor, folders on shelves, filing cabinets, a water dispenser, a wall fan, cold fluorescent light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+  "prompt": "An empty mahjong parlour: four green felt tables with ivory tiles and folding chairs, red patterned carpet, mirrors on the walls, ceiling fans. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
  },
- "old": {
+ "money": {
   "model": "Z-Image-Turbo",
-  "seed": 28,
+  "seed": 29,
   "size": "1024x1024",
-  "prompt": "An old person's bedroom: an iron bed with a flowered quilt, an enamel basin, a radio, a wooden wardrobe with a mirror, family pictures on the wall, medicine bottles, a dim lamp. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+  "prompt": "A money changer: a counter with a thick glass window across the back, a grey steel safe behind it, a calculator, a potted plant, wood panelling, a clock on the wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
  },
- "sewing": {
+ "net": {
   "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A home workshop with an old sewing machine, rolls of cloth on shelves, reels of thread on the wall, a dress form, clothes on a rail, bright fluorescent light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
- },
- "store": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A storage room full of cardboard boxes, paint tins, a ladder, a rolled carpet, an old fan, birdcages, a dim bare bulb. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
- },
- "tv": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A dark living room in the pale blue glow of an old CRT television in the corner, a sofa with cushions, a low table with cups, a curtain, everything else in shadow. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
- },
- "bakery": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A bakery: trays of golden buns, egg tarts and sponge cakes in glass cabinets on both sides, warm light, white tiles, a counter with a scale. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "herbs": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A Chinese medicine shop: a back wall of small dark wooden drawers, glass jars with dried roots and mushrooms on all shelves, a brass scale on the counter. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "paper": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A stationery shop: stacks of notebooks, pens in cups, rolls of coloured paper, school bags, toys in clear bags hanging on the walls. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "repair": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "An electronics repair shop: old radios, CRT televisions, amplifiers and electric fans piled up to the ceiling, a workbench with a lamp and a soldering iron. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "tailor": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A tailor's shop: rolls of suit cloth on shelves, a cutting table with scissors and chalk, jackets on dress forms, a long mirror. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "tea": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A herbal tea shop: big shining brass urns on a counter with green tiles, rows of white bowls, mirrors on the walls, steam, an electric fan. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "tools": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A hardware shop: buckets, brooms, coils of hose, ropes, drawers with screws, light bulbs, pans, everything hanging from the ceiling and the walls. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "video": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A video rental shop: shelves of plain coloured cases from floor to ceiling, a counter at the back with two CRT televisions, a gumball machine. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "ferry": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
+  "seed": 29,
   "size": "832x1296",
-  "prompt": "An old cream-coloured harbour ferry with a dark red hull and one black funnel at dusk, layered blue mountains, orange sky. Gouache painting, calm dark water in the lower third. The picture fills the frame to its edges."
- },
- "herbal": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "832x1296",
-  "prompt": "A black pottery bowl of dark steaming herbal tea on a wooden table, dried chrysanthemums and roots around it, deep green background, a full yellow moon behind the steam. Product photograph, the lower third is plain dark wood. The picture fills the frame to its edges."
+  "prompt": "A skinny young Chinese man with messy hair and headphones, wide-awake staring eyes and an open mouth, both hands on a beige computer keyboard, lit from below in cyan. Comically exaggerated, plain black background, wide-angle flash photograph."
  },
  "noodles": {
   "model": "Z-Image-Turbo",
@@ -161,11 +221,76 @@
   "size": "832x1296",
   "prompt": "A white bowl of instant noodles with a soft egg and spring onions, chopsticks lifting the noodles, steam, bright red background. Appetising food photograph from the 2000s, plain red in the lower third. The picture fills the frame to its edges."
  },
+ "office": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A small crammed office: a grey steel desk, a bulky CRT computer monitor, folders on shelves, filing cabinets, a water dispenser, a wall fan, cold fluorescent light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
  "oil": {
   "model": "Z-Image-Turbo",
   "seed": 28,
   "size": "832x1296",
   "prompt": "A small clear glass bottle of green oil among fresh eucalyptus and mint leaves, soft light, pale green background. Old-fashioned hand-tinted photograph, plain pale green in the lower third. The picture fills the frame to its edges."
+ },
+ "old": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "An old person's bedroom: an iron bed with a flowered quilt, an enamel basin, a radio, a wooden wardrobe with a mirror, family pictures on the wall, medicine bottles, a dim lamp. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "paper": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A stationery shop: stacks of notebooks, pens in cups, rolls of coloured paper, school bags, toys in clear bags hanging on the walls. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "pawn": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "An old pawnshop: a very high dark red wooden counter with iron bars across the whole back wall, a bare green wall on both sides, a single wooden bench. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "plate_blue1": {
+  "model": "FLUX.2-klein-4B",
+  "seed": 21,
+  "size": "1536x256",
+  "prompt": "Straight-on photograph of this exact empty dark blue enamelled steel sign with its thin white border line, filling the whole picture edge to edge. Fifteen years outdoors: fine scratches, faint rain stains, small rusty screws in the four corners, a few tiny chips along the edge. Completely blank, no words, no symbols. Even light.",
+  "from": "a flat rectangle of that colour with a thin white border"
+ },
+ "plate_blue2": {
+  "model": "FLUX.2-klein-4B",
+  "seed": 22,
+  "size": "1536x256",
+  "prompt": "Straight-on photograph of this exact empty dark blue enamelled steel sign with its thin white border line, filling the whole picture edge to edge. Fifteen years outdoors: fine scratches, faint rain stains, small rusty screws in the four corners, a few tiny chips along the edge. Completely blank, no words, no symbols. Even light.",
+  "from": "a flat rectangle of that colour with a thin white border"
+ },
+ "plate_blue3": {
+  "model": "FLUX.2-klein-4B",
+  "seed": 23,
+  "size": "1536x256",
+  "prompt": "Straight-on photograph of this exact empty dark blue enamelled steel sign with its thin white border line, filling the whole picture edge to edge. Fifteen years outdoors: fine scratches, faint rain stains, small rusty screws in the four corners, a few tiny chips along the edge. Completely blank, no words, no symbols. Even light.",
+  "from": "a flat rectangle of that colour with a thin white border"
+ },
+ "plate_green": {
+  "model": "FLUX.2-klein-4B",
+  "seed": 22,
+  "size": "1536x256",
+  "prompt": "Straight-on photograph of this exact empty dark green enamelled steel sign with its thin white border line, filling the whole picture edge to edge. Fifteen years outdoors: fine scratches, faint rain stains, small rusty screws in the four corners, a few tiny chips along the edge. Completely blank, no words, no symbols. Even light.",
+  "from": "a flat rectangle of that colour with a thin white border"
+ },
+ "plate_red": {
+  "model": "FLUX.2-klein-4B",
+  "seed": 22,
+  "size": "1536x256",
+  "prompt": "Straight-on photograph of this exact empty dark red enamelled steel sign with its thin white border line, filling the whole picture edge to edge. Fifteen years outdoors: fine scratches, faint rain stains, small rusty screws in the four corners, a few tiny chips along the edge. Completely blank, no words, no symbols. Even light.",
+  "from": "a flat rectangle of that colour with a thin white border"
+ },
+ "plate_white": {
+  "model": "Z-Image-Turbo",
+  "seed": 23,
+  "size": "1536x512",
+  "prompt": "Empty off-white painted steel plate that has been outdoors for years: faint grey vertical rain streaks, fine scratches, slight yellowing at the edges, a few tiny chips. Perfectly even light. Straight-on, fills the whole picture edge to edge, no frame, no writing."
  },
  "platform": {
   "model": "Z-Image-Turbo",
@@ -179,17 +304,17 @@
   "size": "832x1296",
   "prompt": "A small wooden radio and a glass of milk tea on a window sill at night, rain on the window, blurred purple and orange city lights. Moody photograph, dark window sill in the lower third. The picture fills the frame to its edges."
  },
- "soda": {
+ "rain": {
   "model": "Z-Image-Turbo",
   "seed": 28,
   "size": "832x1296",
-  "prompt": "A clear glass bottle of orange soda with drops of cold water, ice cubes and slices of orange, a splash, turquoise background. Bright studio photograph, plain turquoise in the lower third. The picture fills the frame to its edges."
+  "prompt": "One closed dark red umbrella leaning on a plain pale grey wall, a small puddle at its tip on a pale grey floor. Minimalist photograph, soft light, wide empty space around it."
  },
- "watch": {
+ "repair": {
   "model": "Z-Image-Turbo",
   "seed": 28,
-  "size": "832x1296",
-  "prompt": "A slim gentleman's wristwatch with a square ivory dial and a brown leather strap, lying on dark blue velvet, a warm light from the side. Elegant still life photograph, plain dark velvet in the lower third. The picture fills the frame to its edges."
+  "size": "1024x1024",
+  "prompt": "An electronics repair shop: old radios, CRT televisions, amplifiers and electric fans piled up to the ceiling, a workbench with a lamp and a soldering iron. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
  },
  "sale": {
   "model": "Z-Image-Turbo",
@@ -197,17 +322,23 @@
   "size": "1024x1024",
   "prompt": "A pyramid of household appliances of the early 2000s: a white rice cooker, a red electric fan, a small CRT television, a steel kettle, a hair dryer, a toaster. Studio cut-out photograph on a plain pure white background, evenly lit, sharp, saturated colours."
  },
- "snack": {
+ "salon": {
   "model": "Z-Image-Turbo",
   "seed": 28,
   "size": "1024x1024",
-  "prompt": "A paper cup with curry fish balls on bamboo skewers, a triangular rice ball wrapped in seaweed and a tall plastic cup of iced milk tea, side by side. Studio cut-out photograph on a plain pure white background, evenly lit, sharp, saturated colours."
+  "prompt": "A hair salon: a row of red leather barber chairs facing mirrors with light bulbs on one side, hood dryers on the other, towels and bottles on glass shelves. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
  },
- "cry": {
+ "seafood": {
   "model": "Z-Image-Turbo",
   "seed": 28,
-  "size": "832x1296",
-  "prompt": "A chubby middle-aged Chinese man in a white vest crying big tears of joy with his mouth full, holding chopsticks and a plate of baked pork chop rice towards the viewer. Comically exaggerated expression, wide-angle portrait, plain bright yellow background, flash photograph, television commercial of the early 2000s."
+  "size": "1024x1024",
+  "prompt": "A seafood restaurant front room: stacked glass fish tanks with bubbling water, live fish and crabs, blue tubes, plastic basins on a wet floor, round tables with pink tablecloths at the back. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "sewing": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A home workshop with an old sewing machine, rolls of cloth on shelves, reels of thread on the wall, a dress form, clothes on a rail, bright fluorescent light. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
  },
  "sing": {
   "first": {
@@ -226,113 +357,23 @@
    ]
   }
  },
- "net": {
-  "model": "Z-Image-Turbo",
-  "seed": 29,
-  "size": "832x1296",
-  "prompt": "A skinny young Chinese man with messy hair and headphones, wide-awake staring eyes and an open mouth, both hands on a beige computer keyboard, lit from below in cyan. Comically exaggerated, plain black background, wide-angle flash photograph."
- },
- "wash": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "832x1296",
-  "prompt": "A Chinese housewife in an apron holding up a dazzling white shirt with both hands, astonished, mouth wide open. Comically exaggerated expression, plain sky blue background, bright flash photograph, television commercial of the early 2000s."
- },
  "sleep": {
   "model": "Z-Image-Turbo",
   "seed": 29,
   "size": "832x1296",
   "prompt": "One plump white pillow with the soft dent of a head, seen straight from above, on a pale warm grey sheet. Minimalist photograph, very soft shadow, wide empty space around it."
  },
- "rain": {
+ "snack": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A paper cup with curry fish balls on bamboo skewers, a triangular rice ball wrapped in seaweed and a tall plastic cup of iced milk tea, side by side. Studio cut-out photograph on a plain pure white background, evenly lit, sharp, saturated colours."
+ },
+ "soda": {
   "model": "Z-Image-Turbo",
   "seed": 28,
   "size": "832x1296",
-  "prompt": "One closed dark red umbrella leaning on a plain pale grey wall, a small puddle at its tip on a pale grey floor. Minimalist photograph, soft light, wide empty space around it."
- },
- "arcade": {
-  "model": "Z-Image-Turbo",
-  "seed": 29,
-  "size": "1024x1024",
-  "prompt": "A video game arcade: two rows of old arcade cabinets with glowing abstract screens along both walls, small round stools, dark ceiling with purple tubes. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "billiards": {
-  "model": "Z-Image-Turbo",
-  "seed": 29,
-  "size": "1024x1024",
-  "prompt": "A billiard hall: two snooker tables with green cloth under low hanging lamps, cue racks and a wooden scoreboard on the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "cafe": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "An empty old Hong Kong cafe: green vinyl booths and formica tables along both walls, folding stools, glass sugar pots, a small tiled counter with a steel tea urn at the back, ceiling fans. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "chiuchow": {
-  "model": "Z-Image-Turbo",
-  "seed": 29,
-  "size": "1024x1024",
-  "prompt": "A cooked food stall shop: braised geese hanging on hooks behind a steamed-up glass counter, steel trays of cold crab and tofu, a round chopping block, white tiles. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "congee": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A congee and noodle shop: a steamy open kitchen at the back with big steel pots, stacks of white bowls, small square tables with chopstick holders, white wall tiles. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "fashion": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A ladies' fashion boutique: racks of sequined dresses and blouses on both walls, two headless mannequins in evening dresses, a big mirror at the back, pink curtains. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "grocer": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A convenience store: a narrow aisle between shelves of plain colourful packets, tins and bottles, glass door refrigerators full of drinks along the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "keys": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A locksmith's booth: hundreds of blank brass keys on hooks covering the back wall and both side walls, padlocks, a key cutting machine and a vice on a small counter. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "mahjong_hall": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "An empty mahjong parlour: four green felt tables with ivory tiles and folding chairs, red patterned carpet, mirrors on the walls, ceiling fans. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "money": {
-  "model": "Z-Image-Turbo",
-  "seed": 29,
-  "size": "1024x1024",
-  "prompt": "A money changer: a counter with a thick glass window across the back, a grey steel safe behind it, a calculator, a potted plant, wood panelling, a clock on the wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "salon": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A hair salon: a row of red leather barber chairs facing mirrors with light bulbs on one side, hood dryers on the other, towels and bottles on glass shelves. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "seafood": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A seafood restaurant front room: stacked glass fish tanks with bubbling water, live fish and crabs, blue tubes, plastic basins on a wet floor, round tables with pink tablecloths at the back. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "watches": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "A watch and clock shop: glass counters full of wristwatches on velvet on both sides, dozens of round wall clocks and pendulum clocks on the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
- },
- "pawn": {
-  "model": "Z-Image-Turbo",
-  "seed": 28,
-  "size": "1024x1024",
-  "prompt": "An old pawnshop: a very high dark red wooden counter with iron bars across the whole back wall, a bare green wall on both sides, a single wooden bench. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+  "prompt": "A clear glass bottle of orange soda with drops of cold water, ice cubes and slices of orange, a splash, turquoise background. Bright studio photograph, plain turquoise in the lower third. The picture fills the frame to its edges."
  },
  "stairs": {
   "model": "Z-Image-Turbo",
@@ -340,10 +381,82 @@
   "size": "1024x1024",
   "prompt": "The narrow entrance hall of an old tenement: steep terrazzo stairs going straight up in the middle, rows of battered steel letter boxes on the left wall, electric meters and pipes on the right wall, one bare tube. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
  },
- "fruit": {
+ "store": {
   "model": "Z-Image-Turbo",
   "seed": 28,
   "size": "1024x1024",
-  "prompt": "A fruit shop: pyramids of oranges, apples, dragon fruit and pomelos on slanted stands on both sides, red plastic lampshades hanging above, cardboard boxes at the back. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+  "prompt": "A storage room full of cardboard boxes, paint tins, a ladder, a rolled carpet, an old fan, birdcages, a dim bare bulb. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "tailor": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A tailor's shop: rolls of suit cloth on shelves, a cutting table with scissors and chalk, jackets on dress forms, a long mirror. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "taxi_beads": {
+  "model": "Z-Image-Turbo",
+  "seed": 11,
+  "size": "1024x1024",
+  "prompt": "Car seat cover of round brown wooden beads threaded close together in regular rows. Straight-on flat scan, fills the whole picture edge to edge, perfectly even light, no shadows, no writing."
+ },
+ "taxi_mat": {
+  "model": "Z-Image-Turbo",
+  "seed": 11,
+  "size": "1024x1024",
+  "prompt": "Black ribbed rubber car floor mat, a little dusty, some dried footprints. Straight-on flat scan, fills the whole picture edge to edge, perfectly even light, no shadows, no writing."
+ },
+ "taxi_tissue": {
+  "model": "Z-Image-Turbo",
+  "seed": 11,
+  "size": "1024x1024",
+  "prompt": "Pattern of a cheap tissue box of the 1990s: pink peonies and green leaves on pale yellow. Straight-on flat scan, fills the whole picture edge to edge, perfectly even light, no shadows, no writing."
+ },
+ "taxi_vinyl": {
+  "model": "Z-Image-Turbo",
+  "seed": 11,
+  "size": "1024x1024",
+  "prompt": "Upholstery of an old car seat: dark navy blue vinyl with evenly spaced vertical stitched pleats, slightly worn and shiny. Straight-on flat scan, fills the whole picture edge to edge, perfectly even light, no shadows, no writing."
+ },
+ "tea": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A herbal tea shop: big shining brass urns on a counter with green tiles, rows of white bowls, mirrors on the walls, steam, an electric fan. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "tools": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A hardware shop: buckets, brooms, coils of hose, ropes, drawers with screws, light bulbs, pans, everything hanging from the ceiling and the walls. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "tv": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A dark living room in the pale blue glow of an old CRT television in the corner, a sofa with cushions, a low table with cups, a curtain, everything else in shadow. An old Hong Kong flat in 2005 at night. One-point perspective, straight on to the far wall. Candid documentary photograph, realistic, slightly soft focus, 35 mm film grain, dim light."
+ },
+ "video": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A video rental shop: shelves of plain coloured cases from floor to ceiling, a counter at the back with two CRT televisions, a gumball machine. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "wash": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A Chinese housewife in an apron holding up a dazzling white shirt with both hands, astonished, mouth wide open. Comically exaggerated expression, plain sky blue background, bright flash photograph, television commercial of the early 2000s."
+ },
+ "watch": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "832x1296",
+  "prompt": "A slim gentleman's wristwatch with a square ivory dial and a brown leather strap, lying on dark blue velvet, a warm light from the side. Elegant still life photograph, plain dark velvet in the lower third. The picture fills the frame to its edges."
+ },
+ "watches": {
+  "model": "Z-Image-Turbo",
+  "seed": 28,
+  "size": "1024x1024",
+  "prompt": "A watch and clock shop: glass counters full of wristwatches on velvet on both sides, dozens of round wall clocks and pendulum clocks on the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
  }
 }

@@ -23,7 +23,7 @@ An invented place. Its order comes from Hong Kong's older open-air termini, its 
 | People and buses | Newer interchanges are laid out to keep them apart | Railings behind every platform; one zebra in front of each bus, where the driver sees it |
 | Several routes, one place | Bays named by letters (A1 to I) or numbers (1 to 14, counted from the entrance) | A to E, counted from where people arrive |
 | Signs | Shinjuku: four areas by letter and colour, a board with time, destination and bay | Letter and colour on the lightbox, along the kerb and on lines on the ground; a board with a map |
-| Changing | Taxi stand, ferry and railway next to the buses | Signs overhead to the taxi rank, the ferry, the railway and the old street; none of them can be used yet |
+| Changing | Taxi stand, ferry and railway next to the buses | Signs overhead to the taxi rank, the ferry, the railway and the old street; one can sit in the taxis, the others cannot be used yet |
 
 What the sources do not say, and is made up: the lines on the ground, the size of the signs, where exactly the crossings are.
 
@@ -106,6 +106,7 @@ Everyday roadside and terminus details circa 2005, built procedurally in `blende
 | Traffic signs (`dt_sign_*`) | British-derived red-border circle/triangle, blue mandatory/one-way | Drawn procedurally in `details.png`, bottom >= 2.15 m above kerb, facing oncoming traffic | Transport Department road signing system |
 | Street name plate (`plates`) | White plate, black border and lettering, English above Chinese, pointed ends with building numbers (H2206D) | Pointed chevron ends with fictional house-number ranges on both ends | HyD H2206D reference notes |
 | Tactile paving (`dt_tactile`) | Yellow blister tiles along dropped kerbs at crossings | 0.4 × 0.4 m plate, 9 low raised domes, lined along signalised crossings | Design match to crossing layout |
+| Inside of a taxi (`taxi_in`) | Driver on the right, seat covers, wooden beads, red meter digits, several telephones on the dashboard, identity plate and fare table | Same, everything invented but the fares, which held from 1998 to February 2008: $15 for 2 km, $1.4 for every 200 m, $5 for baggage or a telephone booking | [LegCo brief on taxi fares, 2008](https://www.legco.gov.hk/yr07-08/english/subleg/brief/12_brf.pdf), [Transport Advisory Committee, June 2008](https://www.tlb.gov.hk/eng/boards/transport/land/200806031.pdf) |
 | Urban red taxi (`taxi`) | Long-wheelbase 5-seat Crown Comfort (4.695 × 1.695 m, 2.785 m wheelbase, 175/80R14 tyres), red body, silver roof | Original 2,270-tri mesh with separate bumpers, chrome grille, wheel arches, compact mirrors, roof lightbox and no badges | Wikipedia / Autodata1 dimensions cited in reference notes |
 | Shutter clutter & terminus corners | Notices, posters, plants, stools, cleaning gear, folded tables, bicycles, timetable, planters | Placed against closed shutter bays (`AtShutter`) and in the terminus (`Yard.cs` collision updated) | Design choice for period atmosphere |
 

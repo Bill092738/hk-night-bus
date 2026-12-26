@@ -1,0 +1,30 @@
+[
+ {
+  "size": "1024x1024",
+  "seed": 11,
+  "n": 2,
+  "name": "vinyl",
+  "prompt": "Upholstery of an old car seat: dark navy blue vinyl with evenly spaced vertical stitched pleats, slightly worn and shiny. Straight-on flat scan, fills the whole picture edge to edge, perfectly even light, no shadows, no writing."
+ },
+ {
+  "size": "1024x1024",
+  "seed": 11,
+  "n": 2,
+  "name": "beads",
+  "prompt": "Car seat cover of round brown wooden beads threaded close together in regular rows. Straight-on flat scan, fills the whole picture edge to edge, perfectly even light, no shadows, no writing."
+ },
+ {
+  "size": "1024x1024",
+  "seed": 11,
+  "n": 2,
+  "name": "mat",
+  "prompt": "Black ribbed rubber car floor mat, a little dusty, some dried footprints. Straight-on flat scan, fills the whole picture edge to edge, perfectly even light, no shadows, no writing."
+ },
+ {
+  "size": "1024x1024",
+  "seed": 11,
+  "n": 2,
+  "name": "tissue",
+  "prompt": "Pattern of a cheap tissue box of the 1990s: pink peonies and green leaves on pale yellow. Straight-on flat scan, fills the whole picture edge to edge, perfectly even light, no shadows, no writing."
+ }
+]

@@ -63,16 +63,22 @@ def wheel(m, side, zc, track_hw):
         m.tube(p1, p2, .009, "ext_grey", 4)
 
 
-def arch_side_strip(m, side, z0, z1, y0, y1, mat="taxi_red", arch_zs=()):
-    """Side body panel divided neatly around circular wheel-arch cutouts."""
+# The rear door on the left, which opens on the taxis that can be got into; the shell is the same as far as that.
+DOOR0, DOOR1, DOOR_SILL = -1.0, -.06, .31
+
+
+def arch_side_strip(m, side, z0, z1, y0, y1, mat="taxi_red", arch_zs=(), door=False):
+    """Side body panel divided neatly around circular wheel-arch cutouts, and round the hole of the door."""
     r_arch = R_TYRE + .055
     cy = R_TYRE
     z_cur = z0
     for za in sorted(arch_zs):
         zl, zr = za - r_arch, za + r_arch
         if zl > z_cur:
-            q = [(side * HW, y0, z_cur), (side * HW, y0, zl), (side * HW, y1, zl), (side * HW, y1, z_cur)]
-            m.quad(q if side < 0 else q[::-1], mat)
+            hole = door and z_cur < DOOR0 < zl
+            for a, b, c, top in ([(z_cur, DOOR0, y0, y1), (DOOR0, DOOR1, y0, DOOR_SILL), (DOOR1, zl, y0, y1)] if hole else [(z_cur, zl, y0, y1)]):
+                q = [(side * HW, c, a), (side * HW, c, b), (side * HW, top, b), (side * HW, top, a)]
+                m.quad(q if side < 0 else q[::-1], mat)
         n = 10
         for k in range(n):
             a0 = math.pi * (1 - k / n)
@@ -94,17 +100,19 @@ def arch_side_strip(m, side, z0, z1, y0, y1, mat="taxi_red", arch_zs=()):
         m.quad(q if side < 0 else q[::-1], mat)
 
 
-def taxi():
-    m = Mesh()
+def taxi(m=None, door=False):
+    """door: see-through windows and a hole for the left rear door. Glass, door and inside are in build_taxi_in.py."""
+    m = m or Mesh()
     # Flat dark underbody pan (16.5 cm ground clearance, clear of wheel wells)
     m.box(-HW + .30, HW - .30, .17, .26, Z_REAR + .10, Z_FRONT - .10, "ext_grey", "u")
 
     # Lower red body shell with wheel-arch cutouts
     for s in (-1, 1):
-        arch_side_strip(m, s, Z_REAR, Z_FRONT, Y_SILL, Y_BELT - .02, "taxi_red", arch_zs=(ZR_AX, ZF_AX))
-        q = [(s * HW, Y_BELT - .02, Z_REAR + .06), (s * HW, Y_BELT - .02, Z_FRONT - .12),
-             (s * (HW - .04), Y_BELT + .04, Z_FRONT - .18), (s * (HW - .04), Y_BELT + .04, Z_REAR + .12)]
-        m.quad(q if s < 0 else q[::-1], "taxi_red")
+        arch_side_strip(m, s, Z_REAR, Z_FRONT, Y_SILL, Y_BELT - .02, "taxi_red", arch_zs=(ZR_AX, ZF_AX), door=door and s > 0)
+        ends = ((Z_REAR + .06, Z_REAR + .12), (Z_FRONT - .12, Z_FRONT - .18))
+        for (a, a1), (b, b1) in ([(ends[0], (DOOR0,) * 2), ((DOOR1,) * 2, ends[1])] if door and s > 0 else [ends]):
+            q = [(s * HW, Y_BELT - .02, a), (s * HW, Y_BELT - .02, b), (s * (HW - .04), Y_BELT + .04, b1), (s * (HW - .04), Y_BELT + .04, a1)]
+            m.quad(q if s < 0 else q[::-1], "taxi_red")
 
     # Bonnet (slight downward slope to nose)
     m.quad([(-HW + .04, Y_BELT + .04, Z_WIN_F0), (HW - .04, Y_BELT + .04, Z_WIN_F0),
@@ -167,22 +175,24 @@ def taxi():
     # Tall upright formal glasshouse (black opaque glass + silver roof + black window frames)
     yb = Y_BELT + .04
     xb = HW - .04
-    m.quad([(-xb, yb, Z_WIN_F0), (xb, yb, Z_WIN_F0), (RW, Y_ROOF, Z_WIN_F1), (-RW, Y_ROOF, Z_WIN_F1)], "bus_black")
-    m.quad([(xb, yb, Z_WIN_R0), (-xb, yb, Z_WIN_R0), (-RW, Y_ROOF, Z_WIN_R1), (RW, Y_ROOF, Z_WIN_R1)], "bus_black")
+    if not door:
+        m.quad([(-xb, yb, Z_WIN_F0), (xb, yb, Z_WIN_F0), (RW, Y_ROOF, Z_WIN_F1), (-RW, Y_ROOF, Z_WIN_F1)], "bus_black")
+        m.quad([(xb, yb, Z_WIN_R0), (-xb, yb, Z_WIN_R0), (-RW, Y_ROOF, Z_WIN_R1), (RW, Y_ROOF, Z_WIN_R1)], "bus_black")
     m.quad([(-RW, Y_ROOF, Z_WIN_F1), (RW, Y_ROOF, Z_WIN_F1), (RW, Y_ROOF, Z_WIN_R1), (-RW, Y_ROOF, Z_WIN_R1)], "taxi_silver")
     m.quad([(-RW + .08, Y_ROOF + .022, Z_WIN_F1 - .06), (RW - .08, Y_ROOF + .022, Z_WIN_F1 - .06),
             (RW - .08, Y_ROOF + .022, Z_WIN_R1 + .06), (-RW + .08, Y_ROOF + .022, Z_WIN_R1 + .06)], "taxi_silver")
 
     for s in (-1, 1):
         side_q = [(s * xb, yb, Z_WIN_F0), (s * RW, Y_ROOF, Z_WIN_F1), (s * RW, Y_ROOF, Z_WIN_R1), (s * xb, yb, Z_WIN_R0)]
-        m.quad(side_q if s > 0 else side_q[::-1], "bus_black")
+        if not door: m.quad(side_q if s > 0 else side_q[::-1], "bus_black")
+        own = door and s > 0        # what belongs to the door swings with it
         def pillar(zf, zt, w, mat="taxi_silver"):
             x0, x1 = s * (xb + .018), s * (RW + .018)
             q = [(x0, yb, zf - w), (x0, yb, zf + w), (x1, Y_ROOF, zt + w), (x1, Y_ROOF, zt - w)]
             m.quad(q if s > 0 else q[::-1], mat)
         pillar(Z_WIN_F0 - .04, Z_WIN_F1 - .04, .036, "taxi_silver")       # A-pillar
         pillar(-.06, -.08, .038, "ext_grey")                               # B-pillar frame (contrasts against glass)
-        pillar(-.96, -.90, .018, "ext_grey")                               # rear quarter-window bar
+        if not own: pillar(-.96, -.90, .018, "ext_grey")                   # rear quarter-window bar
         pillar(Z_WIN_R0 + .06, Z_WIN_R1 + .06, .085, "taxi_silver")       # wide formal C-pillar
         m.tube((s * (xb + .020), yb + .01, Z_WIN_R0 + .05), (s * (xb + .020), yb + .01, Z_WIN_F0 - .05), .012, "ext_tyre", 4)
         m.tube((s * (RW + .020), Y_ROOF - .01, Z_WIN_R1 + .04), (s * (RW + .020), Y_ROOF - .01, Z_WIN_F1 - .04), .012, "ext_chrome", 4)
@@ -190,13 +200,13 @@ def taxi():
         # Subtle door seams (single outward strips, broken around side rubbing strip) & chrome handles
         xa, xbb = sorted((s * (HW + .014), s * (HW + .022)))
         xs = s * (HW + .014)
-        for z_seam in (.84, -.06, -1.16):
+        for z_seam in (.84,) if own else (.84, -.06, -1.16):
             for ya, yb2 in ((.32, .415), (.480, Y_BELT - .03)):
                 q = [(xs, ya, z_seam - .005), (xs, ya, z_seam + .005), (xs, yb2, z_seam + .005), (xs, yb2, z_seam - .005)]
                 m.quad(q if s < 0 else q[::-1], "ext_grey")
-        for zh in (.10, -.84):
+        for zh in (.10,) if own else (.10, -.84):
             m.box(xa, xbb, .80, .835, zh - .065, zh + .065, "ext_chrome")
-        m.box(xa, xbb, .43, .465, -1.04, .92, "bus_black")
+        for a, b in ((DOOR1 + .01, .92),) if own else ((-1.04, .92),): m.box(xa, xbb, .43, .465, a, b, "bus_black")
         if s < 0:
             m.box(xa, xbb, .64, .78, -1.68, -1.52, "ext_grey")             # LPG filler flap
         # Compact door wing mirrors (overall width <= 1.75 m)

@@ -778,6 +778,7 @@ public sealed partial class StreetLayout
         // Roofs for the taxi queue along the front, and a place to sit in the middle.
         foreach (float x in (float[])[-26.2f, -11.6f]) Stand("shelter", x, Terminus.Front - .9f, o.Forward, 0, (int)-x);
         foreach (float x in (float[])[-1.5f, 1.5f]) Stand("queue_rail", -11.6f + x, Terminus.Front - 2.3f, o.Forward);
+        foreach (float x in (float[])[-17.2f, -28.6f]) Stand("dt_taxi_stand", x, Terminus.Front - .45f, o.Forward);
         Stand("shelter", -23.6f, 75, -o.Forward, 0, 6);
         Stand("way_sign", -28.1f, 53.5f, o.Forward, 0, 1);
         Stand("way_sign", -17.5f, 88, o.Forward, 2, 3);

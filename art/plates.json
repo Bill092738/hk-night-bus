@@ -1,0 +1,33 @@
+[
+ {
+  "name": "blue",
+  "model": "flux",
+  "size": "1536x256",
+  "seed": 21,
+  "n": 4,
+  "prompt": "Straight-on photograph of this exact empty dark blue enamelled steel sign with its thin white border line, filling the whole picture edge to edge. Fifteen years outdoors: fine scratches, faint rain stains, small rusty screws in the four corners, a few tiny chips along the edge. Completely blank, no words, no symbols. Even light."
+ },
+ {
+  "name": "green",
+  "model": "flux",
+  "size": "1536x256",
+  "seed": 21,
+  "n": 2,
+  "prompt": "Straight-on photograph of this exact empty dark green enamelled steel sign with its thin white border line, filling the whole picture edge to edge. Fifteen years outdoors: fine scratches, faint rain stains, small rusty screws in the four corners, a few tiny chips along the edge. Completely blank, no words, no symbols. Even light."
+ },
+ {
+  "name": "red",
+  "model": "flux",
+  "size": "1536x256",
+  "seed": 21,
+  "n": 2,
+  "prompt": "Straight-on photograph of this exact empty dark red enamelled steel sign with its thin white border line, filling the whole picture edge to edge. Fifteen years outdoors: fine scratches, faint rain stains, small rusty screws in the four corners, a few tiny chips along the edge. Completely blank, no words, no symbols. Even light."
+ },
+ {
+  "name": "enamel",
+  "size": "1536x512",
+  "seed": 21,
+  "n": 3,
+  "prompt": "Empty off-white painted steel plate that has been outdoors for years: faint grey vertical rain streaks, fine scratches, slight yellowing at the edges, a few tiny chips. Perfectly even light. Straight-on, fills the whole picture edge to edge, no frame, no writing."
+ }
+]

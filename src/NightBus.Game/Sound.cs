@@ -100,6 +100,8 @@ public sealed class Sound : IDisposable
     }
     private int _foot;
 
+    public void CarDoor(Settings s, bool open) => Once(open ? "car_open" : "car_shut", Loudness(s.SoundVolume) * (open ? .35f : .55f));
+
     /// <summary>The card reader by the driver.</summary>
     public void Tap(Settings s) => Once("tap", Loudness(s.SoundVolume) * .5f);
 

@@ -1,0 +1,18 @@
+{
+  "id": "taxi_open",
+  "size": [
+    1.76,
+    1.73,
+    4.72
+  ],
+  "triangles": 2230,
+  "type": "vehicle",
+  "tags": [
+    "vehicle"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

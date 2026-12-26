@@ -158,7 +158,7 @@ float3 glimpse(float3 p, float3 r, float rough)
     return c;
 }
 
-// fx: x emissive, y = 1 exterior skin, z = 1 destination blind, 2 next-stop display, 3 a person, 4 a textured part of the cabin, w polish
+// fx: x emissive (below 0: with the cabin light), y = 1 exterior skin, 2 other traffic, 3 inside a taxi, z = 1 destination blind, 2 next-stop display, 3 a person, 4 a textured part of the cabin, w polish
 POut BodyPS(VOut i)
 {
     clip(dot(i.wp, ClipN) + ClipD);
@@ -175,7 +175,14 @@ POut BodyPS(VOut i)
     float3 v = normalize(Eye - i.wp);
     float3 p = toBus(i.wp - BusPos), m = toBus(n), w = toBus(v);
     float3 c;
-    if (i.fx.y > 0.5)
+    if (i.fx.y > 2.5)
+    {
+        // Inside a taxi: map holds what its lamp gives, and what comes in on the left and on the right.
+        float3 light = i.map.x * float3(1, 0.80, 0.55) * CabinLight * 2.4 + (i.map.y * StreetLeft + i.map.z * StreetRight) * 1.8 + Ambient * (0.10 + 0.9 * (i.map.y + i.map.z));
+        c = i.tint.rgb * light + light * i.fx.w * 0.05 * pow(saturate(1 - abs(dot(n, v))), 3);
+        c += i.tint.rgb * (i.fx.x > 0 ? i.fx.x : -i.fx.x * CabinLight);
+    }
+    else if (i.fx.y > 0.5)
     {
         float3 street = lerp(StreetLeft, StreetRight, saturate(0.5 + 0.5 * m.x));
         float ny = saturate(0.75 + 0.25 * n.y);
@@ -183,7 +190,8 @@ POut BodyPS(VOut i)
         c += street * pow(saturate(1 - abs(dot(n, v))), 4) * 0.30;
         if (i.fx.y < 1.5)
         {
-            // Paint: every lamp near by shapes the body and draws a wet highlight on it.
+            // Paint: every lamp near by shapes the body and draws a wet highlight on it. Some panels are modelled inside out.
+            if (dot(m, w) < 0) m = -m;
             c = i.tint.rgb * (Ambient * 0.6 + street * ny * 0.45);
             float nv = saturate(dot(m, w)), sheen = 0.04 + 0.96 * pow(1 - nv, 5), power = lerp(24, 260, i.fx.w);
             for (int q = 0; q < SUNS; q++)

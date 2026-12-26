@@ -1,0 +1,18 @@
+{
+  "id": "taxi_door_in",
+  "size": [
+    0.15,
+    1.12,
+    0.92
+  ],
+  "triangles": 394,
+  "type": "vehicle",
+  "tags": [
+    "vehicle"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

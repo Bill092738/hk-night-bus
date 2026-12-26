@@ -35,6 +35,7 @@ MATERIALS = {
     "plastic_blue": (.14, .28, .50), "plastic_red": (.52, .12, .10), "sign_blue": (.06, .22, .56),
     "van_white": (.52, .52, .49), "lorry_box": (.40, .43, .44), "lorry_blue": (.05, .13, .30), "mini_cream": (.60, .55, .40), "mini_red": (.46, .03, .025), "mini_window": (.55, .60, .50),
     "taxi_red": (.50, .025, .02), "taxi_silver": (.50, .51, .52),
+    "cab_taxi": (.2, .2, .2), "cab_taxi_lit": (.1, .1, .1), "cab_vinyl": (.03, .04, .06), "cab_beads": (.12, .07, .04), "em_dome": (1, .90, .72),        # inside of a taxi
 }
 
 

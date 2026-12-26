@@ -1,0 +1,58 @@
+[
+ {
+  "name": "tea",
+  "prompt": "A white porcelain bowl of dark brown herbal tea with rising steam at the left, dried chrysanthemum, liquorice slices, red dates and dried herbs scattered around it on dark green lacquered wood. The right two thirds are empty dark green lacquer in soft light. Warm rim light, rich food photograph, wide panorama. No writing.",
+  "size": "1792x512",
+  "seed": 41,
+  "n": 3
+ },
+ {
+  "name": "drama",
+  "prompt": "Three Chinese actors in a tense family drama, shown from the chest up side by side: a stern old man in a dark silk jacket, a tearful young woman with long hair, an angry young man in a grey suit. Dramatic dark red and gold background with light rays and sparks. Television publicity still of the early 2000s, glossy studio light, saturated colours. No writing, no logo.",
+  "size": "1792x512",
+  "seed": 41,
+  "n": 3
+ },
+ {
+  "name": "phone",
+  "prompt": "Three generic silver, red and white flip mobile phones of 2004 standing open at the left, small colour screens glowing blue, splashes of water flying round them, bright orange and yellow background with speed lines. Wide panorama, the right half is only background. Studio product photograph. No writing, no logo, blank keys.",
+  "size": "1792x512",
+  "seed": 41,
+  "n": 3
+ },
+ {
+  "name": "noodle",
+  "prompt": "A huge bowl of egg noodles with prawn dumplings and a pair of chopsticks lifting the noodles high, soup splashing, at the right; at the left a chubby middle-aged Chinese cook in a white cap laughing with his mouth wide open and a thumb up. Bright yellow background, comic, wide-angle flash photograph. No writing.",
+  "size": "1792x512",
+  "seed": 41,
+  "n": 3
+ },
+ {
+  "name": "flat",
+  "prompt": "Harbour seen at dusk from the living room balcony of a high new apartment, calm water, distant lights on hills, a glass of wine on the railing at the left, pale blue and pink sky. Very clean, elegant, much empty sky, wide panorama photograph. No people, no writing.",
+  "size": "1792x512",
+  "seed": 41,
+  "n": 3
+ },
+ {
+  "name": "oil",
+  "prompt": "A small green glass medicine bottle with a gold cap and a blank cream label at the left, with green light rays bursting from behind it, white jasmine flowers around it, old-fashioned Hong Kong print advertisement, airbrushed illustration, cream and green, wide panorama. No writing.",
+  "size": "1792x512",
+  "seed": 41,
+  "n": 3
+ },
+ {
+  "name": "tutor",
+  "prompt": "Three young Chinese teachers standing shoulder to shoulder with folded arms, shown from the waist up: a man in a white suit with gelled hair, a woman in a red blazer with glasses, a man in a black suit with a purple tie. Confident smiles, posing like pop stars. Blue background with white light beams. Television publicity still of the early 2000s, glossy studio light, saturated colours. No writing, no logo.",
+  "size": "1792x512",
+  "seed": 41,
+  "n": 3
+ },
+ {
+  "name": "cruise",
+  "prompt": "A brightly lit white passenger ferry with rows of round windows sailing at night on a dark sea at the right, golden reflections on the water, big full moon, deep blue sky with much empty space at the left. Painted travel poster, wide panorama. No writing, no flag, no logo.",
+  "size": "1792x512",
+  "seed": 41,
+  "n": 3
+ }
+]

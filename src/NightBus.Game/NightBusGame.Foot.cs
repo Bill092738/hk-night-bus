@@ -18,12 +18,12 @@ public sealed partial class NightBusGame
 
     private bool OnFoot => _stroll != null || _stand != null || _walk is { To: null };
     /// <summary>The view turns all the way round, not just as far as from a seat.</summary>
-    private bool TurnsRound => _stroll != null || _stand != null;
+    private bool TurnsRound => _cab == null && (_stroll != null || _stand != null);
 
     /// <summary>On foot at the terminus. The buses stand there with their doors shut. For a story one arrives by the board, for the free ride by its bus.</summary>
     private void StartOnPlatform()
     {
-        (_lane, _boarding, _boarded) = (_home, null, null);
+        (_lane, _boarding, _boarded, _cab, _cabWalk) = (_home, null, null, null, null);
         _yard = new(_layout, Buses());
         _stroll = new(_yard, _hub ? Terminus.Arrival : Terminus.ByLaneZero);
         (_stand, _walk, _paid, _footfalls, _ledTo) = (null, null, false, 0, 0);
@@ -32,9 +32,10 @@ public sealed partial class NightBusGame
         // Looking back at the front of the bus, or down the platforms with the board on the right.
         (_yaw, _pitch) = _hub ? (MathF.PI * -.965f, .02f) : (MathF.PI * .955f, .04f);
         Say(_hub ? L("每輛巴士一個故事。資訊板上有月台，跟着地上的線走", "Every bus is a story. The board shows the bays; follow the lines on the ground") : L("走到前門，對準車門按 E 上車", "Walk to the front door, point at it and press E"));
+        if (_o.Taxi is { } taxi) StartAtTaxi(taxi - 1);
     }
 
-    private void LeaveFoot() => (_yard, _stroll, _stand) = (null, null, null);
+    private void LeaveFoot() => (_yard, _stroll, _stand, _cab, _cabWalk) = (null, null, null, null, null);
 
     /// <summary>Without all that: in the seat, and off. From the platform it is the nearest bus.</summary>
     private void SitAtOnce()
@@ -77,7 +78,8 @@ public sealed partial class NightBusGame
             ahead = (k.IsKeyDown(Keys.W) || k.IsKeyDown(Keys.Up) ? 1 : 0) - (k.IsKeyDown(Keys.S) || k.IsKeyDown(Keys.Down) ? 1 : 0);
             aside = (k.IsKeyDown(Keys.D) || k.IsKeyDown(Keys.Right) ? 1 : 0) - (k.IsKeyDown(Keys.A) || k.IsKeyDown(Keys.Left) ? 1 : 0);
         }
-        if (_o.Board) ahead = Lead(dt);
+        if (_o.Board && _o.Taxi is { } taxi) { if (_cabAge is > 1.5f and < 2) EnterCab(taxi - 1); }
+        else if (_o.Board) ahead = Lead(dt);
         if (_stroll == null) return;
         _stroll.Update(dt, _yaw, ahead, aside, on && (k.IsKeyDown(Keys.LeftShift) || k.IsKeyDown(Keys.RightShift)));
         // The bus one is nearest to is the one that is drawn with everything; the others are parked.
@@ -112,9 +114,11 @@ public sealed partial class NightBusGame
     {
         (_looking, _use) = (null, null);
         if (_outside || _eye != null || _walk != null || !roam) return;
+        if (_cab != null) { AimInCab(); return; }
         if (_stroll != null)
         {
             var (eye, _, _) = _stroll.Look(0, _yaw);
+            if (AimAtCab(eye)) return;
             foreach (int lane in Buses())
             {
                 var ray = Ray.Looking(eye - InLane(lane), _yaw, _pitch);
