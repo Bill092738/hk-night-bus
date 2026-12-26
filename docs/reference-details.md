@@ -177,3 +177,87 @@ what the harbourfront actually looked like that month — and the traps.
   no real-time arrival displays at ordinary stops.
 - Octopus is the way to pay; cash exact fare, no change.
 - Flip-dot / early LED destination blinds; pink saloon seats.
+
+## Everyday street furniture: bollards, railings, signs
+
+Non-seasonal fixtures that belong on every street. Inclusion rule for
+this section (Bill, 2026-12-25): an entry is collected only if at least
+one holds — (1) using it does not infringe, (2) we can replicate it
+ourselves from the reference, or (3) its licence permits redistribution
+and commercial use. Government standard drawings are specifications:
+replicating the object from the drawing is criterion (2). Wikimedia
+Commons sign diagrams are mostly PD-HK or CC — check the licence on
+each file page before shipping it (criterion 1 or 3).
+
+### Street name plates
+
+Note the colours: the classic Hong Kong street name plate is **white
+background, black characters, black border** — not black-on-white
+reversed. (Black/dark backgrounds with white text are the direction
+signs: blue on ordinary roads, green on expressways.)
+
+- [ ] **Street name plate with building numbers**, Highways Department
+  standard drawing H2206D: 324 mm high, 750–2000 mm long in 50 mm
+  steps, 3 mm aluminium, 25 mm corner radius, retroreflective white
+  background, black border. English above in Transport Medium (70 mm
+  capitals, 50 mm lowercase), Chinese below in 全真字庫（港人版）粗黑
+  98 mm. Pointed arrow ends: single arrow at the start/end of a
+  street, double arrows elsewhere; building-number ranges sit inside
+  the arrow ends and are omitted where no building lies that way.
+  Plates go at both ends of a public street and at street corners
+  where unobstructed.
+  Sources: https://www.hyd.gov.hk/en/technical_references/standard_drawings/hyd_standard_drawings/doc/section_2/pdf/h2206d.pdf
+  and the 2002 LegCo answer on plate placement:
+  https://www.devb.gov.hk/tc/publications_and_press_releases/press/index_id_1745.html
+- [ ] **Period guardrail**: the serif 「文悦古典明朝体」 plates are a
+  2023–24 beautification trial in three districts — never in 2005.
+  2005 plates are 全真粗黑 + Transport, with occasional Helvetica/Arial
+  on signs erected in the 2000s–2010s.
+- [ ] **Assetised**: Wikimedia Commons holds street-sign diagram
+  fragments (HK-Street-name-plate-left/right) and a full category of
+  Hong Kong road-sign SVGs:
+  https://commons.wikimedia.org/wiki/Category:Diagrams_of_road_signs_of_Hong_Kong
+
+### Traffic and direction signs
+
+- [ ] **System**: British-derived, set by the Transport Department's
+  Transport Planning and Design Manual; bilingual, English above
+  Traditional Chinese. Circular = orders (red border prohibitory, blue
+  mandatory), triangular red-bordered = warnings, rectangular =
+  information/direction, pointed end at junctions. Direction signs
+  blue with white border on ordinary roads, green on expressways,
+  white for local destinations, yellow for temporary diversions.
+  Transport Medium on dark backgrounds, Transport Heavy on light;
+  Chinese always 全真粗黑 in this period.
+  Sources: https://www.td.gov.hk/en/road_safety/road_users_code/index/chapter_8_the_language_of_the_road/the_signing_system_/index.html
+  https://www.td.gov.hk/en/road_safety/road_users_code/index/chapter_8_the_language_of_the_road/direction_signs_/index.html
+- [ ] **Assetised**: Commons SVG sets for information/mandatory/warning
+  signs and route shields, largely PD-HK (government works) or CC;
+  verify per file. Font caution: Transport and 全真字庫 are commercial
+  typefaces — rendering sign text with them in shipped textures needs
+  a licence check; a metric-compatible free substitute avoids the
+  question.
+
+### Bollards and railings
+
+The anti-parking posts along pavements (also used to lock bicycles
+to) and the pedestrian guard railings are all Highways Department
+standard drawings, Section 2 (Street Furniture) — replicate from the
+drawings, criterion (2):
+https://www.hyd.gov.hk/en/technical_references/standard_drawings/hyd_standard_drawings/section2.html
+
+- [ ] **Bollard and rail** H2139B; **traffic bollard concrete plinth**
+  H2140A/H2141A; **short GMS bollard** H2246A; **short precast concrete
+  bollard** with coloured granolithic finish H2247; **removable
+  bollards and railings** H2259–H2261. Older guidance bollards with
+  chains (Types 1–3, H4134–H4136) survive in Section 4 (maintenance
+  of existing installations) — right for older streets in 2005.
+- [ ] **Pedestrian railings**: Type 2 (control, at junctions and
+  crossings) H2130I/H2132H and Type 4 H2282A — 1000 mm top rail
+  (1300 mm in particular cases), 1500 mm panels, 40 mm square posts,
+  16 mm round verticals at under 125 mm centres, hot-dip galvanised.
+  Tubular amenity railings H2135C and trip rails H2136B for softer
+  locations; typical combinations H2138C shows how they meet corners
+  and crossings.
+- [ ] **Sign plate on bus-shelter hand railing** H2144 — the small
+  plate fixing detail where shelters meet railings.
