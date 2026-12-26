@@ -183,7 +183,10 @@ public sealed class Renderer : IDisposable
         var right = Vector3.Normalize(Vector3.Cross(view.Forward, view.Up));
         var up = Vector3.Cross(right, view.Forward);
         float aspect = Output.Width / (float)Output.Height, tan = MathF.Tan(view.Fov / 2);
-        var vp = XMatrix.CreateLookAt(X(eye), X(eye + view.Forward), X(up)) * XMatrix.CreatePerspectiveFieldOfView(view.Fov, aspect, .04f, 700);
+        // Without the place of the eye, which the shaders take off themselves. The street begins further away than the
+        // cabin does: what is an arm's length off costs precision at the far end.
+        XMatrix From(float near) => XMatrix.CreateLookAt(default, X(view.Forward), X(up)) * XMatrix.CreatePerspectiveFieldOfView(view.Fov, aspect, near, 700);
+        XMatrix vp = From(.04f), streetVp = From(view.Inside ? .2f : .1f);
         var sodium = Vector3.Lerp(new(1, .82f, .62f), new(1, .40f, .07f), p.SodiumWarmth) * p.SodiumIntensity;
         float rain = weather.Rain * p.RainAmount, fogDensity = p.FogDensity * (1 + p.RainFog * rain);
         var ambient = new Vector3(.020f, .024f, .036f) * p.Ambient;
@@ -216,6 +219,7 @@ public sealed class Renderer : IDisposable
         }
 
         // 1. street
+        foreach (var e in (Effect[])[_world, _road, _bus]) Set(e, "ViewProj", streetVp);
         _gd.SetRenderTargets(_scene, _depth);
         _gd.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, new XV4(0, 0, 0, 0), 1, 0);
         Fullscreen("Night", _white);
@@ -271,6 +275,7 @@ public sealed class Renderer : IDisposable
         var final = _fogged;
         if (view.Inside)
         {
+            Set(_bus, "ViewProj", vp);
             Pass("Down", _fogged, _down[0]); Pass("Down", _down[0], _down[1]); Pass("Down", _down[1], _down[2]); Pass("Up", _down[2], _up[1]);
             _gd.SetRenderTarget(_cabin);
             _gd.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, new XV4(0, 0, 0, 1), 1, 0);
@@ -387,7 +392,7 @@ public sealed class Renderer : IDisposable
             float w = -Vector3.Dot(inward, on);
             _gd.SetRenderTarget(_mirrors[i]);
             _gd.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, default(XV4), 1, 0);
-            Set(_bus, "ViewProj", XMatrix.CreateReflection(new Microsoft.Xna.Framework.Plane(X(inward), w)) * vp);
+            Set(_bus, "ViewProj", XMatrix.CreateReflection(new Microsoft.Xna.Framework.Plane(X(inward), 0)) * vp);      // about the eye, like vp
             Set(_bus, "Eye", eye - inward * (2 * (Vector3.Dot(inward, eye) + w)));
             Clip(new(inward, w - .004f));
             DrawVehicle("bus", bus, "", BlendState.Opaque, riders: state.Riders != Riders.Gone);

@@ -12,7 +12,7 @@ VOut VS(VIn i)
 {
     VOut o;
     float3 w = i.pos + (CamRight * i.corner.x + CamUp * i.corner.y) * i.corner.z;
-    o.pos = mul(float4(w, 1), ViewProj);
+    o.pos = project(w);
     o.clip = o.pos; o.wp = w; o.centre = i.pos - Eye; o.color = i.color; o.rs = i.corner.zw;
     return o;
 }

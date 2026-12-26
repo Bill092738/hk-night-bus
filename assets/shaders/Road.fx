@@ -18,7 +18,7 @@ struct POut { float4 color : COLOR0; float4 depth : COLOR1; };
 VOut VS(VIn i)
 {
     VOut o;
-    o.pos = mul(float4(i.pos, 1), ViewProj);
+    o.pos = project(i.pos);
     o.wp = i.pos; o.n = i.n; o.uv = i.uv; o.tint = i.tint; o.light = i.light; o.fx = i.fx;
     return o;
 }

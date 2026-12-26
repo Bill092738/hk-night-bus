@@ -77,7 +77,7 @@ VOut FallVS(VIn i)
     float3 e = abs(p - BoxCentre) / (BoxSize * 0.5);
     float a = saturate((1 - max(e.x, e.z)) * 5) * saturate((dist - 0.5) * 1.2) * exp(-FogDensity * dist);
     a *= smoothstep(0, 0.10, RainAmount - i.corner.z * 0.92) * natural / w * open;
-    o.pos = mul(float4(pos, 1), ViewProj);
+    o.pos = project(pos);
     if (a < 0.002) o.pos = float4(0, 0, -2, 1);
     o.color = float4((lightAt(p, view, 1) * 0.30 + Haze * 1.6 + Ambient) * a * RainStreaks, 1);
     o.clip = o.pos;
@@ -101,7 +101,7 @@ VOut DripVS(VIn i)
     float ground;
     float inside = outdoors(p, ground);
     float a = smoothstep(0, 0.12, RainAmount - i.corner.z * 0.8) * 0.0022 / w * exp(-FogDensity * dist) * saturate((45 - dist) * 0.1) * step(ground + 0.1, p.y);
-    o.pos = mul(float4(pos, 1), ViewProj);
+    o.pos = project(pos);
     if (a < 0.002) o.pos = float4(0, 0, -2, 1);
     o.color = float4((lightAt(p, view, 0.5) * 0.45 + Haze * 1.6 + Ambient) * a * RainStreaks, 1);
     o.clip = o.pos;
@@ -133,7 +133,7 @@ VOut PuffVS(PIn i)
     float3 to = i.pos - Eye;
     float dist = length(to);
     float b = abs(i.corner.w);
-    o.pos = mul(float4(p, 1), ViewProj);
+    o.pos = project(p);
     o.color = float4((lightAt(i.pos + float3(0, 0.1, 0), to / dist, 0.3) + Haze + Ambient) * b * exp(-FogDensity * dist) * RainStreaks, i.corner.w < 0 ? 1 : 0);
     o.clip = o.pos;
     o.q = float3(i.corner.xy, dist);

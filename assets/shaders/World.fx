@@ -9,7 +9,7 @@ VOut VS(VIn i)
 {
     VOut o;
     float4 w = mul(float4(i.pos, 1), World);
-    o.pos = mul(w, ViewProj);
+    o.pos = project(w.xyz);
     o.wp = w.xyz;
     o.n = mul(float4(i.n, 0), World).xyz;
     o.uv = i.uv; o.tint = i.tint; o.light = i.light; o.fx = i.fx;
@@ -54,12 +54,15 @@ POut SurfacePS(VOut i)
     return Emit(c, i.wp);
 }
 
+// Seeds are thousandths. Between the corners of a pane they come out a hair off, and the hashes make noise of a hair.
+float whole(float seed) { return floor(seed * 1000 + 0.5) / 1000; }
+
 // Home windows: curtains, a ceiling light, the odd TV. fx.x lit amount, fx.y seed.
 POut WindowPS(VOut i)
 {
     float3 n = normalize(i.n);
     float3 v = normalize(Eye - i.wp);
-    float seed = i.fx.y;
+    float seed = whole(i.fx.y);
     float fres = 0.05 + 0.5 * pow(saturate(1 - dot(n, v)), 3);
     float3 env = i.light.rgb * NeonIntensity + i.light.w * SodiumColor;
     float3 c = env * fres * 0.5 + Ambient * 0.4 + city(n, i.wp.y - GroundY) * 0.25;
@@ -85,7 +88,7 @@ POut ShopPS(VOut i)
     float3 across = normalize(cross(float3(0, 1, 0), n));
     float3 d = normalize(i.wp - Eye);
     float3 r = float3(dot(d, across), d.y, max(-dot(d, n), 0.02));
-    float seed = i.fx.y;
+    float seed = whole(i.fx.y);
     float3 room = float3(2.7, 2.7, 2.6 + 2 * hash1(seed));
     float3 p = float3(i.uv.x * room.x, (1 - i.uv.y) * room.y, 0);
     float3 t3 = (step(0, r) * room - p) / (abs(r) < 1e-4 ? 1e-4 : r);
@@ -128,7 +131,7 @@ POut TowerPS(VOut i)
 {
     float2 g = i.uv / float2(2.4, 3.0);
     float2 id = floor(g), f = frac(g);
-    float h = hash2(id + i.fx.y * 97);
+    float h = hash2(id + floor(i.fx.y * 2048 + 0.3) / 2048 * 97);      // steady, like whole(); these come in half precision
     float on = step(0.70, h);
     float pane = step(0.18, f.x) * step(f.x, 0.80) * step(0.28, f.y) * step(f.y, 0.80);
     float3 col = lerp(float3(1, 0.62, 0.3), float3(0.7, 0.95, 1), step(0.86, h));

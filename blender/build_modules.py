@@ -40,7 +40,7 @@ def cage(m, a, b, c, d, z, mat="metal", bars=7):
 
 def awning(m, a, b, y, drop, out, mat):
     m.quad([(a, y - drop, out), (b, y - drop, out), (b, y, 0), (a, y, 0)], mat)
-    m.quad([(a, y, -.001), (b, y, -.001), (b, y - drop, out), (a, y - drop, out)], mat)
+    m.quad([(a, y - .02, 0), (b, y - .02, 0), (b, y - drop - .02, out), (a, y - drop - .02, out)], mat)      # the underside, a cloth's thickness lower
     m.quad([(a, y - drop - .12, out), (b, y - drop - .12, out), (b, y - drop, out), (a, y - drop, out)], mat)
 
 

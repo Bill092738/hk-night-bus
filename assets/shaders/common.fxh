@@ -1,6 +1,6 @@
 // Shared by every effect; NightBus.Tools splices this in before compiling. Shader Model 3 only.
 float4x4 World;
-float4x4 ViewProj;
+float4x4 ViewProj;       // turns only: the eye is taken off first, see project()
 float3 Eye;
 float Time;
 float3 SodiumColor;      // already includes sodiumWarmth and sodiumIntensity
@@ -11,6 +11,10 @@ float3 HeadPos;          // bus headlights
 float3 HeadDir;
 float ViewDistance;       // metres; past this the night has swallowed everything
 float SignalOn[8];        // NightBus.Core.Lens order
+
+// The street is hundreds of metres long. Projected from there, rounding in depth outweighs the centimetre between a
+// sign and its board, and one shows through the other whenever the view turns.
+float4 project(float3 p) { return mul(float4(p - Eye, 1), ViewProj); }
 
 float seen(float d) { return 1 - smoothstep(0.30, 1.0, d / ViewDistance); }
 

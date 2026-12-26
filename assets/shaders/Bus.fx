@@ -47,7 +47,7 @@ VOut VS(VIn i)
 {
     VOut o;
     float4 w = mul(float4(i.pos, 1), World);
-    o.pos = mul(w, ViewProj);
+    o.pos = project(w.xyz);
     o.clip = o.pos;
     o.wp = w.xyz;
     o.n = mul(float4(i.n, 0), World).xyz;
