@@ -512,12 +512,20 @@ main {
   padding: $spacing-07;
 }
 
-// Two packages stand side by side, as far as there is room.
 .platform-buttons {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  column-gap: $spacing-05;
   margin-block-start: auto;
+
+  // Two builds of one package: close together.
+  .pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-02;
+  }
+
+  // One line under a button, or two under a pair: the buttons of all tiles stay level.
+  @include breakpoint(lg) {
+    min-block-size: 6.75rem;
+  }
 
   cds-button {
     max-inline-size: 100%;
@@ -539,12 +547,11 @@ main {
   @include type.type-style("helper-text-01");
   font-family: inherit;
   color: var(--cds-text-secondary);
-  margin-block: $spacing-03 $spacing-05;
+  margin-block-start: $spacing-03;
   overflow-wrap: anywhere;
 
-  // Long names wrap where two share a tile; the buttons of all tiles stay level.
-  @include breakpoint(lg) {
-    min-block-size: 3rem;
+  & + & {
+    margin-block-start: $spacing-01;
   }
 }
 
