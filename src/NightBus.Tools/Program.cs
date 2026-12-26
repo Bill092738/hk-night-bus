@@ -9,6 +9,8 @@ return args switch
     ["shaders", var src, var dst] => Shaders(src, dst),
     ["check", var n] => Check(int.Parse(n)),
     ["shops", var seed] => ListShops(ulong.Parse(seed)),
+    ["details", var seed] => ListDetails(new(ulong.Parse(seed))),
+    ["details", var seed, "made"] => ListDetails(new(ulong.Parse(seed), RouteMaker.Make(ulong.Parse(seed)))),
     ["story", var folder] => CheckStory(folder),
     ["voices"] => ListVoices(null),
     ["voices", var folder] => ListVoices(folder),
@@ -17,7 +19,7 @@ return args switch
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: NightBus.Tools shaders <src-dir> <out-dir> | check <seed-count> | shops <seed> | story <folder> | voices [story folder]");
+    Console.Error.WriteLine("usage: NightBus.Tools shaders <src-dir> <out-dir> | check <seed-count> | shops <seed> | details <seed> [made] | story <folder> | voices [story folder]");
     return 2;
 }
 
@@ -67,6 +69,19 @@ static int ListShops(ulong seed)
 {
     foreach (var x in new StreetLayout(seed).Shops.OrderBy(x => x.S))
         Console.WriteLine($"{x.S,6:F1} m  {(x.Side < 0 ? "left " : "right")}  {x.Kind}");
+    return 0;
+}
+
+/// <summary>Where the small things stand, to look at them with --eye. On the fixed route, or with "made" on the one that belongs to the seed.</summary>
+static int ListDetails(StreetLayout l)
+{
+    foreach (var m in l.Modules.Where(m => m.Module.StartsWith("dt_")))
+    {
+        int near = Enumerable.Range(0, l.Route.Length).MinBy(s => System.Numerics.Vector3.DistanceSquared(l.Path.At(s).Pos, m.Pos));
+        var f = l.Path.At(near);
+        var d = m.Pos - f.Pos;
+        Console.WriteLine($"{near + System.Numerics.Vector3.Dot(d, f.Forward),7:F1} m  {System.Numerics.Vector3.Dot(d, f.Right),6:F2} right of centre  {m.Module}");
+    }
     return 0;
 }
 

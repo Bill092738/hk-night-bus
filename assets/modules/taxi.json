@@ -1,11 +1,11 @@
 {
   "id": "taxi",
   "size": [
-    1.72,
-    1.55,
-    4.67
+    1.76,
+    1.73,
+    4.72
   ],
-  "triangles": 198,
+  "triangles": 2254,
   "type": "vehicle",
   "tags": [
     "vehicle"

@@ -55,6 +55,9 @@ public sealed class Yard
                 case "way_sign": foreach (float a in (float[])[-1.35f, 1.35f]) _round.Add((Local(a, 0), .07f)); break;
                 case "info_board": Box(-1.7f, 1.7f, -.12f, .12f); break;
                 case "kiosk": Box(-1.35f, 1.35f, -1.05f, 1.05f); break;
+                case "dt_bicycle": Box(-.88f, .88f, -.22f, .22f); break;
+                case "dt_timetable": Box(-.28f, .28f, -.10f, .10f); break;
+                case "dt_planter": Box(-.72f, .72f, -.30f, .30f); break;
                 case "shelter":
                     foreach (float a in (float[])[-2.4f, 0, 2.4f]) _round.Add((Local(a, -.95f), .06f));
                     Box(-2.28f, -1.02f, -1, -.9f);          // lightbox

@@ -8,7 +8,7 @@ Dimensions come mainly from Hong Kong's Transport Department, *Transport Plannin
 | Stop line | About 1 m before the near-side signal | 0.9 m |
 | Kerb lettering | "LOOK RIGHT" and characters 450-500 mm high beside the kerb | Same wording with arrow, characters about 300 mm: the lane is narrower than a standard one |
 | Yellow box | Criss-cross kept clear of the crossing | Same |
-| Bus stop marking | BUS / STOP / 巴士 / 站 in a broken white box 3 m wide | Same; about 8 m long to suit the short street |
+| Bus stop marking | BUS / STOP / 巴士 / 站 in a broken white box 3 m wide | Same; about 8 m long to suit the short street. The left-hand yellow kerb line stops across the box so the two markings do not overlap (a design choice, not cited from the manual) |
 | Shelter | 1.2 m module, 90-100 mm posts, at least 0.5 m back from the kerb, queue head at the front door | 6 m long, 95 mm posts at the back, roof edge 0.4 m back at the street stop (the pavement is only 2.5 m wide) |
 | Terminus | Parallel bays 3.5 m wide, platforms at least 38 m | 3.5 m lanes, 54 m platforms, see below |
 
@@ -89,3 +89,22 @@ Sources:
 - Bus exteriors: Wikimedia Commons, categories [Duple Metsec DM5000-bodied Dennis Trident 3 buses of Kowloon Motor Bus](https://commons.wikimedia.org/wiki/Category:Duple_Metsec_DM5000-bodied_Dennis_Trident_3_buses_of_Kowloon_Motor_Bus), [Alexander ALX500-bodied Dennis Trident 3](https://commons.wikimedia.org/wiki/Category:Alexander_ALX500-bodied_Dennis_Trident_3) and [Duple Metsec-bodied Dennis Dragon buses of Kowloon Motor Bus](https://commons.wikimedia.org/wiki/Category:Duple_Metsec-bodied_Dennis_Dragon_buses_of_Kowloon_Motor_Bus)
 - Headroom: https://www.alexander-dennis.com/site-content/uploads/2023/06/Enviro500-Hong-Kong-2023-07.pdf
 - Pier termini: https://www.hk01.com/article/288580
+
+## Street furniture
+
+Everyday roadside and terminus details circa 2005, built procedurally in `blender/build_details.py` and `blender/build_taxi.py` with lettering from `scripts/make_detail_textures.py`. All names, routes, numbers and plates are fictional; no real logos, emblems or commercial fonts are used.
+
+| Object | In reality (circa 2005) | In the game | Source |
+|---|---|---|---|
+| Pillar hydrant (`dt_hydrant`, `dt_hydrant_y`) | Red for fresh water, yellow for seawater near the harbour, road-facing FH number | Same; yellow placed only along S 108–200 m | [Wikipedia: 消防栓](https://zh.wikipedia.org/wiki/%E6%B6%88%E9%98%B2%E6%A0%93) |
+| Steel & concrete bollards (`dt_bollard`, `dt_bollard_c`) | Short GMS bollard (HyD H2246A) and precast concrete bollard (HyD H2247) | 0.90 m steel post with white band in clusters; 0.76 m tapered concrete post with yellow band | HyD Standard Drawings H2246A, H2247 (not verified online in this pass) |
+| Litter bin (`dt_bin`) | Deep purple cylindrical hooded FEHD bin (2001–2005; orange rollout followed in 2008) | Purple cylinder with dark inner liner, domed hood, two side openings and ashtray rim | HK01 and SCMP reporting on FEHD bin colours (2001–2005 purple era, orange from 2008) |
+| Pillar post box (`dt_postbox`) | Cast-iron cylindrical box, painted green since May 1997 with collection-times plate | Green pillar box with slot, hood, door seams and fictional plate; no swallow logo or royal cipher | Not verified beyond reference notes |
+| Minibus stop sign (`dt_minibus`) | Hand-painted route sign sometimes welded onto a recycled wheel rim | Fictional green route 88M on a rusted pole and wheel-rim ballast base | City Unseen reference notes (not verified online in this pass) |
+| Taxi stand sign (`dt_taxi_stand`) | Dark traffic-green rectangular plate with white border, taxi icon, `TAXI STAND / 的士站` | Same, double-sided on a steel pole near the first side street | [Transport Department](https://www.td.gov.hk/en/road_safety/road_users_code/index/chapter_8_the_language_of_the_road/the_signing_system_/index.html) / Wikipedia colour conventions |
+| Telephone booth (`dt_phone`) | Glass kiosk with lit header, already thinning out by 2005 | Open-framed steel booth, fictional `海旁電訊` lit top, interior coin phone; 1–2 in OldTown | Not verified beyond reference notes |
+| Traffic signs (`dt_sign_*`) | British-derived red-border circle/triangle, blue mandatory/one-way | Drawn procedurally in `details.png`, bottom >= 2.15 m above kerb, facing oncoming traffic | Transport Department road signing system |
+| Street name plate (`plates`) | White plate, black border and lettering, English above Chinese, pointed ends with building numbers (H2206D) | Pointed chevron ends with fictional house-number ranges on both ends | HyD H2206D reference notes |
+| Tactile paving (`dt_tactile`) | Yellow blister tiles along dropped kerbs at crossings | 0.4 × 0.4 m plate, 9 low raised domes, lined along signalised crossings | Design match to crossing layout |
+| Urban red taxi (`taxi`) | Long-wheelbase 5-seat Crown Comfort (4.695 × 1.695 m, 2.785 m wheelbase, 175/80R14 tyres), red body, silver roof | Original 2,270-tri mesh with separate bumpers, chrome grille, wheel arches, compact mirrors, roof lightbox and no badges | Wikipedia / Autodata1 dimensions cited in reference notes |
+| Shutter clutter & terminus corners | Notices, posters, plants, stools, cleaning gear, folded tables, bicycles, timetable, planters | Placed against closed shutter bays (`AtShutter`) and in the terminus (`Yard.cs` collision updated) | Design choice for period atmosphere |

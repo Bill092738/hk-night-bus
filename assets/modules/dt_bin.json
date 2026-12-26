@@ -1,0 +1,18 @@
+{
+  "id": "dt_bin",
+  "size": [
+    0.48,
+    1.09,
+    0.51
+  ],
+  "triangles": 336,
+  "type": "prop",
+  "tags": [
+    "detail"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

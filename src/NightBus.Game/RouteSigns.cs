@@ -56,8 +56,25 @@ public static class RouteSigns
         {
             for (int i = 0; i < route.Junctions.Count; i++)
             {
-                Fill(4, i * 128 + 4, 504, 120, new(16, 16, 16)); Fill(10, i * 128 + 10, 492, 108, new(240, 240, 236));
-                Text(route.Junctions[i].English.ToUpperInvariant(), 42, 256, i * 128 + 37, 470, Ink); Text(route.Junctions[i].Name, 60, 256, i * 128 + 87, 470, Ink);
+                int y0 = i * 128, yc = y0 + 64;
+                // Pointed arrow ends (H2206D pattern) with black border, white ground, fictional house numbers.
+                for (int dy = -58; dy <= 58; dy++)
+                {
+                    int inset = Math.Abs(dy);
+                    Fill(4 + inset, yc + dy, 504 - 2 * inset, 1, new(16, 16, 16));
+                }
+                for (int dy = -52; dy <= 52; dy++)
+                {
+                    int inset = Math.Abs(dy) + 9;
+                    Fill(4 + inset, yc + dy, 504 - 2 * inset, 1, new(240, 240, 236));
+                }
+                // Subtle dividing ticks between street name and arrow-end number ranges.
+                Fill(104, y0 + 22, 2, 84, new(160, 160, 156));
+                Fill(406, y0 + 22, 2, 84, new(160, 160, 156));
+                int lo = 1 + i * 20;
+                Text($"{lo}", 26, 76, yc - 20, 48, Ink); Text($"{lo + 17}", 26, 76, yc + 20, 48, Ink);
+                Text($"{lo + 19}", 26, 436, yc - 20, 48, Ink); Text($"{lo + 39}", 26, 436, yc + 20, 48, Ink);
+                Text(route.Junctions[i].English.ToUpperInvariant(), 38, 256, y0 + 38, 290, Ink); Text(route.Junctions[i].Name, 56, 256, y0 + 86, 290, Ink);
             }
         }));
 

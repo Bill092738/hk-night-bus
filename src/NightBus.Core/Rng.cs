@@ -19,7 +19,7 @@ public static class Hash
 }
 
 /// <summary>Each generator layer draws from its own stream, so changing one leaves the others alone.</summary>
-public enum Layer { Path = 1, Plot = 2, Facade = 3, Sign = 4, Lamp = 5, Prop = 6, Wire = 7, Skyline = 8, Junction = 9, Clutter = 10, Weather = 11, Shop = 12, Person = 13, Route = 14 }
+public enum Layer { Path = 1, Plot = 2, Facade = 3, Sign = 4, Lamp = 5, Prop = 6, Wire = 7, Skyline = 8, Junction = 9, Clutter = 10, Weather = 11, Shop = 12, Person = 13, Route = 14, Detail = 15 }
 
 /// <summary>Small deterministic stream. Structural decisions use the integer methods only.</summary>
 public struct Rand(ulong state)

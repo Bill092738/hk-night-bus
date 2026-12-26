@@ -115,7 +115,7 @@ public static class LayoutCheck
         return e;
     }
 
-    private static readonly string[] Standing = ["signal", "stop_pole", "shelter", "queue_rail", "kerb_rail", "ped", "ph_", "lamp", "quay_rail", "works"];
+    private static readonly string[] Standing = ["signal", "stop_pole", "shelter", "queue_rail", "kerb_rail", "ped", "ph_", "lamp", "quay_rail", "works", "dt_"];
 
     /// <summary>Distance along the street and sideways from its centre.</summary>
     private static (float S, float X) Locate(StreetPath path, System.Numerics.Vector3 p)

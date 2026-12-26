@@ -56,9 +56,9 @@ public readonly record struct Wire(Vector3 A, Vector3 B, float Sag);
 public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int Seed, int Crown = 0);
 
 /// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
-public sealed class StreetLayout
+public sealed partial class StreetLayout
 {
-    public const int GeneratorVersion = 7;
+    public const int GeneratorVersion = 8;
     public const float FlankDepth = 12;
     // The edges of the terminus, metres from the way of the bus. Water starts beyond the quay.
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
@@ -127,6 +127,7 @@ public sealed class StreetLayout
         BuildClutter();
         BuildWorks();
         BuildSkyline();
+        BuildDetails();       // last, and with a layer of its own, so that nothing else moves
     }
 
     private void BuildSide(int side, District d, float from, float to)

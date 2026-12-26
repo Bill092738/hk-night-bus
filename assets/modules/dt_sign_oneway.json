@@ -1,0 +1,18 @@
+{
+  "id": "dt_sign_oneway",
+  "size": [
+    0.42,
+    2.71,
+    0.22
+  ],
+  "triangles": 40,
+  "type": "prop",
+  "tags": [
+    "detail"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

@@ -71,6 +71,8 @@ public sealed class Street : IDisposable
         "wall" => ("Surface", "plaster"),
         "tile" => ("Surface", "tiles"),
         "shutter" => ("Surface", "shutter"),
+        "awning" or "awning_red" or "cloth_a" or "cloth_b" or "cloth_c" => ("Surface", "fabric"),
+        "metal" or "metal_green" or "metal_dark" or "steel" or "rust" => ("Surface", "metal"),
         _ when mat.StartsWith("who") => ("Person", mat),
         "pane" => ("Pane", "plaster"),
         _ when mat.StartsWith("in") => ("Interior", "shops"),
@@ -78,6 +80,7 @@ public sealed class Street : IDisposable
         "plate" => ("Sign", "plates"),
         "ad" => ("Sign", "ads"),
         "bay" => ("Sign", "bays"), "board" or "kiosk" => ("Sign", mat), "wayf" or "wayb" => ("Sign", "ways"),
+        _ when mat.StartsWith("dt_") => ("Sign", "details"),          // painted, from the atlas of make_detail_textures.py
         _ when mat.StartsWith("tex_") => ("Surface", mat[4..]),
         _ => ("Surface", "concrete"),
     };
@@ -297,7 +300,8 @@ public sealed class Street : IDisposable
                 "em_white" or "em_warm" => new(m.Module.StartsWith("works") ? 3 : 4.5f, 0, 0, 0),
                 "em_red" => new(5, 0, 0, 0),
                 "flag" => new(.10f, 0, 0, 1),
-                "plate" => new(.05f, 0, 0, 1),
+                "plate" or "dt_paint" => new(.05f, 0, 0, 1),
+                "dt_lit" => new(1.3f, 0, 0, 0),
                 "bay" or "board" or "kiosk" => new(1.1f, 0, 0, 0),
                 "wayf" or "wayb" => new(1.3f, 0, 0, 0),
                 "ad" => new(1.5f, 0, 0, 0),
@@ -352,11 +356,13 @@ public sealed class Street : IDisposable
                 Quad(list, f0.At(a0, y), f0.At(b0, y), f1.At(b1, y), f1.At(a1, y), new(a0 * uv, s * uv), new(b0 * uv, s * uv), new(b1 * uv, (s + 1) * uv), new(a1 * uv, (s + 1) * uv), n, tint, fx, near);
             // No yellow lines across a junction or a crossing.
             bool lines = !_l.Route.Junctions.Any(j => s + .5f > (j.Signals ? j.StopLine : j.S - j.Extent) && s + .5f < (j.Signals ? j.FarCrossing + Junction.CrossingWidth : j.S + j.Extent));
+            // Nor along the box of a bus stop, which is on the left and says more than they do.
+            bool box = _l.Route.Stops.Skip(1).Any(b => s + .5f > b.S - 2.5f && s + .5f < b.S + 5.5f);
             const int N = 6;
             for (int i = 0; i < N; i++)
             {
                 float a = i * 2f / N - 1, b = (i + 1) * 2f / N - 1;
-                Strip(road, f0, f1, a * h0, a * h1, b * h0, b * h1, 0, new(.85f), new(1, h0, 0, lines ? 1 : 0), 1);
+                Strip(road, f0, f1, a * h0, a * h1, b * h0, b * h1, 0, new(.85f), new(1, h0, 0, lines && !(box && i < N / 2) ? 1 : 0), 1);
             }
             float outer = StreetLayout.FacadeX(_l.Route.DistrictAt(s)) + .6f, k = StreetLayout.KerbHeight;
             foreach (int side in (int[])[-1, 1])

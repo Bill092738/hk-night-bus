@@ -1,0 +1,18 @@
+{
+  "id": "dt_planter",
+  "size": [
+    1.4,
+    0.81,
+    0.56
+  ],
+  "triangles": 50,
+  "type": "prop",
+  "tags": [
+    "detail"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}
