@@ -48,7 +48,7 @@ public sealed partial class NightBusGame
             if (_yard.Climb(_stroll.At) == null) return null;
             var stair = _yard.Stairs.First(s => s.Level(_stroll.At) != null); var at = stair.Place((Stairway.Left + Stairway.Half) / 2, 3);
             Vector3 way = o.Right * stair.Into.X + o.Forward * stair.Into.Y;
-            return new(o.At(at.X, .1f, at.Y), Vector3.Cross(way, Vector3.UnitY) * 2, Vector3.UnitY * .7f, way * 2, 0, 0);
+            return new(o.At(at.X, .1f, at.Y), Vector3.Cross(way, Vector3.UnitY) * 1.4f, Vector3.UnitY * .7f, way * 2, 0, 0);
         }
     }
     private bool _doorOpens;

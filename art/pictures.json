@@ -458,5 +458,221 @@
   "seed": 28,
   "size": "1024x1024",
   "prompt": "A watch and clock shop: glass counters full of wristwatches on velvet on both sides, dozens of round wall clocks and pendulum clocks on the back wall. A small Hong Kong shop in 2005 at night. One-point perspective, straight on to the back wall, tiled floor, bright fluorescent tubes on the ceiling. Candid documentary photograph, realistic, densely packed, slightly soft focus, 35 mm film grain."
+ },
+ "goods_bag_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different sealed snack crisp bags with printed pictures of crisps, prawns, seaweed and corn, crinkled foil, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_bag_3": {
+  "model": "Z-Image-Turbo",
+  "seed": 3,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different sealed snack crisp bags with printed pictures of crisps, prawns, seaweed and corn, crinkled foil, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_bag2_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different small foil bags of sweets, dried plums, nuts and squid snacks with printed pictures, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_bottle_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different plastic drink bottles with coloured labels: milk tea, green tea, lemon tea, cola, water, orange juice, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_bottle2_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different aluminium drink cans and small glass bottles, soda, coffee, soy milk, beer, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_bottle2_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different aluminium drink cans and small glass bottles, soda, coffee, soy milk, beer, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_cup_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different instant noodle cups with paper lids and printed pictures of noodles, seafood, pork, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_cup_3": {
+  "model": "Z-Image-Turbo",
+  "seed": 3,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different instant noodle cups with paper lids and printed pictures of noodles, seafood, pork, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_cup2_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different instant noodle bowls and packets with printed pictures of spicy noodles, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_cup2_3": {
+  "model": "Z-Image-Turbo",
+  "seed": 3,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different instant noodle bowls and packets with printed pictures of spicy noodles, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_food_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different chilled ready meals in clear plastic trays: rice with roast pork, sushi, sandwiches, onigiri rice balls, salad, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_food2_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different chilled desserts and sandwiches in clear plastic boxes: cake slices, puddings, egg sandwiches, fruit, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_box_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different cardboard biscuit and chocolate boxes with printed pictures of biscuits, wafers and chocolate, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_box_3": {
+  "model": "Z-Image-Turbo",
+  "seed": 3,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different cardboard biscuit and chocolate boxes with printed pictures of biscuits, wafers and chocolate, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_tin_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different tins of canned food with paper labels: luncheon meat, sardines, sweetcorn, peaches, condensed milk, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_tin_3": {
+  "model": "Z-Image-Turbo",
+  "seed": 3,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different tins of canned food with paper labels: luncheon meat, sardines, sweetcorn, peaches, condensed milk, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_mag_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different glossy magazine covers with a portrait of an invented fashion model, a car, a landscape, food, a film star, a watch, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_mag_3": {
+  "model": "Z-Image-Turbo",
+  "seed": 3,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different glossy magazine covers with a portrait of an invented fashion model, a car, a landscape, food, a film star, a watch, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_sake_3": {
+  "model": "Z-Image-Turbo",
+  "seed": 3,
+  "size": "1536x384",
+  "prompt": "A straight row of eight different Japanese sake and shochu glass bottles with white and cream paper labels with brush strokes, side by side with equal spacing, all the same size, seen exactly from the front, filling the picture, product photograph, front view, flat even light, plain dark grey background, early 2000s packaging, no real brand, no logo of a real company"
+ },
+ "goods_oden_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "768x768",
+  "prompt": "A steaming pot of Japanese oden with fish balls, tofu, radish and egg on skewers, close up, printed advertising poster photograph, warm studio light, early 2000s, no text, no letters, no logo"
+ },
+ "goods_tea_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "768x768",
+  "prompt": "A cold plastic bottle of green tea with water drops among ice cubes and tea leaves, green background, printed advertising poster photograph, warm studio light, early 2000s, no text, no letters, no logo"
+ },
+ "goods_beer_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "768x768",
+  "prompt": "A frosty glass mug of draught beer with thick foam on a dark red background, printed advertising poster photograph, warm studio light, early 2000s, no text, no letters, no logo"
+ },
+ "goods_bowl_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "768x768",
+  "prompt": "A bowl of tonkotsu ramen with sliced pork, half an egg, spring onion and seaweed, from above at an angle, printed advertising poster photograph, warm studio light, early 2000s, no text, no letters, no logo"
+ },
+ "goods_fest_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "768x768",
+  "prompt": "A summer festival by a harbour at night with paper lanterns and fireworks, woodblock print style, no text"
+ },
+ "goods_cal_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "768x576",
+  "prompt": "A snowy mountain above a lake at dawn, calendar photograph, no text"
+ },
+ "goods_set_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "768x768",
+  "prompt": "Two triangular rice balls with seaweed and a carton of milk tea on an orange background, printed advertising poster photograph, warm studio light, early 2000s, no text, no letters, no logo"
+ },
+ "goods_coffee_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "512x512",
+  "prompt": "A paper cup of hot coffee, plain cream background, printed advertising poster photograph, warm studio light, early 2000s, no text, no letters, no logo"
+ },
+ "goods_fishball_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "512x512",
+  "prompt": "A paper bowl of curry fish balls on skewers, plain cream background, printed advertising poster photograph, warm studio light, early 2000s, no text, no letters, no logo"
+ },
+ "goods_siumai_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "512x512",
+  "prompt": "A paper tray of yellow siu mai dumplings, plain cream background, printed advertising poster photograph, warm studio light, early 2000s, no text, no letters, no logo"
+ },
+ "goods_sausage_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "512x512",
+  "prompt": "Two grilled sausages on sticks, plain cream background, printed advertising poster photograph, warm studio light, early 2000s, no text, no letters, no logo"
+ },
+ "goods_tv_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "768x384",
+  "prompt": "A television weather presenter, invented person in a grey suit, in front of a blue map with rain clouds, year 2005 broadcast, no text"
+ },
+ "goods_wood_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1024x512",
+  "prompt": "Seamless flat texture from directly above of an old varnished wooden counter, long horizontal planks, scratches and cup rings, even light"
+ },
+ "goods_wood_dark_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1024x512",
+  "prompt": "Flat texture of dark stained vertical wooden wall panelling, planks, worn varnish, even light, no shadows"
+ },
+ "goods_tile_white_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1024x512",
+  "prompt": "Flat front view of a wall of white glazed brick shaped kitchen tiles with greyish grout, a little greasy, even light, no shadows"
+ },
+ "goods_ice_1": {
+  "model": "Z-Image-Turbo",
+  "seed": 1,
+  "size": "1024x512",
+  "prompt": "Front of an ice cream freezer covered with pictures of ice cream bars, cones and popsicles, colourful, flat front view, no text"
+ },
+ "goods_floor_conv_2": {
+  "model": "Z-Image-Turbo",
+  "seed": 2,
+  "size": "1024x1024",
+  "prompt": "Seamless flat texture from directly above of pale cream speckled vinyl floor tiles in a square grid, slightly scuffed and worn, even light, no shadows"
  }
 }

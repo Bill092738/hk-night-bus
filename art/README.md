@@ -3,8 +3,9 @@
 What is seen through lit windows (`rooms.json`), behind the glass of the
 smaller shops (`shops.json`, `shops_signs.json`) and on the adverts of the bus shelters
 (`ads.json`, `ads_loud.json`), along the sides of the buses (`bus_ads.json`),
-the old enamel under the direction signs (`plates.json`) and the covers in the
-taxi (`taxi.json`). `pictures/` holds the ones that were chosen,
+the old enamel under the direction signs (`plates.json`), the covers in the
+taxi (`taxi.json`) and the goods and posters inside the shops (`goods.json`,
+used by `scripts/make_shop_textures.py`). `pictures/` holds the ones that were chosen,
 `pictures.json` the model, seed and words behind each of them.
 
 The pictures are made on one's own computer with

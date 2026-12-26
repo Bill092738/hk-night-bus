@@ -1,8 +1,9 @@
 #!/usr/bin/python3
-"""One 2048 px atlas for the shops with an inside and the office at the terminus: signs, curtains, packaging, posters, menus. Everything is drawn
-here and every name is fictional. Cell rectangles are shared with Blender through blender/shop_atlas.json.
+"""One atlas for the shops with an inside and the office at the terminus: signs, curtains, packaging, posters, menus. Lettering is drawn here and
+every name is fictional; goods, food and wood are pictures from art/pictures (goods_*, see art/README.md). Cells are measured on 2048 px and
+shared with Blender through blender/shop_atlas.json; the sheet itself is twice as large.
 usage: make_shop_textures.py <assets-dir>"""
-import json, pathlib, sys
+import colorsys, json, pathlib, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 A = pathlib.Path(sys.argv[1])
@@ -47,54 +48,15 @@ x, y, w, h = cell("noren_iza", 1664, 256, 384, 160); d.rectangle([x, y, x + w, y
 for i, ch in enumerate("夜汽車"): text(x + 64 + i * 128, y + 84, ch, 78, (236, 232, 220), KAI)
 for i in range(1, 3): d.line([x + i * 128, y + 34, x + i * 128, y + h], fill=(6, 10, 26), width=4)
 
-# --- packaging: rows of eight fronts, 64 px each -------------------------------------------------------
-PAL = [(206, 40, 36), (240, 176, 32), (24, 120, 70), (30, 80, 170), (236, 120, 30), (150, 50, 130), (240, 236, 220), (70, 40, 26), (32, 150, 160), (226, 90, 120)]
-WORDS = ["薯片", "蝦條", "紫菜", "餅乾", "朱古力", "梅子", "魷魚絲", "栗米", "奶茶", "綠茶", "檸檬茶", "汽水", "烏龍", "咖啡", "豆漿", "清水", "海鮮麵", "豬骨", "咖喱", "醬油", "味噌", "飯糰", "三文治", "便當", "壽司", "蛋糕"]
-def pack(x, y, w, h, kind, k):
-    c = PAL[rng.integers(len(PAL))]; c2 = PAL[rng.integers(len(PAL))]
-    if c2 == c: c2 = (250, 246, 230)
-    light = sum(c) > 480; ink = (40, 30, 30) if light else (255, 250, 236)
-    if kind == "bag":
-        d.rounded_rectangle([x + 3, y + 8, x + w - 3, y + h - 2], 8, fill=c); d.rectangle([x + 3, y + 8, x + w - 3, y + 18], fill=c2); d.ellipse([x + 12, y + 66, x + w - 12, y + 108], fill=c2)
-        text(x + w / 2, y + 42, WORDS[k % 8][:2], 24, ink)
-    elif kind == "bottle":
-        d.rectangle([x, y, x + w, y + h], fill=(30, 40, 44)); d.rectangle([x + 24, y + 4, x + 40, y + 24], fill=c2); d.rounded_rectangle([x + 10, y + 20, x + 54, y + h - 2], 9, fill=tuple(int(v * .7) for v in c))
-        d.rectangle([x + 10, y + 50, x + 54, y + 96], fill=(248, 246, 236)); vtext(x + 32, y + 62, WORDS[8 + k % 8][:2], 19, tuple(int(v * .6) for v in c)); d.line([x + 16, y + 26, x + 16, y + h - 6], fill=(255, 255, 255), width=2)
-    elif kind == "cup":
-        d.rectangle([x, y, x + w, y + h], fill=(26, 24, 22)); d.polygon([(x + 3, y + 30), (x + 61, y + 30), (x + 54, y + h - 2), (x + 10, y + h - 2)], fill=c); d.rectangle([x + 2, y + 22, x + 62, y + 34], fill=(240, 240, 236))
-        d.ellipse([x + 18, y + 84, x + 46, y + 108], fill=c2); text(x + 32, y + 60, WORDS[16 + k % 5][:2], 23, ink)
-    elif kind == "food":
-        d.rectangle([x, y, x + w, y + h], fill=(196, 200, 200)); d.rounded_rectangle([x + 3, y + 34, x + 61, y + h - 6], 6, fill=(30, 26, 24)); d.rectangle([x + 7, y + 40, x + 34, y + 84], fill=(246, 244, 236)); d.rectangle([x + 37, y + 40, x + 57, y + 60], fill=(222, 150, 50)); d.rectangle([x + 37, y + 63, x + 57, y + 84], fill=(90, 150, 60))
-        d.rectangle([x + 7, y + 90, x + 57, y + 114], fill=c); text(x + 32, y + 102, WORDS[21 + k % 5][:2], 19, ink)
-    elif kind == "box":
-        d.rectangle([x + 2, y + 12, x + w - 2, y + h - 1], fill=c); d.rectangle([x + 2, y + 84, x + w - 2, y + 100], fill=c2); text(x + 32, y + 48, WORDS[k % 8][:2], 25, ink)
-    elif kind == "mag":
-        d.rectangle([x + 2, y + 2, x + w - 2, y + h - 1], fill=c2); d.ellipse([x + 16, y + 38, x + 48, y + 74], fill=(228, 190, 160)); d.pieslice([x + 6, y + 70, x + 58, y + 150], 180, 360, fill=c); text(x + 32, y + 18, ("週刊", "電影", "旅行", "漫畫")[k % 4], 24, tuple(int(v * .5) for v in c))
-    elif kind == "sake":
-        d.rectangle([x, y, x + w, y + h], fill=(24, 18, 14)); g = ((34, 62, 40), (66, 38, 18), (30, 50, 84), (210, 214, 206))[k % 4]
-        d.rectangle([x + 24, y + 4, x + 40, y + 40], fill=g); d.rounded_rectangle([x + 10, y + 34, x + 54, y + h - 1], 8, fill=g); d.rectangle([x + 14, y + 54, x + 50, y + 112], fill=(240, 232, 208)); vtext(x + 32, y + 70, ("雪月", "山風", "夜雨", "潮音")[k % 4], 24, (30, 20, 20))
-    elif kind == "tin":
-        d.rectangle([x, y, x + w, y + h], fill=(30, 28, 26))
-        for j in (4, 66): d.rounded_rectangle([x + 6, y + j, x + 58, y + j + 58], 6, fill=c); d.rectangle([x + 6, y + j + 16, x + 58, y + j + 40], fill=c2); text(x + 32, y + j + 28, WORDS[(k + j) % 8][:1], 20, (30, 24, 24))
+# --- packaging: rows of eight fronts, 64 px each, filled from the pictures below -------------------------
 for r, kinds in enumerate((("bag", "bottle", "cup", "food"), ("box", "mag", "sake", "tin"), ("bag2", "bottle2", "cup2", "food2"))):
     for c, kind in enumerate(kinds):
         x, y, w, h = cell(kind, c * 512, 416 + r * 128, 512, 128); d.rectangle([x, y, x + w, y + h], fill=(34, 32, 30))
-        for k in range(8): pack(x + k * 64, y, 64, 128, kind.rstrip("2"), k + r * 3)
 
 # --- posters 256 x 384 ----------------------------------------------------------------------------------
 def poster(i, name, bg, fn): x, y, w, h = cell(name, i * 256, 800, 256, 384); d.rectangle([x, y, x + w, y + h], fill=bg); fn(x, y)
-def p_oden(x, y):
-    d.rectangle([x, y, x + 256, y + 110], fill=(206, 96, 20)); text(x + 128, y + 56, "熱辣辣", 62, (255, 244, 220), KAI)
-    for k, c in enumerate(((236, 210, 160), (150, 90, 50), (240, 236, 220))): d.ellipse([x + 26 + k * 70, y + 150, x + 92 + k * 70, y + 216], fill=c)
-    text(x + 128, y + 270, "關東煮", 60, (120, 40, 10), KAI); text(x + 128, y + 340, "每串 $5", 40, (200, 30, 20))
-def p_tea(x, y): d.rounded_rectangle([x + 84, y + 60, x + 172, y + 250], 18, fill=(190, 150, 60)); d.rectangle([x + 84, y + 110, x + 172, y + 190], fill=(250, 246, 230)); vtext(x + 128, y + 132, "凍茶", 38, (20, 90, 60)); text(x + 128, y + 312, "第二件半價", 42, (255, 240, 120))
-def p_beer(x, y): d.rectangle([x + 70, y + 90, x + 170, y + 270], fill=(236, 164, 30)); d.rectangle([x + 64, y + 60, x + 176, y + 110], fill=(255, 250, 236)); d.arc([x + 160, y + 120, x + 214, y + 220], -90, 90, fill=(240, 230, 200), width=12); text(x + 128, y + 324, "生啤 $38", 46, (255, 240, 200), KAI)
-def p_bowl(x, y): d.ellipse([x + 20, y + 80, x + 236, y + 260], fill=(150, 30, 24)); d.ellipse([x + 34, y + 90, x + 222, y + 236], fill=(226, 170, 90)); d.ellipse([x + 60, y + 110, x + 130, y + 170], fill=(200, 130, 100)); d.ellipse([x + 140, y + 130, x + 194, y + 176], fill=(250, 246, 230)); d.ellipse([x + 154, y + 140, x + 180, y + 166], fill=(240, 150, 30)); text(x + 128, y + 42, "豚骨拉麵", 50, (60, 20, 10), KAI); text(x + 128, y + 322, "$42", 66, (190, 30, 20))
-def p_fest(x, y): d.ellipse([x + 40, y + 40, x + 216, y + 216], fill=(240, 210, 120)); text(x + 128, y + 128, "祭", 110, (160, 30, 30), KAI); text(x + 128, y + 300, "海旁夏祭", 48, (255, 244, 220), KAI)
-def p_cal(x, y): d.rectangle([x + 10, y + 10, x + 246, y + 180], fill=(80, 130, 160)); d.polygon([(x + 30, y + 180), (x + 110, y + 60), (x + 200, y + 180)], fill=(220, 226, 230)); [text(x + 38 + (k % 7) * 30, y + 222 + k // 7 * 32, str(k + 1), 20, (200, 40, 30) if k % 7 == 0 else (40, 40, 40)) for k in range(30)]
 def p_note(x, y): text(x + 128, y + 60, "告示", 56, (180, 20, 20)); [d.rectangle([x + 28, y + 118 + k * 34, x + 228 - (k * 37) % 80, y + 128 + k * 34], fill=(90, 90, 90)) for k in range(7)]
-def p_set(x, y): text(x + 128, y + 54, "宵夜孖寶", 52, (255, 255, 255)); d.rounded_rectangle([x + 28, y + 110, x + 228, y + 260], 12, fill=(246, 240, 224)); d.polygon([(x + 60, y + 240), (x + 100, y + 140), (x + 140, y + 240)], fill=(250, 250, 250)); d.rectangle([x + 84, y + 206, x + 116, y + 240], fill=(30, 40, 30)); d.rectangle([x + 158, y + 136, x + 200, y + 240], fill=(40, 130, 90)); text(x + 128, y + 324, "$15", 72, (255, 226, 80))
-for i, (n, bg, fn) in enumerate((("p_oden", (250, 232, 190), p_oden), ("p_tea", (20, 120, 90), p_tea), ("p_beer", (120, 26, 20), p_beer), ("p_bowl", (250, 226, 170), p_bowl), ("p_fest", (34, 40, 90), p_fest), ("p_cal", (244, 242, 234), p_cal), ("p_note", (240, 238, 226), p_note), ("p_set", (196, 62, 26), p_set))): poster(i, n, bg, fn)
+for i, n in enumerate(("p_oden", "p_tea", "p_beer", "p_bowl", "p_fest", "p_cal", "p_note", "p_set")): poster(i, n, (240, 238, 226), p_note if n == "p_note" else lambda x, y: None)
 
 # --- menus -----------------------------------------------------------------------------------------------
 x, y, w, h = cell("menu_iza", 0, 1184, 1024, 256); d.rectangle([x, y, x + w, y + h], fill=(92, 60, 36))
@@ -140,6 +102,84 @@ x, y, w, h = cell("keys", 256, 1940, 192, 100); d.rectangle([x, y, x + w, y + h]
 for k in range(18):
     X, Y = x + 18 + k % 6 * 31, y + 14 + k // 6 * 30; text(X, Y - 4, str(k + 1), 9, (40, 24, 14)); d.ellipse([X - 1, Y + 2, X + 2, Y + 5], fill=(210, 200, 170))
     if k not in (4, 9, 13): d.ellipse([X - 4, Y + 4, X + 4, Y + 12], outline=(206, 178, 110), width=2); d.rectangle([X - 1, Y + 11, X + 1, Y + 21], fill=(206, 178, 110)); d.rectangle([X + 5, Y + 8, X + 11, Y + 18], fill=((190, 40, 30), (40, 90, 150), (220, 170, 40))[k % 3])
-im.save(A / "textures/shops.png", optimize=True)
+# --- on the gate at the top of the stairs --------------------------------------------------------------------
+x, y, w, h = cell("p_shut", 1536, 1824, 112, 128); d.rectangle([x, y, x + w, y + h], fill=(238, 234, 220)); d.rectangle([x, y, x + w, y + 34], fill=(180, 24, 20)); text(x + 56, y + 17, "此路不通", 25, (250, 246, 236)); text(x + 56, y + 56, "樓上維修", 23, (40, 34, 32)); text(x + 56, y + 84, "閒人免進", 23, (40, 34, 32)); text(x + 56, y + 112, "業主立案", 14, (90, 84, 80))
+x, y, w, h = cell("ice", 1650, 1826, 140, 88)
+
+# --- pictures, at twice the size ---------------------------------------------------------------------------
+P = pathlib.Path(__file__).resolve().parent.parent / "art/pictures"; Z = 2
+im = im.resize((N * Z, N * Z), Image.LANCZOS); d = ImageDraw.Draw(im)
+def picture(name): return Image.open(P / f"goods_{name}.jpg").convert("RGB")
+def tone(p, gain=(1, 1, 1)): return Image.fromarray(np.clip(np.asarray(p).astype(np.float32) * gain, 0, 255).astype(np.uint8))
+def lay(name, p, box=None, gain=(1, 1, 1), part=(0, 0, 1, 1)):
+    """A picture, or a box of it, over a part of a cell."""
+    x, y, w, h = cells[name]; x, y, w, h = (round(v * Z) for v in (x + w * part[0], y + h * part[1], w * (part[2] - part[0]), h * (part[3] - part[1])))
+    im.paste(tone((p.crop(box) if box else p).resize((w, h), Image.LANCZOS), gain), (x, y))
+def ground(p):
+    """What is not the plain grey behind a row of goods."""
+    a = np.asarray(p.filter(ImageFilter.GaussianBlur(1))).astype(np.float32); W = a.shape[1]; t = np.linspace(0, 1, W)[None, :, None]
+    g = np.median(a[:, 2:24], axis=1)[:, None] * (1 - t) + np.median(a[:, W - 24:W - 2], axis=1)[:, None] * t
+    lum = a.max(2); sat = lum - a.min(2); dark = g.max(2)
+    return ((np.abs(a - g).max(2) > 38) & ((lum > dark + 30) | (sat > 34))) | (sat > 46) | (lum > dark + 34)
+def row(p, m, least=30):
+    on = [*(m.sum(0) > len(m) * .06), False]; out, s = [], None
+    for i, v in enumerate(on):
+        if v and s is None: s = i
+        if not v and s is not None:
+            if i - s >= least: out.append((s, i))
+            s = None
+    return out
+def item(sheet, k, top, foot, tint=None):
+    """The k-th thing of a row, cut close. Bags and cups: the grey left and right takes their own colour, so that no edge shows; the
+    model of the others follows their outline."""
+    p = picture(sheet); m = ground(p); a, b = row(p, m)[k]; q = np.asarray(p)[top:foot, a:b].copy(); n = m[top:foot, a:b]; w = b - a
+    if sheet.startswith(("bag_", "cup")):
+        ends = np.array([(on[0] + 3, on[-1] - 3) if len(on := np.where(n[j])[0]) > w * .5 else (w * .1, w * .9) for j in range(len(q))])
+        for j in range(len(q)): l, r = np.median(ends[max(0, j - 9):j + 10], axis=0).astype(int); q[j, :l] = q[j, l]; q[j, r:] = q[j, r]
+    if tint is not None: q = (q.astype(np.float32) / 255 * tint).astype(np.uint8)
+    return Image.fromarray(q)
+# Each row: picture, which of its things, and where they begin and end. A colour for the plain ones, which also get a word.
+def colour(h, s=.8, v=.86): return np.array(colorsys.hsv_to_rgb(h, s, v)) * 255
+GOODS = {
+    "bag": [("bag_1", 0, 47, 340), ("bag_3", 3, 46, 340), ("bag_1", 4, 47, 340), ("bag_1", 1, 47, 340), ("bag_3", 1, 46, 340), ("bag_1", 3, 47, 340), ("bag_3", 2, 46, 340), ("bag_1", 5, 48, 340)],
+    "bag2": [("bag2_1", k, 72, 326) for k in range(8)],
+    "bottle": [("bottle_2", k, 32, 366) for k in range(8)],
+    "bottle2": [("bottle2_2", 3, 81, 345, colour(.02), "汽水"), ("bottle2_2", 4, 40, 345), ("bottle2_2", 6, 81, 345, colour(.36, .7, .6), "啤酒"), ("bottle2_1", 0, 64, 354), ("bottle2_2", 3, 81, 345, colour(.12), "檸茶"), ("bottle2_1", 5, 20, 354), ("bottle2_2", 6, 81, 345, colour(.60, .75, .75), "蘇打"), ("bottle2_1", 7, 30, 354)],
+    "cup": [("cup_3", 0, 88, 328), ("cup_1", 0, 76, 327), ("cup_3", 2, 88, 328), ("cup_1", 1, 76, 327), ("cup_3", 3, 90, 328), ("cup_3", 4, 88, 328), ("cup_1", 3, 78, 327), ("cup_3", 1, 88, 328)],
+    "cup2": [("cup2_2", 0, 117, 307), ("cup2_3", 1, 152, 298), ("cup2_2", 2, 117, 307), ("cup2_3", 2, 152, 298), ("cup2_2", 4, 117, 307), ("cup2_3", 3, 152, 298), ("cup2_3", 0, 152, 298), ("cup2_2", 5, 117, 307)],
+    "food": [("food_1", k, 53, 324) for k in (0, 1, 2, 3, 4, 5, 1, 0)],
+    "food2": [("food2_1", k, 62, 332) for k in (0, 1, 2, 3, 4, 5, 3, 0)],
+    "box": [("box_1", 0, 72, 322), ("box_1", 3, 74, 322), ("box_3", 1, 50, 335), ("box_1", 4, 76, 322), ("box_3", 2, 52, 335), ("box_1", 1, 72, 322), ("box_3", 3, 50, 335), ("box_1", 6, 78, 322)],
+    "tin": [("tin_1", 0, 70, 334), ("tin_3", 1, 71, 334), ("tin_1", 2, 70, 334), ("tin_1", 4, 71, 334), ("tin_1", 6, 71, 334, colour(.02), "煉奶"), ("tin_3", 0, 71, 334), ("tin_1", 1, 70, 334), ("tin_1", 6, 71, 334, colour(.55, .7, .7), "花奶")],
+    "mag": [("mag_2", 0, 60, 328), ("mag_3", 1, 47, 328), ("mag_2", 1, 60, 328), ("mag_3", 2, 47, 328), ("mag_2", 4, 60, 328), ("mag_2", 5, 60, 328), ("mag_3", 3, 55, 328), ("mag_3", 0, 47, 328)],
+    "sake": [("sake_3", k, 10, 355) for k in (0, 2, 3, 4, 5, 6, 7, 8)],
+}
+for kind, things in GOODS.items():
+    x, y, w, h = cells[kind]
+    for k, (sheet, i, top, foot, *plain) in enumerate(things):
+        X, Y = (x + k * 64) * Z, y * Z; im.paste(item(sheet, i, top, foot, plain[0] if plain else None).resize((64 * Z, 128 * Z), Image.LANCZOS), (X, Y))
+        if plain:
+            for j, ch in enumerate(plain[1]): d.text((X + 32 * Z, Y + (48 + j * 40) * Z), ch, font=font(74, KAI), fill=(252, 246, 230), anchor="mm")
+def words(name, x, y, s, pt, fill, face=SANS, edge=None): X, Y, _, _ = cells[name]; d.text(((X + x) * Z, (Y + y) * Z), s, font=font(pt * Z, face), fill=fill, anchor="mm", stroke_width=0 if edge is None else 5, stroke_fill=edge)
+def band(name, y0, y1, fill): X, Y, w, _ = cells[name]; d.rectangle([X * Z, (Y + y0) * Z, (X + w) * Z - 1, (Y + y1) * Z - 1], fill=fill)
+def sheet(name, p, y0, y1, box, back): band(name, 0, 384, back); lay(name, picture(p), box, part=(0, y0 / 384, 1, y1 / 384))
+sheet("p_oden", "oden_2", 96, 300, (0, 78, 768, 690), (206, 96, 20)); words("p_oden", 128, 48, "熱辣辣", 60, (255, 244, 220), KAI); words("p_oden", 88, 342, "關東煮", 46, (255, 244, 220), KAI); words("p_oden", 206, 342, "$5", 50, (255, 226, 80))
+sheet("p_tea", "tea_2", 0, 304, (60, 0, 707, 768), (14, 84, 60)); words("p_tea", 46, 60, "凍", 58, (250, 250, 236), KAI, (14, 84, 60)); words("p_tea", 46, 126, "茶", 58, (250, 250, 236), KAI, (14, 84, 60)); words("p_tea", 128, 344, "第二件半價", 44, (255, 236, 110))
+sheet("p_beer", "beer_1", 0, 300, (60, 50, 708, 730), (92, 16, 14)); words("p_beer", 128, 342, "生啤 $38", 50, (255, 240, 200), KAI)
+sheet("p_bowl", "bowl_2", 84, 300, (0, 60, 768, 708), (244, 222, 172)); words("p_bowl", 128, 42, "豚骨拉麵", 52, (60, 20, 10), KAI); words("p_bowl", 128, 342, "$42", 62, (190, 30, 20))
+sheet("p_fest", "fest_2", 0, 300, (56, 0, 712, 768), (20, 26, 48)); words("p_fest", 128, 342, "海旁夏祭", 50, (255, 226, 170), KAI)
+sheet("p_cal", "cal_2", 0, 176, (0, 0, 768, 420), (244, 242, 234)); words("p_cal", 128, 196, "十一月", 24, (180, 30, 24))
+for k in range(30): words("p_cal", 38 + (k + 2) % 7 * 30, 228 + (k + 2) // 7 * 32, str(k + 1), 19, (200, 40, 30) if (k + 2) % 7 == 0 else (40, 40, 40))
+sheet("p_set", "set_1", 84, 290, (30, 20, 738, 590), (196, 62, 26)); words("p_set", 128, 42, "宵夜孖寶", 54, (255, 255, 255)); words("p_set", 128, 338, "$15", 70, (255, 226, 80))
+band("menu_conv", 0, 128, (250, 240, 214))
+for k, (n, s, c, box) in enumerate((("coffee_1", "熱咖啡", 10, (90, 40, 430, 500)), ("fishball_1", "魚蛋", 8, (40, 40, 490, 500)), ("siumai_2", "燒賣", 8, (10, 170, 510, 500)), ("sausage_1", "腸仔", 6, (40, 10, 470, 490)))):
+    lay("menu_conv", picture(n), box, part=((k * 128 + 14) / 512, 4 / 128, (k * 128 + 114) / 512, 84 / 128)); words("menu_conv", 64 + k * 128, 106, f"{s} ${c}", 24, (120, 34, 14))
+lay("tv", picture("tv_2"), (0, 0, 768, 384)); X, Y, w, h = cells["tv"]; d.rectangle([X * Z, (Y + 106) * Z, (X + w) * Z - 1, (Y + h) * Z - 1], fill=(180, 20, 30)); words("tv", 128, 117, "黃色暴雨警告", 17, (255, 255, 255))
+lay("wood", picture("wood_1")); lay("wood_dark", picture("wood_dark_1"), gain=(2.4, 1.55, 1.05)); lay("tile_white", picture("tile_white_1"), gain=(.98, .96, .90)); lay("ice", picture("ice_1"), (34, 128, 990, 420), (.96, .96, .96))
+# The floor: the four tiles of the picture, sixteen times and none as bright as the next.
+F = picture("floor_conv_2").crop((8, 8, 1016, 1016))
+for i in range(4):
+    for j in range(2): lay("floor_conv", F.rotate(90 * int(rng.integers(4))), gain=np.array((.93, .92, .88)) * rng.uniform(.93, 1.03), part=(i / 4, j / 2, (i + 1) / 4, (j + 1) / 2))
+im.save(A / "textures/shops.jpg", quality=90, subsampling=0)
 (pathlib.Path(__file__).resolve().parent.parent / "blender/shop_atlas.json").write_text(json.dumps({"size": N, "cells": cells}) + "\n")
-print("shops.png", len(cells), "cells")
+print("shops.jpg", len(cells), "cells")

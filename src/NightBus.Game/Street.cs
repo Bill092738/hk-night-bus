@@ -131,6 +131,7 @@ public sealed partial class Street : IDisposable
         Parallel.For(0, jobs.Count, i => jobs[i](done[i] = []));
         _blockers = new([.. done.SelectMany(d => d).Where(x => x.Key.Item1 is "Surface" or "Window" or "Shop" || x.Key.Item2.StartsWith("who_"))
             .SelectMany(x => x.Value.Chunk(3)).Where(t => t[0].Fx.ToVector4().X <= 2).SelectMany(t => t).Select(v => v.Pos)]);
+        Array.Clear(done); Loader.Tidy();        // the first pass was only for the shadows
         Parallel.For(0, jobs.Count, i => jobs[i](done[i] = []));
         foreach (var (leaf, slide) in _l.Doors)
         {
@@ -143,8 +144,9 @@ public sealed partial class Street : IDisposable
             }
         }
         _blockers = null;
-        foreach (var d in done)
-            foreach (var ((tech, tex), v) in d)
+        for (int job = 0; job < done.Length; job++)
+        {
+            foreach (var ((tech, tex), v) in done[job])
                 for (int i = 0; i < v.Count;)
                 {
                     // Runs of triangles in the same patch move together.
@@ -155,11 +157,15 @@ public sealed partial class Street : IDisposable
                     (CollectionsMarshal.GetValueRefOrAddDefault(_out, (tech, tex, x, z), out _) ??= []).AddRange(CollectionsMarshal.AsSpan(v)[i..end]);
                     i = end;
                 }
+            done[job] = null!;                   // hundreds of megabytes on a long route
+        }
 
+        Loader.Tidy();
         foreach (var ((tech, tex, _, _), v) in _out.OrderBy(x => x.Key.Tech, StringComparer.Ordinal).ThenBy(x => x.Key.Tex, StringComparer.Ordinal))
         {
             var data = v.ToArray();
             Vector3 lo = v.Aggregate(new Vector3(float.MaxValue), (a, x) => Vector3.Min(a, x.Pos)), hi = v.Aggregate(new Vector3(float.MinValue), (a, x) => Vector3.Max(a, x.Pos));
+            v.Clear(); v.TrimExcess();
             loader.Gpu(() =>
             {
                 var vb = new VertexBuffer(gd, Vtx.Declaration, data.Length, BufferUsage.WriteOnly);

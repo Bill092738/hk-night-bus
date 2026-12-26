@@ -5,7 +5,7 @@ import json, math, pathlib, random, sys
 from PIL import Image, ImageDraw, ImageFont
 
 A = pathlib.Path(sys.argv[1])
-N = 1024
+N = 1280
 
 
 def font(pt, index=3):
@@ -186,6 +186,49 @@ for idx, (rt, freq) in enumerate([("N28  渡輪碼頭", "00:10-05:10  20分"), (
     d.text((x + 14, yy), rt, font=font(15), fill=(24, 28, 34), anchor="lm")
     d.text((x + 178, yy + 14), freq, font=font(11), fill=(16, 78, 60), anchor="rm")
     d.line([(x + 12, yy + 22), (x + 180, yy + 22)], fill=(192, 192, 184), width=1)
+
+# Night works at the ends of an interchange, and the signs of a roundabout
+YELLOW = (232, 178, 28)
+
+
+def triangle(x, y, down=False):
+    """The red triangle of a warning, or upside down of give way."""
+    f = (lambda v: 192 - v) if down else (lambda v: v)
+    d.polygon([(x + 96, y + f(8)), (x + 184, y + f(178)), (x + 8, y + f(178))], fill=RED)
+    d.polygon([(x + 96, y + f(46)), (x + 154, y + f(160)), (x + 38, y + f(160))], fill=WHITE)
+
+
+x, y = cell("sign_works", 192, 192, WHITE)
+triangle(x, y)
+d.ellipse([x + 84, y + 78, x + 98, y + 92], fill=BLACK)      # somebody with a shovel, and what they have dug out
+d.line([(x + 88, y + 92), (x + 76, y + 122)], fill=BLACK, width=11); d.line([(x + 76, y + 122), (x + 66, y + 156)], fill=BLACK, width=8); d.line([(x + 78, y + 122), (x + 90, y + 156)], fill=BLACK, width=8)
+d.line([(x + 88, y + 98), (x + 104, y + 122)], fill=BLACK, width=7); d.line([(x + 82, y + 108), (x + 122, y + 148)], fill=BLACK, width=5); d.pieslice([x + 104, y + 134, x + 148, y + 184], 180, 360, fill=BLACK)
+x, y = cell("plate_works", 256, 96, YELLOW)
+d.rectangle([x + 4, y + 4, x + 251, y + 91], outline=BLACK, width=4); d.text((x + 128, y + 34), "道路工程", font=font(40), fill=BLACK, anchor="mm"); d.text((x + 128, y + 72), "ROAD WORKS", font=font(24), fill=BLACK, anchor="mm")
+x, y = cell("hoarding", 448, 256, (222, 220, 208))
+d.rectangle([x, y, x + 447, y + 60], fill=(20, 84, 60)); d.text((x + 224, y + 30), "行人隧道改善工程", font=font(40), fill=WHITE, anchor="mm")
+d.text((x + 224, y + 100), "出口暫時封閉", font=font(46), fill=RED, anchor="mm"); d.text((x + 224, y + 144), "SUBWAY EXIT TEMPORARILY CLOSED", font=font(21), fill=BLACK, anchor="mm")
+d.text((x + 224, y + 184), "不便之處　敬請原諒", font=font(28), fill=BLACK, anchor="mm"); d.text((x + 224, y + 224), "工程期　2005年10月 － 2006年3月", font=font(20), fill=(70, 70, 70), anchor="mm")
+x, y = cell("plate_halt", 256, 96, WHITE)
+d.rectangle([x + 4, y + 4, x + 251, y + 91], outline=RED, width=6); d.text((x + 128, y + 36), "行人止步", font=font(40), fill=RED, anchor="mm"); d.text((x + 128, y + 73), "NO PEDESTRIANS", font=font(20), fill=BLACK, anchor="mm")
+x, y = cell("sign_give_way", 192, 192, WHITE)
+triangle(x, y, True); d.text((x + 96, y + 54), "讓", font=font(34), fill=BLACK, anchor="mm"); d.text((x + 96, y + 81), "GIVE WAY", font=font(11), fill=BLACK, anchor="mm")
+x, y = cell("sign_roundabout", 192, 192, BLUE)
+d.ellipse([x + 4, y + 4, x + 187, y + 187], fill=BLUE, outline=WHITE, width=6)
+x, y = x, y
+for cx, cy, r, ink in ((x + 96, y + 96, 50, WHITE),):      # three arrows that chase each other clockwise
+    for k in range(3):
+        a0 = k * 120 - 90
+        d.arc([cx - r, cy - r, cx + r, cy + r], a0, a0 + 78, fill=ink, width=17)
+        t = math.radians(a0 + 78); P = lambda rr, da: (cx + rr * math.cos(t + da), cy + rr * math.sin(t + da))
+        d.polygon([P(r - 24, 0), P(r + 10, 0), P(r - 9, .56)], fill=ink)
+x, y = cell("sign_ring_ahead", 192, 192, WHITE)
+triangle(x, y)
+for k in range(3):
+    cx, cy, r, a0 = x + 96, y + 124, 23, k * 120 - 90
+    d.arc([cx - r, cy - r, cx + r, cy + r], a0, a0 + 74, fill=BLACK, width=8); t = math.radians(a0 + 74); P = lambda rr, da: (cx + rr * math.cos(t + da), cy + rr * math.sin(t + da)); d.polygon([P(r - 12, 0), P(r + 5, 0), P(r - 4, .62)], fill=BLACK)
+x, y = cell("chevrons", 384, 96, BLACK)
+for k in range(5): d.polygon([(x + 12 + k * 76, y + 10), (x + 42 + k * 76, y + 10), (x + 72 + k * 76, y + 48), (x + 42 + k * 76, y + 86), (x + 12 + k * 76, y + 86), (x + 42 + k * 76, y + 48)], fill=WHITE)
 
 im.save(A / "textures/details.png", optimize=True)
 (A / "textures/details.json").write_text(json.dumps(cells, indent=1) + "\n")

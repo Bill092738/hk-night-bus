@@ -44,7 +44,7 @@ public sealed class Assets
         People = new(Path("people"), Modules["umbrella"]);
         People.AddTo(Modules);
         var files = Directory.GetFiles(Path("textures")).Where(f => f.EndsWith(".jpg") || f.EndsWith(".png")).ToArray();
-        Parallel.ForEach(files, f =>
+        Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = 6 }, f =>
         {
             string name = System.IO.Path.GetFileNameWithoutExtension(f);
             var mips = Decode(f, !name.StartsWith("cabin_"));

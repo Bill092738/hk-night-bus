@@ -373,7 +373,138 @@ def planter():
     return m
 
 
+# --- night works at both ends of an interchange -------------------------------------------------------------
+def digger():
+    """Small excavator, 1.6 m wide, its arm folded with the bucket on the ground in front (+Z)."""
+    m = Mesh(); y = "plant_yellow"
+    for s in (-1, 1):
+        x0, x1 = sorted((s * .80, s * .50)); m.box(x0, x1, .06, .46, -.80, .80, "metal_dark")
+        for z in (-.80, .80): m.tube((x0, .26, z), (x1, .26, z), .20, "metal_dark", 10); m.tube((x0 - .01, .26, z), (x1 + .01, .26, z), .10, "steel", 8)
+        for k in range(9): m.box(x0 - .01, x1 + .01, .455, .485, -.82 + k * .19, -.75 + k * .19, "tarmac", "d")
+        for k in range(3): m.tube((x0 - .012, .16, -.42 + k * .42), (x1 + .012, .16, -.42 + k * .42), .07, "steel", 8)
+    m.box(-.50, .50, .24, .44, -.45, .45, "metal_dark"); m.tube((0, .44, 0), (0, .56, 0), .36, "metal_dark", 12)
+    m.box(-.76, .76, .56, .70, -1.05, .72, y); m.box(-.76, .76, .70, 1.28, -1.05, -.35, y, "d"); m.box(.10, .76, .70, 1.12, -.35, .60, y, "d"); m.box(-.70, .70, .74, 1.10, -1.065, -1.05, "metal_dark", "f")
+    for k in range(5): m.box(.765, .772, .80 + k * .08, .84 + k * .08, -.95, -.48, "metal_dark", "l")
+    # Cab on the left: posts, panes, roof, seat, two levers, a lamp on top.
+    for x in (-.74, .04):
+        for z in (-.33, .62): m.box(x - .025, x + .025, .70, 2.22, z - .025, z + .025, "metal_dark", "ud")
+    m.box(-.79, .09, 2.22, 2.30, -.40, .70, y); m.quad([(-.74, 1.0, .63), (.04, 1.0, .63), (.04, 2.2, .63), (-.74, 2.2, .63)], "pane"); m.quad([(-.755, 1.0, -.3), (-.755, 1.0, .6), (-.755, 2.2, .6), (-.755, 2.2, -.3)], "pane")
+    m.box(-.74, .04, .70, 1.0, .60, .64, y); m.box(-.58, -.14, .70, 1.12, -.22, .18, "metal_dark", "d"); m.box(-.58, -.14, 1.12, 1.62, -.30, -.18, "metal_dark"); [m.tube((x, .70, .38), (x, 1.22, .32), .014, "steel", 5) for x in (-.56, -.16)]; m.tube((-.35, 2.30, .1), (-.35, 2.42, .1), .06, "em_warm", 8)
+    def beam(a, b, w, h, mat=y):
+        """A square beam in the plane x = .42."""
+        dy, dz = b[0] - a[0], b[1] - a[1]; l = math.hypot(dy, dz); ny, nz = dz / l * h, -dy / l * h; x0, x1 = .42 - w, .42 + w
+        c = [(a[0] - ny, a[1] - nz), (b[0] - ny, b[1] - nz), (b[0] + ny, b[1] + nz), (a[0] + ny, a[1] + nz)]
+        m.quad([(x1, *q) for q in c], mat); m.quad([(x0, *q) for q in c[::-1]], mat)
+        for i in range(4): p, q = c[i], c[(i + 1) % 4]; m.quad([(x0, *p), (x0, *q), (x1, *q), (x1, *p)], mat)
+    beam((.90, .60), (2.45, 1.25), .10, .13); beam((2.45, 1.25), (2.30, 1.95), .10, .11); beam((2.36, 1.90), (.92, 2.35), .08, .09); m.tube((.30, 2.42, 1.27), (.54, 2.42, 1.27), .10, "metal_dark", 8)
+    m.tube((.42, 1.00, .95), (.42, 1.85, 1.35), .045, "metal_dark", 7); m.tube((.42, 1.85, 1.35), (.42, 2.18, 1.52), .025, "steel", 7); m.tube((.42, 2.62, 1.55), (.42, 1.80, 2.18), .04, "metal_dark", 7)
+    # Bucket with teeth.
+    P = [(.95, 2.30), (.55, 2.48), (.14, 2.30), (.06, 1.98)]
+    for a, b in zip(P, P[1:]): m.quad([(.16, a[0], a[1]), (.68, a[0], a[1]), (.68, b[0], b[1]), (.16, b[0], b[1])], "rust"); m.quad([(.68, a[0], a[1] - .02), (.16, a[0], a[1] - .02), (.16, b[0], b[1] - .02), (.68, b[0], b[1] - .02)], "metal_dark")
+    for x in (.16, .68): m.quad([(x, *q) for q in P], "rust")
+    for k in range(5): m.box(.17 + k * .11, .23 + k * .11, .04, .08, 1.88, 1.99, "steel")
+    return m
+
+
+def compressor():
+    """Towed air compressor for the road drill."""
+    m = Mesh(); y = "plant_yellow"
+    m.box(-.55, .55, .42, 1.22, -.85, .85, y); m.quad([(-.55, 1.22, .85), (.55, 1.22, .85), (.40, 1.40, .55), (-.40, 1.40, .55)], y); m.quad([(.55, 1.22, -.85), (-.55, 1.22, -.85), (-.40, 1.40, -.55), (.40, 1.40, -.55)], y)
+    for s in (-1, 1): q = [(s * .55, 1.22, .85), (s * .55, 1.22, -.85), (s * .40, 1.40, -.55), (s * .40, 1.40, .55)]; m.quad(q[::s], y); m.tube((s * .56, .30, 0), (s * .74, .30, 0), .30, "metal_dark", 14); m.tube((s * .74, .30, 0), (s * .75, .30, 0), .15, "steel", 10); m.box(*sorted((s * .55, s * .76)), .62, .66, -.36, .36, "metal_dark")
+    m.quad([(-.40, 1.40, .55), (.40, 1.40, .55), (.40, 1.40, -.55), (-.40, 1.40, -.55)], y)
+    for s in (-1, 1):
+        for k in range(6): m.box(*sorted((s * .552, s * .562)), .60 + k * .08, .64 + k * .08, .15, .72, "metal_dark")
+    m.box(-.05, .05, .40, .48, .85, 1.75, "steel"); m.tube((0, .0, 1.62), (0, .62, 1.62), .035, "steel", 7); m.tube((.30, 1.38, -.35), (.30, 1.72, -.35), .035, "rust", 7)
+    P = [(.2, .55, -.86), (.35, .10, -1.10), (.0, .05, -1.45), (-.45, .05, -1.30), (-.40, .05, -.95), (.1, .05, -1.05)]      # hose
+    for a, b in zip(P, P[1:]): m.tube(a, b, .025, "red_box", 6)
+    pic(m, [(-.30, .72, .856), (.30, .72, .856), (.30, .94, .856), (-.30, .94, .856)], "plate_works")
+    return m
+
+
+def cone():
+    m = Mesh(); m.box(-.17, .17, 0, .035, -.17, .17, "metal_dark", "d")
+    lathe(m, [(.125, .035), (.092, .24)], "cone", 12); lathe(m, [(.092, .24), (.062, .42)], "paint_white", 12); lathe(m, [(.062, .42), (.030, .62)], "cone", 12); cap(m, .030, .62, "metal_dark", 12)
+    return m
+
+
+def flood():
+    """Two floodlights on a stand, for work at night. They shine along +Z."""
+    m = Mesh(); m.tube((0, .10, 0), (0, 2.75, 0), .028, "steel", 7)
+    for k in range(3): a = k * 2.094 + .5; m.tube((0, .75, 0), (.62 * math.sin(a), .02, .62 * math.cos(a)), .018, "steel", 6)
+    m.box(-.46, .46, 2.72, 2.77, -.025, .025, "plant_yellow")
+    for x in (-.30, .30): m.box(x - .19, x + .19, 2.80, 3.08, -.07, .06, "metal_dark"); m.quad([(x - .165, 2.82, .066), (x + .165, 2.82, .066), (x + .165, 3.06, .066), (x - .165, 3.06, .066)], "em_white")
+    return m
+
+
+def hoarding():
+    """One panel of a hoarding, 2.4 m wide and 2.3 m high, ribbed steel on struts, with a notice. Its face is +Z."""
+    m = Mesh(); n = 12
+    for k in range(n):
+        x = -1.2 + k * .2; z = .02 * (k % 2); m.quad([(x, .04, z), (x + .2, .04, z), (x + .2, 2.3, z), (x, 2.3, z)], "metal_green"); m.box(x - .004, x + .004, .04, 2.3, 0, .02, "metal_green", "udb"); m.quad([(x + .2, .04, z - .015), (x, .04, z - .015), (x, 2.3, z - .015), (x + .2, 2.3, z - .015)], "steel")
+    m.box(-1.2, 1.2, 2.28, 2.36, -.04, .05, "paint_white"); m.box(-1.2, 1.2, 0, .12, -.05, .05, "wood_old", "d")
+    for x in (-1.0, 1.0): m.box(x - .04, x + .04, 0, 2.28, -.12, -.04, "wood_old", "d"); m.tube((x, 1.7, -.10), (x, .03, -.95), .035, "wood_old", 6); m.box(x - .16, x + .16, 0, .16, -1.12, -.80, "cloth_b", "d")
+    m.box(-.98, .98, .82, 1.96, .02, .034, "metal_dark"); pic(m, [(-.95, .85, .046), (.95, .85, .046), (.95, 1.93, .046), (-.95, 1.93, .046)], "hoarding")
+    m.box(1.02, 1.14, 2.36, 2.42, -.05, .05, "metal_dark"); m.ball((1.08, 2.50, 0), .06, .075, .06, "em_red", 9, 5)
+    return m
+
+
+def scaffold():
+    """The way down to a pedestrian subway, wrapped in bamboo and green net: 3.4 m wide and 4.2 m long, its mouth towards +Z."""
+    m = Mesh(); W, L, H = 1.7, 2.1, 3.9; b = "bamboo"
+    # The entrance itself: parapet on three sides, a flat roof on posts, darkness in between.
+    for s in (-1, 1): m.box(*sorted((s * 1.30, s * 1.14)), 0, 1.05, -1.8, 1.7, "concrete", "d"); [m.box(*sorted((s * 1.29, s * 1.17)), 1.05, 2.55, z - .06, z + .06, "steel", "ud") for z in (-1.7, 0, 1.6)]
+    m.box(-1.30, 1.30, 0, 2.55, -1.95, -1.80, "concrete", "d"); m.box(-1.42, 1.42, 2.55, 2.72, -2.0, 1.95, "concrete"); m.quad([(-1.14, .012, 1.7), (1.14, .012, 1.7), (1.14, .012, -1.8), (-1.14, .012, -1.8)], "tarmac")
+    # Poles tied together, a hand's breadth too long, none quite straight.
+    j = lambda k: .05 * math.sin(k * 7.3)
+    for k in range(4): z = -L + k * 1.4; [m.tube((s * W + j(k + s), 0, z + j(k)), (s * W + j(k * 3), H + .25 + j(k * 5 + s), z), .036, b, 6) for s in (-1, 1)]
+    for k in range(3): x = -W / 2 + k * W / 2; m.tube((x + j(k), 0, -L), (x, H + .15, -L), .034, b, 6); m.tube((x + j(k), 2.72 if k == 1 else 0, L), (x, H + .22, L), .034, b, 6)
+    for i, h in enumerate((.45, 1.35, 2.25, 3.05, 3.8)): [m.tube((s * W, h + j(i), -L - .22), (s * W, h - j(i), L + .22), .030, b, 6) for s in (-1, 1)]; m.tube((-W - .22, h, -L), (W + .22, h + j(i + 2), -L), .030, b, 6); (m.tube((-W - .22, h, L), (W + .22, h + j(i), L), .030, b, 6) if h > 2.4 else None)
+    for s in (-1, 1): m.tube((s * W, .1, -L), (s * W, 3.7, L * .2), .028, b, 6); m.tube((s * W, 3.7, -L * .1), (s * W, .3, L), .028, b, 6)
+    # Net in sheets with laps and a torn corner, faces 1 cm clear of the poles.
+    for s in (-1, 1):
+        for k in range(3): z0, z1 = -L + k * 1.4, -L + k * 1.4 + 1.36; x = s * (W + .055 + .012 * (k % 2)); lo = (.35, .12, .9)[k]; q = [(x, lo, z1), (x, lo + .12, z0), (x, H, z0), (x, H - .06, z1)]; m.quad(q[::s], "net")
+    m.quad([(W, .2, -L - .05), (-W, .3, -L - .05), (-W, H, -L - .05), (W, H, -L - .05)], "net"); m.quad([(-W, 2.62, L + .05), (W, 2.70, L + .05), (W, H, L + .05), (-W, H - .05, L + .05)], "net")
+    pic(m, [(-.62, 2.95, L + .075), (.62, 2.95, L + .075), (.62, 3.42, L + .075), (-.62, 3.42, L + .075)], "plate_halt")
+    m.box(-1.14, 1.14, .55, .75, 1.62, 1.68, "taxi_red"); m.box(-1.14, 1.14, .95, 1.15, 1.62, 1.68, "paint_white")
+    return m
+
+
+def trench():
+    """A piece of pavement taken up, 2.4 by 1.3 m: broken edges, sand and an old pipe."""
+    m = Mesh(); m.quad([(-1.2, .012, .65), (1.2, .012, .65), (1.2, .012, -.65), (-1.2, .012, -.65)], "tarmac"); m.quad([(-1.1, .02, .5), (1.1, .02, .56), (1.05, .02, -.52), (-1.12, .02, -.55)], "soil")
+    m.tube((-1.15, .06, .12), (1.15, .06, .05), .085, "rust", 9); m.tube((.28, .06, .10), (.42, .06, .09), .115, "steel", 9); m.tube((-1.1, .05, -.28), (1.1, .05, -.33), .035, "plastic_blue", 7)
+    for k in range(13): t = k * 1.7; e = 1 if k % 2 else -1; x = -1.15 + k * .19; m.box(x - .09, x + .09, .0, .05 + .02 * math.sin(t), e * .66 - .09, e * .66 + .07, "concrete", "d")
+    for x, z, r in ((-1.65, .1, .55), (1.7, -.2, .48)): m.ball((x, 0, z), r, r * .62, r * .9, "soil", 11, 5, top=1.0, bottom=.5)
+    m.tube((1.35, .30, .2), (1.75, 1.15, -.35), .018, "wood_old", 6); m.quad([(1.25, .05, .30), (1.45, .05, .30), (1.42, .34, .18), (1.28, .34, .18)], "steel")
+    return m
+
+
+def slabs():
+    """New paving stones on a pallet, and a barrow beside them."""
+    m = Mesh(); m.box(-.55, .55, .0, .11, -.45, .45, "wood_old", "d")
+    for j in range(4):
+        for i in range(4):
+            for k in range(3):
+                if j == 3 and (i + k) % 3: continue
+                x = -.51 + i * .26; z = -.42 + k * .285; m.box(x, x + .245, .11 + j * .13, .235 + j * .13, z, z + .27, "concrete" if (i + j + k) % 4 else "steel", "d")
+    x = 1.15; P = lambda r, y: [(x - r, y, -.38 - r * .3), (x + r, y, -.38 - r * .3), (x + r, y, .38 + r * .3), (x - r, y, .38 + r * .3)]; a, b = P(.18, .32), P(.32, .62)
+    for i in range(4): m.quad([a[i], b[i], b[(i + 1) % 4], a[(i + 1) % 4]], "red_box"); m.quad([a[(i + 1) % 4], b[(i + 1) % 4], b[i], a[i]], "metal_dark")
+    m.quad(a[::-1], "metal_dark"); m.quad([(p[0], .56, p[2] * .93) for p in b[::-1]], "soil"); m.tube((x - .04, .18, .62), (x + .04, .18, .62), .18, "metal_dark", 12)
+    for s in (-1, 1): m.tube((x + s * .10, .18, .62), (x + s * .24, .48, -.95), .018, "steel", 6); m.tube((x + s * .20, .36, -.25), (x + s * .20, .0, -.35), .016, "steel", 6)
+    return m
+
+
+def works_sign():
+    """Red triangle and yellow plate on a low stand."""
+    m = Mesh(); m.tube((0, 0, 0), (0, 1.62, 0), .025, "steel", 7); m.box(-.24, .24, 0, .04, -.24, .24, "metal_dark", "d"); [m.box(s * .20 - .11, s * .20 + .11, .04, .15, -.15, .15, "cloth_b", "d") for s in (-1, 1)]
+    plate_both(m, .72, .27, .52, .012, "plate_works"); x, y, w, h, n = *CELLS["sign_works"], CELLS["size"]
+    m.quad([(-.43, .86, .03), (.43, .86, .03), (0, 1.62, .03)], "dt_paint", [((x + 8) / n, (y + 178) / n), ((x + 184) / n, (y + 178) / n), ((x + 96) / n, (y + 8) / n)]); m.quad([(.43, .86, .016), (-.43, .86, .016), (0, 1.62, .016)], "steel")
+    return m
+
+
 LIGHTS = {
+    "works_flood": [[0, 2.94, .25, 0, -.45, .9, 9.0, 8.6, 7.4, .4]],
+    "works_hoarding": [[1.08, 2.5, .12, 0, 0, 0, .55, .05, .03, .08]],
     "dt_phone": [[0, 1.85, .15, 0, -1, 0, .55, .45, .30, .35]],
 }
 
@@ -403,6 +534,15 @@ ALL = {
     "dt_tactile": tactile,
     "dt_timetable": timetable,
     "dt_planter": planter,
+    "works_digger": digger,
+    "works_compressor": compressor,
+    "works_cone": cone,
+    "works_flood": flood,
+    "works_hoarding": hoarding,
+    "works_scaffold": scaffold,
+    "works_trench": trench,
+    "works_slabs": slabs,
+    "works_sign": works_sign,
 }
 
 for name, fn in ALL.items():

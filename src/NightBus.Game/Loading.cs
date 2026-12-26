@@ -38,6 +38,13 @@ public sealed class Loader
         return true;
     }
 
+    /// <summary>Gives memory back to the computer after a large piece of work; loading leaves gigabytes behind that nobody needs again.</summary>
+    public static void Tidy()
+    {
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+    }
+
     public void Finish() { while (!Pump(double.MaxValue)) Thread.Sleep(1); }
 }
 

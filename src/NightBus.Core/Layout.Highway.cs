@@ -172,6 +172,7 @@ public sealed partial class StreetLayout
         foreach (var (from, to) in ((float, float)[])[(-32.6f, -25.5f), (8.6f, 25)]) for (float s = at + from; s < at + to; s += 2) { var f = Path.At(s); Modules.Add(new("kerb_rail", f.At(-(kerb + .22f), KerbHeight), -f.Right, Vector3.One, 0, 0, 0)); }
         foreach (var (s, way) in ((float, int)[])[(at - Highway.PlatformBefore + .35f, -1), (at + Highway.PlatformAfter - .35f, 1)])
             for (float x = -3.3f; x > h.DeckLeft(at); x -= 1.95f) { var f = Path.At(s); Modules.Add(new("kerb_rail", f.At(x, KerbHeight), f.Forward * way, Vector3.One, 0, 0, 0)); }
+        NightWorks(at);
         // A lane to pass by, and the box for the bus behind.
         for (float s = at - 33; s < at + 26; s += 4) Paint(Mark.Solid, s, 2.05f, .1f, 2, false);
         Markings.Add(new(Mark.BusStop, at - Transfer.Behind + 1.5f, -kerb / 2 + .1f, 3, 8, false));
@@ -182,6 +183,27 @@ public sealed partial class StreetLayout
             Modules.Add(new("lamp", f.At(-(kerb + 4.4f), KerbHeight), f.Right, Vector3.One, 0, 100, (int)s));
             Lamps.Add(new(0, s, 99, 6.9f, f.At(-(kerb + 3.1f), 6.9f), true));
         }
+    }
+
+    /// <summary>
+    /// Why the platform ends where it does. Behind it the pavement is dug up, by floodlight; at the head of it the way down to
+    /// the subway is behind a hoarding, wrapped in bamboo and net. Between the two there is only the other bus.
+    /// </summary>
+    private void NightWorks(float at)
+    {
+        void Put(string what, float d, float x, float turn, int palette = 0, int seed = 0)
+        {
+            // turn: degrees to the right of the way of the bus.
+            var f = Path.At(at + d); var (sin, cos) = MathF.SinCos(turn * MathF.PI / 180);
+            Modules.Add(new(what, f.At(x, KerbHeight), f.Forward * cos + f.Right * sin, Vector3.One, palette, 100, seed));
+        }
+        float back = -Highway.PlatformBefore + Highway.WorksBefore, front = Highway.PlatformAfter - Highway.WorksAfter;
+        // The barriers close the whole width; a triangle in the middle says why.
+        for (int i = 0; i < 3; i++) { Put("works_barrier", back - .12f * (i % 2), -3.05f - i * 1.58f, 4 - i * 5); Put("works_cone", back + .30f, -2.75f - i * 1.62f, i * 40); }
+        Put("works_sign", back + .22f, -4.6f, 6); Put("works_digger", back - 3.4f, -5.45f, 38); Put("works_trench", back - 1.75f, -3.95f, 88); Put("works_slabs", back - 4.7f, -3.55f, -70); Put("works_flood", back - .8f, -6.75f, 160); Put("works_cone", back - 2.9f, -2.7f, 20);
+        for (int i = 0; i < 2; i++) Put("works_hoarding", front, -3.52f - i * 2.42f, 180, 0, i);
+        for (int i = 0; i < 2; i++) Put("works_hoarding", front + 1.36f + i * 2.42f, -2.50f, 90, 0, i + 2);
+        Put("works_scaffold", front + 3.7f, -5.1f, 180); Put("works_compressor", front - 1.5f, -6.35f, 172); Put("works_cone", front - .55f, -5.15f, 0); Put("works_cone", front - .5f, -2.9f, 50); Put("works_flood", front + 1.0f, -3.05f, 200);
     }
 
     /// <summary>Booths of the toll plaza: S and X of the middle of their islands.</summary>

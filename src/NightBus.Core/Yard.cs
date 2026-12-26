@@ -57,7 +57,7 @@ public sealed class Yard
     public Yard(StreetLayout l, Highway h)
     {
         Origin = l.Path.At(h.Interchange);
-        _platform = new(h.DeckLeft(h.Interchange) + .40f, -2.36f, -Highway.PlatformBefore + .7f, Highway.PlatformAfter - .7f);
+        _platform = new(h.DeckLeft(h.Interchange) + .40f, -2.36f, -Highway.PlatformBefore + Highway.WorksBefore + .45f, Highway.PlatformAfter - Highway.WorksAfter - .45f);
         Gather(l, (x, y) => x is > -9 and < -1.5f && y is > -40 and < 32);
     }
     private readonly Block? _platform;

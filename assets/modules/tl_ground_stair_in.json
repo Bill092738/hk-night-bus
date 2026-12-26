@@ -2,10 +2,10 @@
   "id": "tl_ground_stair_in",
   "size": [
     3.0,
-    6.18,
+    8.06,
     5.84
   ],
-  "triangles": 4336,
+  "triangles": 5860,
   "type": "ground",
   "tags": [
     "interior"

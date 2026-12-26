@@ -16,6 +16,15 @@ ASSETS = pathlib.Path(ARGS[0]).parent; PEOPLE = json.loads((ASSETS / "people/peo
 BUDGET, CEIL = 45000, 2.6
 
 
+# Goods on the shelves: width, height, depth, and how many stand on each other.
+GOODS = {"bag": (.150, .205, .07, 1), "bag2": (.105, .155, .03, 1), "bottle": (.070, .225, .07, 1), "bottle2": (.066, .190, .066, 1), "cup": (.105, .110, .105, 2), "cup2": (.140, .085, .14, 3),
+         "food": (.165, .115, .13, 1), "food2": (.130, .110, .12, 1), "box": (.105, .150, .05, 1), "tin": (.078, .105, .078, 2), "mag": (.215, .280, .01, 1), "sake": (.085, .310, .085, 1)}
+SHORT = {"bottle2": [.63, .84, .63, .86, .63, 1, .63, .98]}                           # cans among the bottles
+CAN = [(0, .47), (.04, .5), (.95, .5), (1, .44)]; GLASS = [(0, .5), (.52, .5), (.74, .24), (1, .19)]
+OUTLINE = {"bottle": [(0, .46), (.05, .5), (.74, .5), (.88, .23), (1, .21)], "bottle2": GLASS, ("bottle2", 0): CAN, ("bottle2", 2): CAN, ("bottle2", 4): CAN, ("bottle2", 6): CAN, ("bottle2", 1): [(0, .5), (.58, .5), (.84, .27), (1, .26)],
+           "cup": [(0, .37), (.88, .49), (.90, .5), (1, .46)], "cup2": [(0, .32), (.80, .47), (.82, .5), (1, .44)], "tin": [(0, .5), (1, .5)], "sake": [(0, .5), (.58, .5), (.76, .2), (1, .17)]}
+
+
 class Shop(Mesh):
     def __init__(self):
         super().__init__(); self.t = [(0, 0, 0, 0)]; self.lamps = []; self.emit = []; self.smooth = {}; self.rng = random.Random(5)
@@ -85,16 +94,40 @@ class Shop(Mesh):
         self.box(-h + .06, h - .06, CEIL + .03, 3.32, .30, .42, "metal_dark", "b")
         self.front(-h + .1, h - .1, CEIL + .06, 3.29, .425, sign, True)
 
-    def shelf_goods(self, x0, x1, y, z, h, kinds, every=.105, depth=.16, gap=.12):
-        """A row of separate packets facing +Z, a few missing, none quite straight."""
-        n = max(1, int((x1 - x0) / every)); kind = None
-        for i in range(n):
-            if i % 4 == 0 or kind is None: kind, col = self.rng.choice(kinds), self.rng.randrange(8)
-            if self.rng.random() < gap: continue
-            w = every * .9; x = x0 + every * i + self.rng.uniform(0, .006); d = depth * self.rng.uniform(.6, 1); zf = z - self.rng.uniform(0, .025); hh = h * self.rng.uniform(.92, 1)
-            self.front(x, x + w, y, y + hh, zf, kind, part=(col / 8, 0, (col + 1) / 8, 1))
-            c = self.rng.choice(("in_red", "in_yellow", "in_teal", "in_cream", "in_blue", "in_green"))
-            self.box(x, x + w, y, y + hh, zf - d, zf - .001, c, "df" if kind == "mag" else "dbf")
+    def shelf_goods(self, x0, x1, y, z, h, kinds, gap=.10):
+        """A row of things facing +Z, two to four of a sort side by side, a few missing, none quite straight. h: room above the shelf."""
+        x, left = x0, 0
+        while True:
+            if left == 0: kind, col, left = self.rng.choice(kinds), self.rng.randrange(8), self.rng.randint(2, 4)
+            w, tall, d, stack = GOODS[kind]; tall *= SHORT.get(kind, [1] * 8)[col]; k = min(1, h / tall); w *= k; tall *= k; left -= 1
+            if x + w > x1: return
+            if self.rng.random() >= gap:
+                for j in range(min(stack, int(h / tall + .001)) if stack > 1 and self.rng.random() < .8 else 1):
+                    with self.at(x + w / 2 + self.rng.uniform(-.003, .003), y + j * tall, z - self.rng.uniform(0, .02), self.rng.uniform(-5, 5)): self.good(kind, col, w, tall, d)
+            x += w + .008
+
+    def good(self, kind, col, w, h, d):
+        """One thing from a shelf, its foot at the origin and its front at z = 0."""
+        def strip(rows, round_):
+            """Its picture on a shape: rows of (height, half width, z), upwards, all as parts of the picture; round_: how far the middle stands out."""
+            for (a, wa, za), (b, wb, zb) in zip(rows, rows[1:]):
+                xs = ((-1, -.55, .55, 1) if kind in ("cup", "cup2") else (-1, 0, 1)) if round_ else (-1, 1)
+                for l, r in zip(xs, xs[1:]):
+                    P = lambda s, half, v, z: ((s * half * w, v * h, z + round_ * (1 - s * s)), (.5 + s * half, 1 - v))
+                    c = [P(l, wa, a, za), P(r, wa, a, za), P(r, wb, b, zb), P(l, wb, b, zb)]; X, Y, W, H = ATLAS["cells"][kind]; N = ATLAS["size"]
+                    self.quad([q for q, _ in c], "inx", [((X + W * (col + .02 + .96 * u) / 8) / N, (Y + .75 + (H - 1.5) * v) / N) for _, (u, v) in c])
+        if kind in ("bag", "bag2"):
+            strip([(0, .5, -d * .45), (.35, .5, 0), (.70, .5, -.004), (1, .5, -d * .6)], 0)
+            for s in (-1, 1): p = [(s * w / 2, 0, -d * .45), (s * w / 2, 0, -d * .55), (s * w / 2, h, -d * .6), (s * w / 2, h * .5, 0)]; self.quad(p[::s], "in_steel" if kind == "bag2" else "in_cream")
+        elif kind in ("food", "food2"):                          # lies on its back, a little raised towards whoever looks
+            self.box(-w / 2, w / 2, 0, .03, -d, 0, "in_dark", "db"); strip([(0, .5, 0), (1, .5, 0)], 0) if h < .06 else self.pic([(-w / 2, .03, 0), (w / 2, .03, 0), (w / 2, h, -d), (-w / 2, h, -d)], kind, part=((col + .02) / 8, 0, (col + .98) / 8, 1))
+            for s in (-1, 1): self.quad([(s * w / 2, .03, 0), (s * w / 2, .03, -d), (s * w / 2, h, -d)][::s], "in_dark")
+        elif kind in ("box", "mag"):
+            strip([(0, .5, 0), (1, .5, 0)], 0); self.box(-w / 2, w / 2, 0, h, -d, -.001, ("in_cream", "in_wood_dark", "in_cream", "in_yellow", "in_wood_dark", "in_white", "in_white", "in_cream")[col] if kind == "box" else "in_white", "df" if kind == "mag" else "dbf")
+        else:
+            shape = OUTLINE.get((kind, col)) or OUTLINE[kind]; r = d * .32; strip([(a, half, -r) for a, half in shape], r)
+            a, half = shape[-1]; w2 = half * w; f = -r + r * .7
+            self.quad([(-w2, h, -r), (-w2 * .55, h, f), (w2 * .55, h, f), (w2, h, -r), (w2 * .55, h, -r - w2), (-w2 * .55, h, -r - w2)], {"cup": "in_cream", "cup2": "in_cream", "tin": "in_steel"}.get(kind, "in_dark"))
 
     def bottle(self, x, y, z, h=.28, r=.035, mat="in_green"):
         self.tube((x, y, z), (x, y + h * .62, z), r, mat, 6); self.tube((x, y + h * .62, z), (x, y + h, z), r * .38, mat, 5)
@@ -190,20 +223,20 @@ def convenience():
     for x, c in ((-2.75, "p_oden"), (-1.65, "p_set"), (-.55, "p_tea"), (2.0, "p_note")): m.front(x, x + .62, 1.42, 2.35, -.05, c)
     # Magazines face into the room, their backs to the window.
     with m.at(-1.55, 0, -.28, 180):
-        for k in range(3): y = .35 + k * .36; m.box(-1.2, 1.2, y - .02, y, -.02 - k * .02, .20 - k * .05, "in_steel"); m.shelf_goods(-1.18, 1.18, y, .17 - k * .05, .30, ["mag"], .17, .02, .08)
+        for k in range(3): y = .35 + k * .36; m.box(-1.2, 1.2, y - .02, y, -.02 - k * .02, .20 - k * .05, "in_steel"); m.shelf_goods(-1.18, 1.18, y, .17 - k * .05, .30, ["mag"])
     # Bottled drinks along the back, glowing.
     for k in range(5):
         x = -2.92 + k * .78
         m.box(x, x + .78, 0, .16, -5.34, -4.72, "in_dark", "db"); m.box(x, x + .78, 2.02, 2.3, -5.34, -4.70, "in_orange", "b"); m.box(x, x + .035, .16, 2.02, -5.34, -4.70, "in_grey", "bud"); m.box(x + .745, x + .78, .16, 2.02, -5.34, -4.70, "in_grey", "bud")
         m.quad([(x, .16, -5.3), (x + .78, .16, -5.3), (x + .78, 2.02, -5.3), (x, 2.02, -5.3)], "in_white")
-        for j in range(5): y = .2 + j * .36; m.box(x + .03, x + .75, y - .015, y, -5.28, -4.86, "in_steel", "b"); m.shelf_goods(x + .05, x + .74, y, -4.88, .29, ["bottle", "bottle2"], .085, .06, .05)
+        for j in range(5): y = .2 + j * .36; m.box(x + .03, x + .75, y - .015, y, -5.28, -4.86, "in_steel", "b"); m.shelf_goods(x + .05, x + .74, y, -4.88, .29, ["bottle", "bottle2"], .04)
         m.box(x + .04, x + .06, .2, 1.98, -4.78, -4.75, "ine_tube", "b"); m.tube((x + .69, .9, -4.66), (x + .69, 1.35, -4.66), .012, "in_steel", 5); m.quad([(x + .04, .18, -4.71), (x + .74, .18, -4.71), (x + .74, 2.0, -4.71), (x + .04, 2.0, -4.71)], "pane")
         m.lamp((x + .39, 1.95, -4.80), (.6, .1), (1, .84, .62), .24); m.lamp((x + .39, .9, -4.72), (.6, .1), (1, .84, .62), .13)
     # Chilled meals on the left wall.
     with m.at(-2.93, 0, -2.75, 90):
         m.box(-1.55, 1.55, 0, .42, 0, .68, "in_white", "db"); m.box(-1.55, 1.55, .42, 1.95, 0, .04, "in_white", "db"); m.box(-1.55, 1.55, 1.95, 2.12, 0, .52, "in_orange", "b")
         for s in (-1.55, 1.51): m.box(s, s + .04, .42, 1.95, .04, .50, "in_white", "db")
-        for j, d in enumerate((.60, .46, .42, .38)): y = .46 + j * .37; m.box(-1.5, 1.5, y - .02, y, .04, d, "in_steel", "b"); m.shelf_goods(-1.48, 1.48, y, d - .02, .22, ["food", "food2"], .17, .12, .22); m.box(-1.5, 1.5, y - .045, y - .005, d, d + .008, "in_yellow", "b")
+        for j, d in enumerate((.60, .46, .42, .38)): y = .46 + j * .37; m.box(-1.5, 1.5, y - .02, y, .04, d, "in_steel", "b"); m.shelf_goods(-1.48, 1.48, y, d - .02, .22, ["food", "food2"], .18); m.box(-1.5, 1.5, y - .045, y - .005, d, d + .008, "in_yellow", "b")
         m.box(-1.4, 1.4, 1.93, 1.95, .38, .44, "ine_tube", "u"); m.lamp((0, 1.90, .42), (2.6, .05), (1, .86, .66), .55)
     # Two islands of snacks and noodles.
     for X, kinds in ((-1.12, (["bag", "bag2"], ["box", "tin"])), (.28, (["cup", "cup2"], ["bag", "box"]))):
@@ -211,8 +244,8 @@ def convenience():
             m.box(-1.15, 1.15, 0, .12, -.30, .30, "in_dark", "d"); m.box(-1.15, 1.15, .12, 1.36, -.02, .02, "in_cream", "d")
             for side, k in ((0, 0), (180, 1)):
                 with m.at(0, 0, 0, side):
-                    for j in range(4): y = .14 + j * .31; d = .30 - j * .03; m.box(-1.14, 1.14, y - .02, y, .02, d, "in_steel", "b"); m.shelf_goods(-1.12, 1.12, y, d - .015, .24, kinds[k], .125, .14, .10); m.box(-1.14, 1.14, y - .045, y - .003, d, d + .006, "in_white", "b")
-        with m.at(X, 0, -1.56): m.shelf_goods(-.28, .28, .14, .26, .26, ["tin", "box"], .11, .1, .05); m.shelf_goods(-.28, .28, .52, .22, .26, ["bag2"], .13, .1, .05); m.box(-.3, .3, .48, .51, 0, .24, "in_steel"); m.box(-.3, .3, .10, .13, 0, .28, "in_steel")
+                    for j in range(4): y = .14 + j * .31; d = .30 - j * .03; m.box(-1.14, 1.14, y - .02, y, .02, d, "in_steel", "b"); m.shelf_goods(-1.12, 1.12, y, d - .015, .255, kinds[k]); m.box(-1.14, 1.14, y - .045, y - .003, d, d + .006, "in_white", "b")
+        with m.at(X, 0, -1.56): m.shelf_goods(-.28, .28, .14, .26, .26, ["tin", "box"], .05); m.shelf_goods(-.28, .28, .52, .22, .26, ["bag2"], .05); m.box(-.3, .3, .48, .51, 0, .24, "in_steel"); m.box(-.3, .3, .10, .13, 0, .28, "in_steel")
     # Counter on the right with hot food, and the clerk behind it.
     m.box(1.72, 2.2, 0, .92, -4.3, -1.45, "in_orange", "d"); m.box(1.66, 2.24, .92, .97, -4.36, -1.40, "in_cream"); m.box(1.70, 1.72, .25, .40, -4.3, -1.45, "in_yellow")
     with m.at(1.96, .97, -2.35, -90): m.box(-.2, .2, 0, .10, -.16, .16, "in_dark", "d"); m.box(-.18, .18, .10, .30, -.02, .03, "in_dark"); m.front(-.17, .17, .12, .29, .032, "pos", True); 
@@ -224,14 +257,14 @@ def convenience():
         z = -3.86 + (i % 5) * .145; y = 1.03 if i < 5 else 1.245; m.tube((1.84, y + .03, z), (2.06, y + .03, z), .028, ("in_soup", "in_yellow", "in_red")[i % 3], 6)
     m.box(1.78, 2.14, .97, 1.13, -3.02, -2.68, "in_steel"); m.box(1.80, 2.12, 1.125, 1.132, -3.0, -2.70, "in_soup")        # fishball pot
     for i in range(8): m.ball((1.85 + (i % 3) * .1, 1.135, -2.95 + (i // 3) * .09), .028, .02, .028, "in_cream", 6, 3, 1, .5)
-    with m.at(1.75, .97, -1.75, -90): m.shelf_goods(-.22, .22, 0, 0, .16, ["box", "tin"], .075, .07, 0)
+    with m.at(1.75, .97, -1.75, -90): m.shelf_goods(-.22, .22, 0, 0, .16, ["box", "tin"], 0)
     m.box(2.78, 2.96, .2, 2.0, -4.3, -1.7, "in_grey", "d")
     with m.at(2.78, 0, -3.0, -90):
-        for j in range(4): y = .95 + j * .27; m.box(-1.28, 1.28, y - .02, y, 0, .15, "in_steel", "b"); m.shelf_goods(-1.26, 1.26, y, .14, .21, ["tin", "box", "sake"], .10, .1, .06)
+        for j in range(4): y = .95 + j * .27; m.box(-1.28, 1.28, y - .02, y, 0, .15, "in_steel", "b"); m.shelf_goods(-1.26, 1.26, y, .14, .235, ["tin", "box", "sake"], .06)
         m.pic([(-1.25, 2.08, .1), (1.25, 2.08, .1), (1.25, 2.5, .1), (-1.25, 2.5, .1)], "menu_conv", True)
     m.guest("bm06", "work", 2.46, 0, -2.75, -90); m.guest("fa12", "stand", -.42, 0, -4.05, 165)
     # Ice cream chest, umbrellas, bins, a half-unpacked delivery, wet-floor sign.
-    m.box(2.0, 2.9, 0, .82, -1.0, -.35, "in_white", "d"); m.box(2.04, 2.86, .82, .85, -.96, -.39, "in_blue"); m.front(2.05, 2.85, .2, .7, -.345, "p_tea", part=(0, .3, 1, .6)); m.pic([(2.0, .2, -.95), (2.0, .2, -.4), (2.0, .7, -.4), (2.0, .7, -.95)], "p_set", part=(0, .25, 1, .7))
+    m.box(2.0, 2.9, 0, .82, -1.0, -.35, "in_white", "d"); m.box(2.04, 2.86, .82, .85, -.96, -.39, "in_blue"); m.front(2.03, 2.87, .12, .74, -.345, "ice"); m.pic([(1.996, .12, -.97), (1.996, .12, -.38), (1.996, .74, -.38), (1.996, .74, -.97)], "ice", part=(0, 0, .8, 1))
     m.tube((.12, 0, -.45), (.12, .5, -.45), .13, "in_steel", 8)
     for i in range(5): a = i * 1.3; m.tube((.12 + .06 * math.cos(a), .05, -.45 + .06 * math.sin(a)), (.12 + .12 * math.cos(a), .92, -.45 + .12 * math.sin(a)), .014, ("in_dark", "in_blue", "in_white", "in_red", "in_dark")[i], 5)
     for i, c in enumerate(("in_green", "in_grey")): m.box(-2.85 + i * .42, -2.47 + i * .42, 0, .78, -.98, -.62, c, "d"); m.box(-2.78 + i * .42, -2.54 + i * .42, .55, .68, -.62, -.615, "in_dark")
@@ -351,7 +384,7 @@ def izakaya():
     for i in range(2): z = -1.0 - i * 2.05; m.pic([(1.462, 1.62, z - 2.0), (1.462, 1.62, z), (1.462, 2.12, z), (1.462, 2.12, z - 2.0)], "menu_iza")
     for z, c in ((-1.95, "p_beer"), (-3.6, "p_fest"), (-5.0, "p_cal")): m.pic([(1.461, .85, z - .48), (1.461, .85, z), (1.461, 1.55, z), (1.461, 1.55, z - .48)], c)
     m.box(-1.46, -.62, 0, 1.9, -5.95, -5.3, "in_grey", "db"); m.box(-1.40, -.68, .15, 1.8, -5.3, -5.295, "in_dark"); 
-    for j in range(4): m.shelf_goods(-1.38, -.70, .2 + j * .40, -5.292, .33, ["bottle", "sake"], .085, .003, .1)
+    for j in range(4): m.shelf_goods(-1.38, -.70, .2 + j * .40, -5.292, .33, ["bottle", "sake"])
     m.lamp((-1.04, 1.7, -5.1), (.6, .05), (.9, .97, 1), .16); m.quad([(-1.4, .15, -5.27), (-.68, .15, -5.27), (-.68, 1.8, -5.27), (-1.4, 1.8, -5.27)], "pane")
     m.box(.35, 1.15, 0, 2.0, -5.96, -5.93, "in_dark", "b"); m.box(.28, .35, 0, 2.06, -5.96, -5.88, "in_wood"); m.box(1.15, 1.22, 0, 2.06, -5.96, -5.88, "in_wood")
     for i in range(3): m.front(.36 + i * .265, .36 + i * .265 + .25, 1.25, 2.0, -5.90, "noren_iza", part=(i / 3, 0, (i + 1) / 3, 1))
@@ -509,10 +542,11 @@ def flat_door(m, x, y, z, turn, colour, gate=True, red=True):
 
 def stairway():
     """The way up to the flats: the front of tl_ground_stair with a narrower door and its gate folded open, and behind it the
-    stairs in the colours of the picture that is used elsewhere. Half a storey up, about turn, and half a storey back.
+    stairs in the colours of the picture that is used elsewhere. Half a storey up, about turn, and half a storey back; there the
+    next flight goes on behind a locked gate.
     Measures as in Stairway.cs."""
     m = Shop(); w, spine, left = .42, -.50, -1.32; first, turn, deep, end = 2.35, 4.60, 5.70, 1.36; going, rise, n, low = .225, .1805, 10, .16
-    mid, top = low + n * rise, low + 2 * n * rise; hall, sky = 2.50, top + 2.32
+    mid, top = low + n * rise, low + 2 * n * rise; hall, sky = 2.50, top + 2.32; HEAD, GATE = 2.40, 2.72
     m.wall(-1.5, 1.5, 0, 3.6, [(-.45, .45, 0, 2.4)], "tile", .25, "wall")
     for i in range(7): x = -.435 + .026 * i; z = -.09 + .025 * (i % 2); m.box(x - .009, x + .009, 0, 2.4, z - .012, z + .012, "metal", "bud")
     for i in range(3):
@@ -524,21 +558,36 @@ def stairway():
     floor(-w, w, 0, -first, low); m.box(-.34, .34, low, low + .008, -.80, -.36, "in_dark", "d")
     for i in range(n): step(-w, w, -first - i * going, -1, low + i * rise, going); step(left, spine, -turn + i * going, 1, mid + i * rise, going)
     floor(left, w, -turn, -deep, mid); floor(left, spine, -first, -end, top)
-    # Where the ground is, for the feet of the walls, and how high the parapet between the flights reaches.
-    up1 = lambda d: low + min(n, max(0, (d - first) / going)) * rise; up2 = lambda d: mid + min(n, max(0, (turn - d) / going)) * rise
-    ceiling = lambda d: hall if d < 2.0 else sky; rail = lambda d: sky if d < first else up2(d) + 1.0
-    A = [.25, .7, 1.2, 1.7, 2.0, first, 2.9, 3.5, 4.1, turn]
-    side(m, w, lambda d: up1(d) - .25, ceiling, A + [5.1, deep], -1); side(m, -w, lambda d: up1(d) - .25, lambda d: min(ceiling(d), rail(d)), A, 1)
-    side(m, spine, lambda d: up2(d) - .25, rail, [end, 1.85, first, 2.9, 3.5, 4.1, turn], -1, rows=4); side(m, left, lambda d: up2(d) - .25, lambda d: sky, [end, 1.85, first, 2.9, 3.5, 4.1, turn, 5.1, deep], 1)
-    for a, b in ((first, 2.9), (2.9, 3.5), (3.5, 4.1), (4.1, turn)): facing(m, [(spine, rail(a + 1e-4), -a), (-w, rail(a + 1e-4), -a), (-w, rail(b), -b), (spine, rail(b), -b)], "in_step", (0, 1, 0))
+    # Where the ground is, for the feet of the walls, and the ceilings: each is the underside of the next flight and runs up with
+    # the stairs below it, as high above the steps as over a landing.
+    slope = rise / going; up1 = lambda d: low + min(n, max(0, (d - first) / going)) * rise; up2 = lambda d: mid + min(n, max(0, (turn - d) / going)) * rise; up3 = lambda d: up1(d) + top - low
+    c1 = lambda d: min(mid + HEAD, max(hall, mid + HEAD - (turn - d) * slope)); c2 = lambda d: min(sky, mid + HEAD + max(0, turn - d) * slope); c3 = lambda d: max(sky, top + HEAD + (d - first) * slope)
+    rail = lambda d: up2(d) + 1.0; bend1, bend2 = turn - (mid + HEAD - hall) / slope, turn - (sky - mid - HEAD) / slope; gap = turn - (turn - first + (low + HEAD - mid - 1.0) / slope) / 2      # gap: from here on one sees across the parapet
+    A = [.25, .7, 1.2, 1.7, bend1, 2.9, 3.4, gap, 4.2, turn]; B = [bend2, 2.9, 3.4, gap, 4.0, 4.2, 4.4, turn]
+    side(m, w, lambda d: up1(d) - .25, c1, A + [5.1, deep], -1); side(m, -w, lambda d: up1(d) - .25, lambda d: min(c1(d), rail(d)) if d > gap else c1(d), A, 1)
+    side(m, spine, lambda d: up2(d) - .25, lambda d: rail(d) if d > gap else c2(d), [GATE] + B[1:], -1); side(m, spine, lambda d: c1(d), c2, [gap, 3.95, 4.25, turn], -1, rows=3)
+    side(m, left, lambda d: up2(d) - .25, c2, [end, 1.85] + B + [5.1, deep], 1)
+    for a, b in ((gap, 4.1), (4.1, turn)): facing(m, [(spine, rail(a + 1e-4), -a), (-w, rail(a + 1e-4), -a), (-w, rail(b), -b), (spine, rail(b), -b)], "in_step", (0, 1, 0)); facing(m, [(spine, c1(a), -a), (-w, c1(a), -a), (-w, c1(b), -b), (spine, c1(b), -b)], "in_lime", (0, -1, 0))
     def across(x0, x1, y0, y1, z, way, nx=3, ny=5):
         for i in range(nx):
             for j in range(ny): X = lambda t: x0 + (x1 - x0) * t / nx; Y = lambda t: y0 + (y1 - y0) * t / ny; facing(m, [(X(i), Y(j), z), (X(i + 1), Y(j), z), (X(i + 1), Y(j + 1), z), (X(i), Y(j + 1), z)], "in_lime", (0, 0, way))
-    across(spine, -w, mid, rail(turn), -turn, -1, 1, 3); [across(a, b, c, d, -deep, 1, 1, k) for a, b in zip((left, -1.29, -.91, -.53, -.46, -.39, -.01, .37), (-1.29, -.91, -.53, -.46, -.39, -.01, .37, w)) for c, d, k in ((mid, mid + 2.08, 4), (mid + 2.08, sky, 4))]; across(left, spine, top, sky, -end, -1); across(-w, w, hall, sky, -2.0, -1); across(spine, -w, top + 1.0, sky, -first, -1, 1, 3)
+    across(spine, -w, mid, rail(turn), -turn, -1, 1, 3); [across(a, b, c, d, -deep, 1, 1, k) for a, b in zip((left, -1.29, -.91, -.53, -.46, -.39, -.01, .37), (-1.29, -.91, -.53, -.46, -.39, -.01, .37, w)) for c, d, k in ((mid, mid + 2.08, 4), (mid + 2.08, mid + HEAD, 1))]; across(left, w, top, sky, -end, -1, 4)
     for s in (-1, 1): a, b = sorted((s * w, s * .45)); m.quad([(a, 0, -.249), (b, 0, -.249), (b, 2.4, -.249), (a, 2.4, -.249)], "in_lime")
-    for a, b in ((.25, 1.1), (1.1, 2.0)): facing(m, [(-w, hall, -a), (w, hall, -a), (w, hall, -b), (-w, hall, -b)], "in_lime", (0, -1, 0))
-    for x0, x1 in ((left, -w), (-w, w)):
-        for a, b in ((end, 2.4), (2.4, 3.5), (3.5, 4.6), (4.6, deep)): facing(m, [(x0, sky, -a), (x1, sky, -a), (x1, sky, -b), (x0, sky, -b)], "in_lime", (0, -1, 0)) if not (x0 == -w and b < 2.0) else None
+    def lid(x0, x1, c, cuts):
+        for a, b in zip(cuts, cuts[1:]): facing(m, [(x0, c(a), -a), (x1, c(a), -a), (x1, c(b), -b), (x0, c(b), -b)], "in_lime", (0, -1, 0))
+    lid(-w, w, c1, [.25, 1.1, 1.7, bend1, 2.9, 3.5, 4.1, turn]); lid(left, spine, c2, [end, bend2, 2.9, 3.5, 4.1, turn]); lid(left, w, lambda d: mid + HEAD, [turn, 5.15, deep])
+    # The way on to the second floor: behind a folding gate that is locked, a landing, the first steps in the dark and rubbish on them.
+    floor(spine, w, -first, -end, top); lid(spine, w, lambda d: sky, [end, first]); lid(-w, w, c3, [first, 3.1, 3.85, turn])
+    for i in range(n): step(-w, w, -first - i * going, -1, top + i * rise, going)
+    side(m, w, lambda d: up3(d) - .1, c3, [end, 1.85, first, 3.1, 3.85, turn], -1, rows=4); side(m, -w, lambda d: up3(d) - .1, c3, [GATE, 3.1, 3.85, turn], 1, rows=4); across(-w, w, top + n * rise, c3(turn), -turn, 1, 1, 2); across(spine, -w, top, sky, -GATE, 1, 1, 4)
+    bars = 13; foot = lambda d: max(top, up2(d), up3(d)) + .02
+    for i in range(bars): d = end + .03 + (GATE - end - .06) * i / (bars - 1); m.box(-.475, -.455, foot(d), top + 2.12, -d - .008, -d + .008, "in_steel", "ud")
+    for i in range(0, bars - 2, 2):
+        for h in (.35, 1.05, 1.70): a = end + .03 + (GATE - end - .06) * i / (bars - 1); b = end + .03 + (GATE - end - .06) * (i + 2) / (bars - 1); [m.tube((-.465 + e * .012, top + h + e * .16, -a), (-.465 + e * .012, top + h - e * .16, -b), .006, "in_steel", 4) for e in (-1, 1)] if top + h - .16 > foot(b) else None
+    m.box(-.485, -.445, top + 2.12, top + 2.17, -GATE, -end, "in_steel"); across_ = lambda x, s: facing(m, [(x, top + 2.17, -end), (x, top + 2.17, -GATE), (x, sky, -GATE), (x, sky, -end)], "in_lime", (s, 0, 0)); across_(-.480, -1); across_(-.450, 1)
+    m.box(-.50, -.43, top + .98, top + 1.10, -1.99, -1.91, "in_yellow"); m.tube((-.49, top + 1.04, -1.70), (-.50, top + .92, -1.95), .010, "in_dark", 5); m.tube((-.50, top + .92, -1.95), (-.49, top + 1.04, -2.20), .010, "in_dark", 5)      # chain and padlock
+    m.pic([(-.492, top + 1.30, -2.10), (-.492, top + 1.30, -1.82), (-.492, top + 1.62, -1.82), (-.492, top + 1.62, -2.10)], "p_shut")
+    m.box(-.05, .36, top, top + .34, -2.30, -1.95, "in_card", "d"); m.box(.02, .34, top + .34, top + .60, -2.26, -1.98, "in_card", "d"); m.box(-.30, .08, top + 2 * rise, top + 2 * rise + .30, -first - 3 * going + .02, -first - 2 * going - .01, "in_grey", "d"); m.tube((.30, top, -1.75), (.38, top + 1.25, -1.62), .012, "in_wood", 5)
     # Letter boxes on the left, a meter and its pipe on the right, rails to hold on to.
     for i in range(3):
         for j in range(4): z = -.95 - i * .19; y = .95 + j * .20; m.box(-w, -w + .06, y, y + .18, z - .17, z, "in_charcoal", "l"); m.box(-w + .06, -w + .064, y + .115, y + .13, z - .13, z - .04, "in_steel", "l")
@@ -551,8 +600,9 @@ def stairway():
     m.pic([(-w + .004, 1.95, -1.62), (-w + .004, 1.95, -1.86), (-w + .004, 2.33, -1.86), (-w + .004, 2.33, -1.62)], "p_note")
     # Light: a tube in the passage, one over the doors half way, a bare bulb at the top.
     m.box(-.045, .045, 2.44, 2.49, -1.45, -.80, "ine_tube", "u"); m.lamp((0, 2.40, -1.12), (.08, .55), (1, .93, .78), .72)
-    m.box(-.78, -.12, mid + 2.42, mid + 2.48, -deep, -deep + .05, "ine_tube", "b"); m.lamp((-.45, mid + 2.40, -deep + .12), (.6, .05), (1, .93, .78), 1.20)
-    m.tube((-.91, sky, -2.05), (-.91, sky - .22, -2.05), .006, "in_dark", 4); m.ball((-.91, sky - .27, -2.05), .035, .045, .035, "ine_warm", 7, 5); m.lamp((-.91, sky - .36, -2.05), (.06, .06), (1, .80, .54), .85)
+    m.box(-.78, -.12, mid + 2.30, mid + 2.36, -deep, -deep + .05, "ine_tube", "b"); m.lamp((-.45, mid + 2.28, -deep + .12), (.6, .05), (1, .93, .78), 1.20)
+    m.tube((-1.0, sky, -1.95), (-1.0, sky - .10, -1.95), .006, "in_dark", 4); m.ball((-1.0, sky - .15, -1.95), .035, .045, .035, "ine_warm", 7, 5); m.lamp((-1.0, sky - .22, -1.95), (.06, .06), (1, .80, .54), .85)
+    m.lamp((0, c3(4.2) - .25, -4.2), (.06, .06), (1, .80, .54), .16)
     m.spill((0, 1.5, .1), (0, 0, 1), (.62, .55, .42), .5)
     return m, dict(room=[3.0, 5.95], ambient=(.150, .144, .125))
 

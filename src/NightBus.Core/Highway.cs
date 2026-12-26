@@ -57,6 +57,8 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
 
     /// <summary>Metres of taper before and after the platforms, how long they are, and how far over the carriageway lies there.</summary>
     public const float Taper = 84, PlatformBefore = 34, PlatformAfter = 26, Aside = 9.2f;
+    /// <summary>So much of the platform at its two ends is dug up or hoarded off, which is why nobody can walk on there.</summary>
+    public const float WorksBefore = 6, WorksAfter = 6.6f;
 
     private static float Smooth(float t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
     /// <summary>1 beside the platforms, 0 in the lane, and in between on the way in and out.</summary>

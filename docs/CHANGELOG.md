@@ -21,6 +21,23 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## Unreleased
+
+### Added
+
+- Night works at both ends of an interchange, which used to stop at a bare
+  railing: an excavator, a trench and floodlights behind the platform, and at
+  its head a subway exit behind a hoarding, wrapped in bamboo and net.
+- Above the second storey the stairs go on, behind a locked folding gate.
+
+### Changed
+
+- What is sold in the shops: packets, bottles, cans, cup noodles, chilled meals
+  and magazines have pictures, shapes and sizes of their own instead of coloured
+  blocks. Posters, counters, tiles and the television have new pictures too.
+- The ceiling of a stairway follows the stairs up at the height of a room.
+- The game needs about half as much memory while it loads.
+
 ## 2026-12-26 · Come in
 
 ### Added

@@ -161,7 +161,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
 
     private void Opened()
     {
-        _loader = null;
+        _loader = null; Loader.Tidy();
         _lane = _home;
         _ride = NewRide();
         _ride.WaitAtEnd = _story != null;
@@ -759,6 +759,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         }
         _renderer.Output.GetData(_frame);
         _ffmpeg.StandardInput.BaseStream.Write(_frame);
+        if (_frames % 90 == 89) GC.Collect();           // reading the picture back leaves a copy of every frame behind
         if (_frames < _o.Seconds * _o.Fps) return;
         _ffmpeg.StandardInput.Close();
         _ffmpeg.WaitForExit();

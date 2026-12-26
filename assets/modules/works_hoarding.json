@@ -1,0 +1,32 @@
+{
+  "id": "works_hoarding",
+  "size": [
+    2.4,
+    2.58,
+    1.18
+  ],
+  "triangles": 322,
+  "type": "prop",
+  "tags": [
+    "detail"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0,
+  "lights": [
+    [
+      1.08,
+      2.5,
+      0.12,
+      0,
+      0,
+      0,
+      0.55,
+      0.05,
+      0.03,
+      0.08
+    ]
+  ]
+}
