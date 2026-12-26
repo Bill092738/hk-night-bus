@@ -41,6 +41,9 @@ Roughly in this order. Nothing here is promised, and the order may change.
   neon signs, white light boxes, the blinds of buses and red awnings whenever
   the view turned. Depth is now worked out from the eye instead of from the far
   end of the street, and awnings have a thickness.
+- **White flashes in shop windows** at eye level, and upright ones straight
+  ahead, seen mostly while walking about the terminus.
+- The blind of a distant bus no longer loses letters as one moves.
 - Lit windows, near and far, no longer change as the view turns, and goods in shop windows no longer
   look speckled.
 

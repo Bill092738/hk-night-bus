@@ -47,10 +47,11 @@ VOut VS(VIn i)
 {
     VOut o;
     float4 w = mul(float4(i.pos, 1), World);
-    o.pos = project(w.xyz);
+    o.n = mul(float4(i.n, 0), World).xyz;
+    // Blinds and displays are modelled 2 mm in front of their boxes, too little to tell apart from across the terminus.
+    o.pos = project(w.xyz + (i.fx.z > 0.5 && i.fx.z < 2.5 ? o.n * 0.008 : 0));
     o.clip = o.pos;
     o.wp = w.xyz;
-    o.n = mul(float4(i.n, 0), World).xyz;
     o.uv = i.uv; o.tint = i.tint; o.fx = i.fx; o.lp = i.pos; o.map = i.light;
     return o;
 }
@@ -146,7 +147,7 @@ float3 glimpse(float3 p, float3 r, float rough)
         c += TubeLight * 9 * tube;
     }
     float side = r.x > 0 ? 1 : -1;
-    float tx = (1.22 * side - p.x) / (abs(r.x) < 0.001 ? 0.001 : r.x);
+    float tx = (1.22 * side - p.x) / (side * max(abs(r.x), 0.001));
     float3 h = p + r * tx;
     float2 band = upper > 0.5 ? float2(3.0, 4.02) : float2(1.12, 2.02);
     float soft = 0.04 + rough * tx;

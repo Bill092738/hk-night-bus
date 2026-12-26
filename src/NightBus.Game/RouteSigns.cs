@@ -132,8 +132,22 @@ public static class RouteSigns
                     float dx = x % cell - mid, dy = y % cell - mid;
                     px[y * pw + x] = dx * dx + dy * dy < r2 ? new Color(lit.ToVector3() * (on[y / cell * w + x / cell].R > 128 ? 1 : .045f)) : Color.Black;
                 }
-            var t2 = new Texture2D(gd, pw, ph); t2.SetData(px);
-            return t2;
+            // Smaller pictures for far away, or the eye falls between the lamps and letters come and go. Averaged as light, not as colour.
+            var t2 = new Texture2D(gd, pw, ph, true, SurfaceFormat.Color);
+            var light = Array.ConvertAll(px, c => { var v = c.ToVector3(); return v * v; });
+            for (int level = 0; ; level++)
+            {
+                t2.SetData(level, null, Array.ConvertAll(light, v => new Color(MathF.Sqrt(v.X), MathF.Sqrt(v.Y), MathF.Sqrt(v.Z))), 0, light.Length);
+                if (level == t2.LevelCount - 1) return t2;
+                int w2 = Math.Max(1, pw / 2), h2 = Math.Max(1, ph / 2);
+                var half = new Microsoft.Xna.Framework.Vector3[w2 * h2];
+                for (int i = 0; i < half.Length; i++)
+                {
+                    int x = i % w2 * 2, y = i / w2 * 2, x1 = Math.Min(x + 1, pw - 1), y1 = Math.Min(y + 1, ph - 1);
+                    half[i] = (light[y * pw + x] + light[y * pw + x1] + light[y1 * pw + x] + light[y1 * pw + x1]) / 4;
+                }
+                (light, pw, ph) = (half, w2, h2);
+            }
         }
         int Wide(string s) => (int)font.MeasureString(s).X;
         void Blind(string name, string line, string destination)

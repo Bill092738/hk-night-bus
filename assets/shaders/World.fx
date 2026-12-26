@@ -91,7 +91,9 @@ POut ShopPS(VOut i)
     float seed = whole(i.fx.y);
     float3 room = float3(2.7, 2.7, 2.6 + 2 * hash1(seed));
     float3 p = float3(i.uv.x * room.x, (1 - i.uv.y) * room.y, 0);
-    float3 t3 = (step(0, r) * room - p) / (abs(r) < 1e-4 ? 1e-4 : r);
+    // Level or square on, r passes through 0. It must keep its sign there, or the wall ends up far behind the eye, blazing.
+    r = (r < 0 ? -1 : 1) * max(abs(r), 1e-4);
+    float3 t3 = (step(0, r) * room - p) / r;
     float t = min(t3.x, min(t3.y, t3.z));
     float3 q = p + r * t;
     float3 light = lerp(float3(1, 0.78, 0.5), float3(1.0, 0.93, 0.74), step(0.45, hash1(seed + 2.1)));
