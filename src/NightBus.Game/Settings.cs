@@ -47,7 +47,7 @@ public sealed class Settings
         set => (Scale, Mirrors, Shadows, Rain) = Levels[value];
     }
 
-    /// <summary>~/.config/hk-night-bus on Linux, %APPDATA%\hk-night-bus on Windows. Saves are in it too.</summary>
+    /// <summary>~/.config/hk-night-bus on Linux, %APPDATA%\hk-night-bus on Windows, ~/Library/Application Support/hk-night-bus on a Mac. Saves are in it too.</summary>
     public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "hk-night-bus");
     private static string File => Path.Combine(Folder, "settings.json");
 

@@ -9,7 +9,7 @@
 [![Assets: CC BY 4.0](https://img.shields.io/badge/assets-CC%20BY%204.0-lightgrey.svg)](LICENSE-ASSETS.txt)
 ![C#](https://img.shields.io/badge/game-C%23%20%C2%B7%20MonoGame%203.8-512bd4)
 ![Blender](https://img.shields.io/badge/models-Python%20%C2%B7%20Blender%205-e87d0d)
-![Platforms](https://img.shields.io/badge/platforms-Linux%20%C2%B7%20Windows-2e7d32)
+![Platforms](https://img.shields.io/badge/platforms-Linux%20%C2%B7%20Windows%20%C2%B7%20macOS-2e7d32)
 
 </div>
 
@@ -165,7 +165,9 @@ dotnet run --project src/NightBus.Tools -c Release -- check 1000
 dotnet test -c Release
 ```
 
-`scripts/publish.sh` makes self-contained packages for Linux and Windows in `dist/`.
+`scripts/publish.sh` makes self-contained packages in `dist/`: folders for Linux and Windows, and an app in a zip for Macs with Apple silicon (`arm64`) or Intel (`x86_64`). All of them can be made on Linux; `scripts/publish.sh osx-arm64` makes just one.
+
+The Mac app needs macOS 13 or later. It is not notarized by Apple, so the first start is blocked: open System Settings > Privacy & Security and click "Open Anyway" ([Apple's guide](https://support.apple.com/guide/mac-help/mh40616/mac)). The zip has the steps in English and Chinese.
 
 Voices and sounds are made by two scripts of their own. Voices need an NVIDIA card with 6 GB and about 12 GB of disk space:
 
@@ -194,12 +196,11 @@ python3 scripts/make_sounds.py DIR2
 
 ## Limitations
 
-- **Windows is untested.** The package builds, but nobody has run it yet.
+- **Windows and macOS are experimental.** The packages build, but nobody has run them on a real computer yet.
 - **A new street takes 4 to 7 seconds to load**, most of it spent on light and shadow.
 - **Passengers in the bus do not act.**
 - **You cannot get off** once the bus has left. The shops can only be looked into from outside, or with `--eye`.
 - **Passengers never get on or off.**
-- **No macOS build.**
 
 ## Documentation
 

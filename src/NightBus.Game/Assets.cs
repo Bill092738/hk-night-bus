@@ -61,7 +61,8 @@ public sealed class Assets
     public static string FindRoot()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-            if (Directory.Exists(System.IO.Path.Combine(d.FullName, "assets", "modules"))) return System.IO.Path.Combine(d.FullName, "assets");
+            foreach (string assets in (string[])[System.IO.Path.Combine(d.FullName, "assets"), System.IO.Path.Combine(d.FullName, "Resources", "assets")])      // the second in a Mac app
+                if (Directory.Exists(System.IO.Path.Combine(assets, "modules"))) return assets;
         throw new DirectoryNotFoundException("assets folder not found next to the game or above it");
     }
 

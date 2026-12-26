@@ -401,7 +401,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         int wheel = IsActive && !_panel ? mouse.ScrollWheelValue - _mouse.ScrollWheelValue : 0;
         bool roam = _story == null || _scene.Roam && _story.Line == null && _story.Choice == null, inStory = _story != null;
         if (Hit(Keys.F11)) Change((s, v) => s.Fullscreen = v, !_gdm.IsFullScreen);
-        if (Hit(Keys.F12)) Screenshot(Path.Combine("out", $"shot_{_seed}_{_ride.S:F0}_{_seat.Id}_{DateTime.Now:HHmmss}.png"));
+        if (Hit(Keys.F12)) Screenshot(Path.Combine(Pictures, $"shot_{_seed}_{_ride.S:F0}_{_seat.Id}_{DateTime.Now:HHmmss}.png"));
         if (MenuInput(Hit, click, wheel, mouse) || StoryInput(Hit, click, wheel) || _loader != null) { (_mouse, _focused) = (mouse, false); IsMouseVisible = true; return; }
         _mouse = mouse;
         if (Hit(Keys.Tab)) { _panel = !_panel; _focused = false; }
@@ -557,7 +557,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             _batch.End();
         }
         _frames++;
-        if (_o.Record != null) RecordFrame();
+        if (_o.Record != null) { RecordFrame(); _yaw += _o.Pan * MathF.PI / 180 / _o.Fps; }
         else if (_o.Bench > 0) BenchFrame();
         else if (_o.Screenshot != null && _frames == (_o.Unattended ? 30 : 90)) { Screenshot(_o.Screenshot); if (_o.Exit) Exit(); }
         base.Draw(gt);
@@ -682,6 +682,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     }
 
     private void Say(string s) { _message = s; _messageUntil = _now + 3; }
+
+    /// <summary>Where F12 saves. A Mac app is started from the root of the disk, where nothing can be written.</summary>
+    private static string Pictures => OperatingSystem.IsMacOS() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "HK Night Bus") : "out";
 
     private void Screenshot(string file)
     {

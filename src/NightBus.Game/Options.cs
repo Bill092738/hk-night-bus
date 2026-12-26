@@ -11,7 +11,7 @@ public sealed class Options
     public float[]? Eye;
     public string Seat = "U01A";
     public string? Preset, Screenshot, Record, Story, Page, Walk;
-    public float Seconds = 30, Yaw, Pitch;
+    public float Seconds = 30, Yaw, Pitch, Pan;
     /// <summary>These win over the saved settings for this run.</summary>
     public float? Scale;
     public int? Level;
@@ -40,7 +40,7 @@ public sealed class Options
           --signal T          start the traffic lights T seconds into their 48 s cycle (0 green, 25 crossing)
           --weather NAME      auto (default), clear, light, moderate, heavy, storm
           --rain X            hold the rain at X, 0 to 1
-          --yaw D --pitch D   turn the head, degrees
+          --yaw D --pitch D   turn the head, degrees; --pan D keeps turning by D a second in a recording, to look for flicker
           --preset NAME       hold one preset (seafront, oldtown, walled) instead of blending by district
           --screenshot F.png  save one frame; with --exit it runs without a window
           --record F.mp4      record a clip without a window (needs ffmpeg); --seconds N, --fps N
@@ -87,6 +87,7 @@ public sealed class Options
                         o.Direct = true;
                         break;
                     case "--yaw": o.Yaw = F(); break;
+                    case "--pan": o.Pan = F(); break;
                     case "--pitch": o.Pitch = F(); break;
                     case "--preset": o.Preset = Next(); break;
                     case "--screenshot": o.Screenshot = Next(); break;

@@ -6,6 +6,7 @@ Everything is saved by itself, as JSON that can be read and mended by hand.
 | --- | --- |
 | Linux | `~/.config/hk-night-bus/` |
 | Windows | `%APPDATA%\hk-night-bus\` |
+| macOS | `~/Library/Application Support/hk-night-bus/` |
 
 | File | Holds | Written |
 | --- | --- | --- |

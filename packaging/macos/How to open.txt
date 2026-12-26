@@ -1,0 +1,25 @@
+HK Night Bus for macOS 13 or later. EXPERIMENTAL: nobody has run it on a Mac yet.
+
+macOS blocks the first start, because the app is not notarized by Apple.
+  1. Move "HK Night Bus" to Applications and double-click it. Close the warning.
+  2. Open System Settings > Privacy & Security, scroll down, click "Open Anyway".
+  3. Confirm once more. From then on it opens like any other app.
+Or, in Terminal:  xattr -dr com.apple.quarantine "/Applications/HK Night Bus.app"
+
+If it does not start, run this in Terminal and post what it prints at
+https://github.com/Bill092738/hk-night-bus/issues :
+  "/Applications/HK Night Bus.app/Contents/MacOS/NightBus"
+
+----
+
+HK Night Bus，適用於 macOS 13 或以上。實驗版本：還沒有人在 Mac 上運行過。
+
+程式沒有經過 Apple 公證，第一次打開會被 macOS 攔下：
+  1. 把「HK Night Bus」拖到「應用程式」，雙擊打開，關掉警告。
+  2. 打開「系統設定 > 私隱與保安」，向下捲，按「仍要打開」。
+  3. 再確認一次。以後便可以直接打開。
+也可以在「終端機」輸入：xattr -dr com.apple.quarantine "/Applications/HK Night Bus.app"
+
+如果打不開，請在「終端機」運行下面這行，把顯示的內容貼到
+https://github.com/Bill092738/hk-night-bus/issues ：
+  "/Applications/HK Night Bus.app/Contents/MacOS/NightBus"

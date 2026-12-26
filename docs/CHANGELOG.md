@@ -16,8 +16,33 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Getting off.** Leave the bus at a stop, walk into the shops, take the
   next bus.
 - **More city.** Other districts.
-- **Windows.** Run the package on a real Windows computer; so far it has only
-  been built.
+- **Windows and macOS.** Run the packages on real computers; so far they have
+  only been built.
+
+## 2026-12-25 · An app for the Mac
+
+### Added
+
+- **macOS, experimental.** `scripts/publish.sh` also makes `HK Night Bus.app`,
+  zipped, for Apple silicon and for Intel. It can be made on Linux. Nobody has
+  run it on a Mac yet. What was checked: the picture with OpenGL 2.1, the
+  version Macs give the game, and every checksum in the app's signature.
+- An icon for the app, drawn by `scripts/make_icon.py`.
+- `--pan D` turns the head slowly in a recording, to look for flicker.
+
+### Changed
+
+- On a Mac, F12 saves pictures in `Pictures/HK Night Bus`.
+- `scripts/publish.sh` takes the platforms to build; without any it builds all.
+
+### Fixed
+
+- **Flicker while looking around.** Black triangles and bars showed through
+  neon signs, white light boxes, the blinds of buses and red awnings whenever
+  the view turned. Depth is now worked out from the eye instead of from the far
+  end of the street, and awnings have a thickness.
+- Lit windows, near and far, no longer change as the view turns, and goods in shop windows no longer
+  look speckled.
 
 ## 2026-12-25 · Five bays
 
