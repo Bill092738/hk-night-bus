@@ -21,6 +21,20 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 0.1.3 · 2026-12-26 · In the bag
+
+Since 0.1.2, in short; the updates below have the details:
+
+- **A bag.** Press Q: what one carries floats in front of the eyes, and the wheel
+  goes from one thing to the next. A music player and a ring with two keys for
+  everybody, and in "Fourteen Upstairs" the inspector's clipboard, which fills in
+  as the story goes.
+- **Changing buses.** At an interchange one can get off with F, watch one's own
+  bus leave, and go on with the one in front.
+- **A shop to walk into.** The ramen shop at the terminus is open.
+- **A brisker ride.** At small stops of a free ride the doors open and shut, and
+  on it goes.
+
 ## 2026-12-26 · In the bag
 
 ### Added
