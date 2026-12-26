@@ -33,8 +33,25 @@ public sealed partial class NightBusGame
         (_yaw, _pitch) = _hub ? (MathF.PI * -.965f, .02f) : (MathF.PI * .955f, .04f);
         Say(_hub ? L("每輛巴士一個故事。資訊板上有月台，跟着地上的線走", "Every bus is a story. The board shows the bays; follow the lines on the ground") : L("走到前門，對準車門按 E 上車", "Walk to the front door, point at it and press E"));
         if (_o.Taxi is { } taxi) StartAtTaxi(taxi - 1);
-        if (_o.Ramen) (_stroll, _yaw, _pitch) = (new(_yard, new(-27.4f, 86)), -.3f, 0);
+        if (_o.Stairs) (_stroll, _yaw, _pitch) = (new(_yard, new(-27.6f, 65.2f)), -1.9f, 0);
+        if (_o.Shop is { } visit) (_stroll, _yaw, _pitch) = (new(_yard, Visit(visit)[0]), visit is ShopKind.Bakery or ShopKind.Convenience ? -2.2f : -.3f, 0);
     }
+
+    /// <summary>The room one stands in at the terminus, as a box that was a bus: stretched to fit.</summary>
+    private BusPose? Roof
+    {
+        get
+        {
+            if (_stroll == null || _changing || _yard == null) return null;
+            var o = _yard.Origin;
+            if (Yard.Inside(_stroll.At) is { } shop) return new(o.At(StreetLayout.TerminusLeft - 3, .1f, shop.At), o.Forward * (1.27f / shop.Half), Vector3.UnitY, o.Right * 2, 0, 0);
+            if (_yard.Climb(_stroll.At) == null) return null;
+            var stair = _yard.Stairs.First(s => s.Level(_stroll.At) != null); var at = stair.Place((Stairway.Left + Stairway.Half) / 2, 3);
+            Vector3 way = o.Right * stair.Into.X + o.Forward * stair.Into.Y;
+            return new(o.At(at.X, .1f, at.Y), Vector3.Cross(way, Vector3.UnitY) * 2, Vector3.UnitY * .7f, way * 2, 0, 0);
+        }
+    }
+    private bool _doorOpens;
 
     private void LeaveFoot() => (_yard, _stroll, _stand, _cab, _cabWalk, _changing) = (null, null, null, null, null, false);
 
@@ -84,11 +101,27 @@ public sealed partial class NightBusGame
         else if (_o.Board || _changing && _o.Transfer) ahead = Lead(dt);
         if (_stroll == null) return;
         _stroll.Update(dt, _yaw, ahead, aside, on && (k.IsKeyDown(Keys.LeftShift) || k.IsKeyDown(Keys.RightShift)));
+        if (_yard?.Door is { } door && door.Opening != _doorOpens) { _doorOpens = door.Opening; _sound.ShopDoor(_settings, _doorOpens); }
         if (_changing) { if (_stroll.Footfalls != _footfalls) { _footfalls = _stroll.Footfalls; _sound.Footstep(_settings, false); } return; }
         // The bus one is nearest to is the one that is drawn with everything; the others are parked.
         int near = _depot.Select(d => d.Lane).MinBy(i => Terminus.Walk(_stroll.At, i) - (i == _lane ? .6f : 0));
         if (near != _lane) Drive(near);
         if (_stroll.Footfalls != _footfalls) { _footfalls = _stroll.Footfalls; _sound.Footstep(_settings, false); }
+    }
+
+    private static readonly Vector2[] StairTrail = [.. new (float Aside, float Deep)[] { (0, -.8f), (0, 5.15f), (-.91f, 5.15f), (-.91f, 1.80f), (-.91f, 5.0f), (0, 5.15f), (0, -.6f) }.Select(p => new Vector2(StreetLayout.TerminusLeft - p.Deep, 64.5f + p.Aside))];
+
+    /// <summary>A walk into a shop for a clip: --shop. It begins outside.</summary>
+    private static Vector2[] Visit(ShopKind kind)
+    {
+        var s = HomeShop.Of(kind);
+        return kind switch
+        {
+            ShopKind.Ramen => [new(-27.4f, 86), new(-28.2f, 88), s.Place(-.62f, .9f), s.Place(-.72f, -.4f), s.Place(-.92f, -1.4f), s.Place(-1.12f, -3.4f)],
+            ShopKind.Izakaya => [new(-26.6f, 57), s.Place(1.05f, 1.0f), s.Place(1.05f, -.35f), s.Place(.52f, -1.1f), s.Place(.52f, -4.9f)],
+            ShopKind.Bakery => [new(-27.4f, 77.6f), s.Place(-.87f, 1.3f), s.Place(-.87f, -.8f), s.Place(-.62f, -1.5f), s.Place(-.62f, -3.45f), s.Place(-.1f, -3.55f)],
+            _ => [new(-27.3f, 73.2f), s.Place(1.05f, 2.2f), s.Place(1.0f, -.75f), s.Place(.82f, -1.4f), s.Place(1.0f, -3.4f), s.Place(.25f, -4.27f), s.Place(-.05f, -4.27f)],
+        };
     }
 
     // ---- a guided walk for clips and checks: --board ----
@@ -100,15 +133,16 @@ public sealed partial class NightBusGame
     {
         var at = _stroll!.At;
         float door = Terminus.Stop(Goal) + BusStop.FrontDoor, kerb = Terminus.Kerb(Goal);
-        Vector2[] Trail = _changing ? PlatformTrail : _o.Ramen ? [new(-28.2f, 88), new(StreetLayout.TerminusLeft + .9f, StreetLayout.RamenAt - .62f), new(StreetLayout.TerminusLeft - .4f, StreetLayout.RamenAt - .72f), new(StreetLayout.TerminusLeft - 1.4f, StreetLayout.RamenAt - .92f), new(StreetLayout.TerminusLeft - 3.4f, StreetLayout.RamenAt - 1.12f)] : _o.Tour ? StreetLayout.LaneTour : [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
+        Vector2[] Trail = _changing ? PlatformTrail : _o.Stairs ? StairTrail : _o.Shop is { } visit ? Visit(visit)[1..] : _o.Tour ? StreetLayout.LaneTour : [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
         if (_ledTo < Trail.Length && Vector2.Distance(at, Trail[_ledTo]) < (_o.Tour ? .6f : .3f)) _ledTo++;
-        if ((_o.Tour || _o.Ramen) && _ledTo == Trail.Length) return 0;
+        if ((_o.Tour || _o.Stairs || _o.Shop != null) && _ledTo == Trail.Length) return 0;
         // At first a look back at the bus that is leaving.
         if (_changing && _changeAge < 9 && _ledTo == Trail.Length) { float back = MathF.IEEERemainder(1.15f - _yaw, 2 * MathF.PI); _yaw += Math.Clamp(back, -dt * 1.2f, dt * 1.2f); return 0; }
         // At the end of it, face the door.
         var to = _ledTo < Trail.Length ? Trail[_ledTo] - at : new(1, -.15f);
         float turn = MathF.IEEERemainder(MathF.Atan2(to.X, to.Y) - _yaw, 2 * MathF.PI);
         _yaw += Math.Clamp(turn, -dt * 1.8f, dt * 1.8f);
+        if (_o.Stairs && _yard!.Climb(at) is { } here) _pitch += (Math.Clamp((_yard.Ground(at + Vector2.Normalize(to) * .4f) - here) * 1.1f, -.42f, .25f) - _pitch) * Math.Min(1, dt * 3);
         if (_ledTo < Trail.Length) return Math.Abs(turn) < .6f ? 1 : 0;
         _pitch += (-.12f - _pitch) * Math.Min(1, dt * 3);
         if (Math.Abs(turn) < .05f) { Aim(true); _use?.Do(); }

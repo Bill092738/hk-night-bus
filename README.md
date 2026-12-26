@@ -53,7 +53,7 @@ Checked ones work today.
 - [x] **Generated routes.** Every ride has its own: 6 to 10 stops, crossroads where the bus waits for the green light and turns, and things that happen on the way, from a stalled taxi to a power cut.
 - [x] **Generated streets.** Another seed is another street: buildings, signs, shops, people and traffic. The same seed is always the same street.
 - [x] **Weather.** Clear to rainstorm, or changing by itself. Rain falls, runs down the glass, drips from awnings, fills puddles and dries up again.
-- [x] **Shops with interiors.** A convenience store, a ramen bar and an izakaya, a few on each street.
+- [x] **Shops with interiors.** A convenience store, a ramen bar, an izakaya and a bakery, a few on each street. Those at the terminus can be walked into, and four stairways climbed.
 - [x] **People.** Twelve passers-by and a cook, who wait, sit, work and walk over the crossing.
 - [x] **Light.** Path traced light inside the bus, shadows that sweep through it as lamps and neon pass, and the cabin mirrored in its own windows.
 - [x] **A dark night.** The picture is dim and warm on purpose. A brightness page on the first start fits it to your screen.
@@ -209,7 +209,7 @@ python3 scripts/make_sounds.py DIR2
 - **Windows and macOS are experimental.** Every release is tried on GitHub's computers: on macOS it draws a picture, on Windows it starts. Nobody has played on either yet.
 - **A new street takes 4 to 7 seconds to load**, most of it spent on light and shadow.
 - **Passengers in the bus do not act.**
-- **You can only get off at an interchange**, to change to the bus in front. Of the shops, only the ramen shop at the terminus can be walked into.
+- **You can only get off at an interchange**, to change to the bus in front. Only the shops at the terminus can be walked into.
 - **Passengers never get on or off.**
 
 ## Documentation

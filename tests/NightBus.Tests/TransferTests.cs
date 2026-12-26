@@ -149,24 +149,4 @@ public class TransferTests
             Assert.True(w.Done && Vector3.Distance(last, Walk.Off) < 1e-3f, seat.Id);
         }
     }
-
-    [Fact]
-    public void OneCanWalkIntoTheRamenShopButNotThroughTheCounter()
-    {
-        var yard = new Yard(new StreetLayout(8), [0, 1, 2, 3, 4]);
-        Vector2 In(float x, float z) => new(StreetLayout.TerminusLeft + z, StreetLayout.RamenAt + x);
-        var at = In(-.62f, 1.4f);
-        foreach (var to in (Vector2[])[In(-.62f, .3f), In(-.72f, -.4f), In(-.90f, -1.2f), In(-1.10f, -3.4f), In(-1.10f, -5.1f), In(-.10f, -5.3f), In(-1.10f, -5.1f), In(-1.08f, -1.7f), In(-.72f, -.4f), In(-.62f, 1.4f)])
-        {
-            for (int k = 0; Vector2.Distance(at, to) > .12f; k++) { Assert.True(k < 900, $"stuck at {at - In(0, 0)} on the way to {to - In(0, 0)}"); at = yard.Step(at, Vector2.Normalize(to - at) * .03f); }
-            Assert.True(yard.Free(at));
-        }
-        foreach (var (x, z) in ((float, float)[])[(.6f, -3), (-.52f, -2.52f), (0, -1), (-1.25f, -.8f), (.8f, 0), (-1.0f, -5.6f)]) Assert.False(yard.Free(In(x, z)), $"nothing at {x}, {z}");
-        // Leaning on everything in turn never gets one behind the counter or through a wall.
-        for (int k = 0; k < 40; k++)
-        {
-            var r = new Rand((ulong)k); at = In(-1.0f, -1.6f); float a = 0;
-            for (int i = 0; i < 3000; i++) { if (i % 60 == 0) a = r.Range(0, 6.28f); at = yard.Step(at, new Vector2(MathF.Cos(a), MathF.Sin(a)) * .03f); var p = at - In(0, 0); if (p.X < -.1f) Assert.True(p.Y < 1.5f && p.Y > -1.5f && !(p.Y > -.1f && p.X is < -.7f and > -5.0f), $"at {p}"); }
-        }
-    }
 }

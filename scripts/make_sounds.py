@@ -11,7 +11,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/"
 SOURCES = {"car_open": "dev/86229", "car_shut": "dev/50698", "heavy_rain": "dev/380153", "patter": "eval/238016", "car_roof": "dev/369492", "bus_inside": "dev/379379", "bus_outside": "dev/379383", "door_open": "dev/379372",
-           "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "zip_open": "eval/334984", "zip_shut": "eval/334983", "rustle": "dev/180686", "step1": "dev/32635", "step2": "dev/32642", "step3": "dev/32643", "step4": "dev/32644", "city": "eval/344573"}
+           "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "zip_open": "eval/334984", "zip_shut": "eval/334983", "rustle": "dev/180686", "slide_open": "dev/369500", "slide_shut": "eval/195905", "step1": "dev/32635", "step2": "dev/32642", "step3": "dev/32643", "step4": "dev/32644", "city": "eval/344573"}
 RATE = 44100
 rng = np.random.default_rng(28)
 
@@ -102,6 +102,7 @@ def main(d):
         save(f"step{i}", ends(k, .002, .12), peak=.7)
     car(d)
     bag(d)
+    shop(d)
     made()
 
 
@@ -123,11 +124,22 @@ def bag(d):
     save("rustle", ends(parts[int(np.argmin(np.where(loud > np.median(loud), peaky, 1e9)))], .04, .20), peak=.6)
 
 
+def shop(d):
+    """An automatic glass door."""
+    for name, long in (("slide_open", 1.3), ("slide_shut", 1.6)):
+        y = shape(load(d, name), [(50, -18), (110, 0), (6000, 0), (14000, -10)]); n = int(long * RATE); hop = RATE // 10
+        loud = [np.sqrt((y[i:i + n] ** 2).mean()) for i in range(0, max(1, len(y) - n), hop)]; a = int(np.argmax(loud)) * hop
+        save(name, ends(y[a:a + n], .05, .35), peak=.6)
+
+
 def made():
     """Sounds made from nothing."""
     # The card reader: two short tones.
     s = np.arange(int(.30 * RATE)) / RATE; tone = lambda f, a, b: np.sin(2 * np.pi * f * s) * np.clip((s - a) * 300, 0, 1) * np.clip((b - s) * 200, 0, 1)
     save("tap", tone(1975, .01, .11) + .8 * tone(2637, .125, .26) + .12 * tone(3950, .01, .11), peak=.5)
+    # The bell of the shop: two soft strokes, high and low.
+    s = np.arange(int(1.5 * RATE)) / RATE; stroke = lambda f, a: np.where(s > a, sum(g * np.sin(2 * np.pi * f * k * (s - a)) * np.exp(-(s - a) * (3.2 + 1.6 * k)) for k, g in ((1, 1), (2.76, .22), (5.4, .08))) * np.clip((s - a) * 500, 0, 1), 0)
+    save("chime", ends(stroke(740, .02) + .9 * stroke(587, .48), .001, .3), peak=.5)
     # The box at the crossing knocks: ten a second for the green man, five while he flashes, slowly for the red.
     n = int(.045 * RATE); s = np.arange(n) / RATE
     knock = (np.sin(2 * np.pi * 1180 * s) * np.exp(-s * 160) + .5 * np.sin(2 * np.pi * 2630 * s) * np.exp(-s * 260) + .25 * rng.standard_normal(n) * np.exp(-s * 900)) * np.minimum(1, s * 4000)

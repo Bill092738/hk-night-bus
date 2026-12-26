@@ -69,8 +69,15 @@ static string Assets(string story) => Path.Combine(story, "..", "..", "assets") 
 
 static int ListShops(ulong seed)
 {
-    foreach (var x in new StreetLayout(seed).Shops.OrderBy(x => x.S))
+    var l = new StreetLayout(seed);
+    foreach (var x in l.Shops.OrderBy(x => x.S))
         Console.WriteLine($"{x.S,6:F1} m  {(x.Side < 0 ? "left " : "right")}  {x.Kind}");
+    // And the stairways that are more than a picture.
+    foreach (var m in l.Modules.Where(m => m.Module == Stairway.Module))
+    {
+        int near = Enumerable.Range(0, l.Route.Length).MinBy(s => System.Numerics.Vector3.DistanceSquared(l.Path.At(s).Pos, m.Pos));
+        Console.WriteLine($"{near,6} m  {(System.Numerics.Vector3.Dot(m.Pos - l.Path.At(near).Pos, l.Path.At(near).Right) < 0 ? "left " : "right")}  stairs");
+    }
     return 0;
 }
 

@@ -185,7 +185,7 @@ public class CoreTests
         foreach (var l in Enumerable.Range(1, 60).Select(i => new StreetLayout((ulong)i)))
         {
             Assert.InRange(l.Shops.Count, 3, 24);
-            Assert.Equal(3, l.Shops.Select(x => x.Kind).Distinct().Count());
+            Assert.Equal(3, l.Shops.Select(x => x.Kind).Where(k => k != ShopKind.Bakery).Distinct().Count());
             Assert.All(l.Shops, x => Assert.Single(l.Modules, m => m.Module == x.Module && m.Pos == x.Floor));
             Assert.All(Route.Default.Stops.Skip(1), b => Assert.Contains(l.Shops, x => Math.Abs(x.S - b.S) < StreetLayout.ShopNearStop));
         }

@@ -37,8 +37,6 @@ public sealed partial class StreetLayout
     public static readonly Vector2[] LaneTour = [new(-29.2f, 49.5f), new(-41, 49.4f), new(-52.6f, 49.5f), new(-53.5f, 52), new(-53.4f, 68.5f), new(-53.6f, 73.2f), new(-46, 73.4f), new(-41.6f, 74), new(-41.5f, 79), new(-33, 79.6f), new(-28.6f, 79.4f), new(-24, 77.6f)];
     public List<Bulb> Bulbs { get; } = [];
     private const ulong Home = 2005;
-    /// <summary>Along the pavement, the middle of the ramen shop, which can be walked into.</summary>
-    public const float RamenAt = 91.5f;
 
     private void BuildLanes()
     {
@@ -72,10 +70,14 @@ public sealed partial class StreetLayout
             Masses.Add(new(mid - north * (width / 2), mid + north * (width / 2), west, 0, GroundHeight, 5.6f, palette));
             if (r.Percent(60)) Blade(mid, east, 3.9f + r.Int(0, 20) * .1f, flicker: r.Percent(12));
         }
-        foreach (var (y, bays, floors) in ((float, int, int)[])[(102, 2, 7), (93, 3, 5), (81, 2, 6), (72, 2, 6), (51, 2, 7), (42, 2, 6), (33, 3, 5), (27, 2, 13), (18, 3, 6), (12, 2, 8), (3, 3, 5), (-3, 2, 12), (-12, 3, 7), (-18, 2, 5), (-27, 3, 6), (-33, 2, 14), (-42, 3, 6)]) House(y, bays, floors);
-        House(87, 2, 12, ShopKind.Ramen, 1); House(63, 3, 5, ShopKind.Convenience, 1); House(57, 2, 14, ShopKind.Izakaya);
+        foreach (var (y, bays, floors) in ((float, int, int)[])[(102, 2, 7), (93, 3, 5), (81, 2, 6), (51, 2, 7), (42, 2, 6), (33, 3, 5), (27, 2, 13), (18, 3, 6), (12, 2, 8), (3, 3, 5), (-3, 2, 12), (-12, 3, 7), (-18, 2, 5), (-27, 3, 6), (-33, 2, 14), (-42, 3, 6)]) House(y, bays, floors);
+        // Where they are is in HomeShop.All.
+        House(87, 2, 12, ShopKind.Ramen, 1); House(72, 2, 6, ShopKind.Bakery); House(63, 3, 5, ShopKind.Convenience, 1); House(57, 2, 14, ShopKind.Izakaya);
+        // Next door to the convenience store one can walk up to the first floor.
+        int door = Modules.FindIndex(m => m.Module == "tl_ground_stair" && Vector3.Distance(m.Pos, P(TerminusLeft, 64.5f)) < .1f);
+        Modules[door] = Modules[door] with { Module = Stairway.Module };
 
-        // ---- the walls of the lanes. A letter for each ground floor: s shop, x shutter, d stairs, w a wall with a pipe
+        // ---- the walls of the lanes. A letter for each ground floor: s shop, x shutter, d stairs, D stairs one can climb, w a wall with a pipe
         void Wall(float x, float y, Vector3 along, Vector3 facing, string ground, int floors, float deep, int key, float floor = 3.2f)
         {
             int n = ground.Length; var r = Rand.For(Home, Layer.Lane, key); int palette = r.Int(0, 6);
@@ -83,7 +85,7 @@ public sealed partial class StreetLayout
             for (int b = 0; b < n; b++)
             {
                 var at = from + along * ((b + .5f) * BayWidth);
-                string module = ground[b] switch { 's' => "wl_ground_b", 'S' => "tl_ground_shop", 'x' => "tl_ground_shutter", 'd' => "tl_ground_stair", _ => "wl_ground_a" };
+                string module = ground[b] switch { 's' => "wl_ground_b", 'S' => "tl_ground_shop", 'x' => "tl_ground_shutter", 'd' => "tl_ground_stair", 'D' => Stairway.Module, _ => "wl_ground_a" };
                 int cell = ground[b] is 'S' ? Fascia(at, facing) : -1;
                 Modules.Add(new(module, at, facing, Vector3.One, palette, 100, r.Int(0, 9999)) { Goods = cell + 1 });
                 for (int k = 0; k < floors; k++)
@@ -99,9 +101,9 @@ public sealed partial class StreetLayout
             if (deep > 0) Masses.Add(new(from, from + along * (n * BayWidth), -facing, 0, GroundHeight + floors * floor, deep, palette));
         }
         // The lane on the left, the way straight on and its end.
-        Wall(-40, 51, east, south, "wxd", 7, 0, 1); Wall(-61, 48, east, north, "wdsxxswSwx", 6, 6, 2); Wall(-61, 51, east, south, "xw", 5, 6, 3); Wall(-61, 48, north, east, "d", 8, 6, 4);
+        Wall(-40, 51, east, south, "wxd", 7, 0, 1); Wall(-61, 48, east, north, "wDsxxswSwx", 6, 6, 2); Wall(-61, 51, east, south, "xw", 5, 6, 3); Wall(-61, 48, north, east, "d", 8, 6, 4);
         // The lane on the right.
-        Wall(-40, 78, east, north, "dxS", 6, 0, 5); Wall(-43, 81, east, south, "wsxw", 6, 6, 6);
+        Wall(-40, 78, east, north, "DxS", 6, 0, 5); Wall(-43, 81, east, south, "wsxw", 6, 6, 6);
         // Behind the first houses, and both sides of the block.
         Wall(-40, 51, north, west, "xsd", 6, 3.2f, 7); Wall(-40, 60, north, west, "wxSxsw", 7, 3.2f, 8);
         Wall(-43, 51, north, east, "sxwd", 5, 4.4f, 9); Wall(-43, 63, north, east, "Sxs", 8, 4.4f, 10); Wall(-43, 75, north, east, "xw", 6, 4.4f, 11);
@@ -109,7 +111,7 @@ public sealed partial class StreetLayout
         Wall(-52, 51, east, south, "xsx", 5, 0, 14); Wall(-52, 72, east, north, "xdw", 8, 0, 15);
         Wall(-52, 75, east, south, "wsx", 6, 6, 16);
         // Round the block and the yard.
-        Wall(-55, 51, north, east, "xwsdxw", 6, 6, 17); Wall(-58, 69, east, north, "x", 6, 0, 18); Wall(-58, 69, north, east, "dSx", 5, 6, 19); Wall(-58, 78, east, south, "sx", 7, 6, 20); Wall(-52, 75, north, west, "w", 6, 0, 21);
+        Wall(-55, 51, north, east, "xwsDxw", 6, 6, 17); Wall(-58, 69, east, north, "x", 6, 0, 18); Wall(-58, 69, north, east, "dSx", 5, 6, 19); Wall(-58, 78, east, south, "sx", 7, 6, 20); Wall(-52, 75, north, west, "w", 6, 0, 21);
 
         // ---- light, wires and what people have put out
         void Lamp(float x, float y, Vector3 out_, bool cold, float up = 2.9f) => Bulbs.Add(new(P(x, y, up) + out_ * .34f, out_, cold));

@@ -150,7 +150,7 @@ public static partial class Street
             float style = n switch { "tl_floor_b" or "wl_floor_b" => 1, "tl_floor_d" => 2, "tl_floor_e" => 3, "tl_floor_f" => 4, "tl_stair_tower" => 5, _ => 0 };
             Front(Kind.Floor, 3.2f, Paints[m.Palette], style, lit ? 1 : 0, h % 1000 / 1000f);
         }
-        else if (n is "tl_ground_shop" or "wl_ground_b" || n.StartsWith("shop_"))
+        else if (n is "tl_ground_shop" or "wl_ground_b" || n.StartsWith("shop_") && n != "shop_conv_door")
         {
             float bays = n == "shop_conv" ? 2 : 1;
             var across2 = across * (StreetLayout.BayWidth * bays);
@@ -159,7 +159,7 @@ public static partial class Street
             if (n == "tl_ground_shop") Face(at - across * 1.45f + Vector3.UnitY * 2.78f, across * 2.9f, m.Facing * .95f - Vector3.UnitY * .28f, new(.34f, .06f, .045f), Kind.Plain);
         }
         else if (n is "tl_ground_shutter" or "wl_ground_a") Front(Kind.Shutter, StreetLayout.GroundHeight, new(.30f, .31f, .32f));
-        else if (n == "tl_ground_stair") Front(Kind.Door, StreetLayout.GroundHeight, Paints[m.Palette] * .8f, 0, dark ? 0 : 1);
+        else if (n is "tl_ground_stair" or Stairway.Module) Front(Kind.Door, StreetLayout.GroundHeight, Paints[m.Palette] * .8f, 0, dark ? 0 : 1);
         else if (n == "tl_canopy") Box(at + m.Facing * .7f + Vector3.UnitY * 3.45f, 1.5f, .08f, .7f, new(.22f, .21f, .20f));
         else if (n is "tl_roof_hut" or "tl_roof_tank") Box(at - m.Facing * 2.4f + Vector3.UnitY * 1.2f, 1.1f, 1.2f, 1.1f, new(.25f, .24f, .23f));
         else if (n == "lamp")

@@ -45,3 +45,5 @@ sounds/car_open.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,nmscher,CC0-1
 sounds/car_shut.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,RutgerMuller,CC0-1.0,2026-12-26,freesound 50698 Car Door Porter Closing Muffled.wav; cut and equalised by scripts/make_sounds.py
 sounds/zip_open.ogg;zip_shut.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,paulocorona,CC0-1.0,2026-12-26,freesound 334984 Zip Opening; 334983 Zip Closing; cut and equalised by scripts/make_sounds.py
 sounds/rustle.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,DapperDaniel,CC0-1.0,2026-12-26,freesound 180686 Rummaging through Luggage; cut and equalised by scripts/make_sounds.py
+sounds/slide_open.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,Stroms,CC0-1.0,2026-12-26,freesound 369500 Automatic Door.wav; cut and equalised by scripts/make_sounds.py
+sounds/slide_shut.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,klangfabrik,CC0-1.0,2026-12-26,freesound 195905 autoslidingdoors01.aiff; cut and equalised by scripts/make_sounds.py

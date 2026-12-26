@@ -54,7 +54,7 @@ public static class LayoutCheck
             if (x.Floor.Y - p.BaseY > StreetLayout.ShopMaxStep + .01f) e.Add($"{at}: ceiling cuts into the first floor");
             if (l.Modules.Any(m => m.Module.StartsWith("ph_") && (m.Pos - x.Floor) is var d && Math.Abs(d.X) + Math.Abs(d.Z) < 1.2f)) e.Add($"{at}: doorway blocked");
         }
-        foreach (ShopKind k in Enum.GetValues<ShopKind>()) if (l.Shops.All(x => x.Kind != k)) e.Add($"no {k} on this street");
+        foreach (var k in Enum.GetValues<ShopKind>().Where(k => k != ShopKind.Bakery)) if (l.Shops.All(x => x.Kind != k)) e.Add($"no {k} on this street");
         if (l.Shops.Count > 24 * Math.Max(1, l.Route.Length / 800f)) e.Add($"{l.Shops.Count} modelled shops is too many");
         foreach (var b in l.Route.Stops.Skip(1).Where(b => b.S != l.Route.Highway?.Interchange)) if (!l.Shops.Any(x => Math.Abs(x.S - b.S) < StreetLayout.ShopNearStop)) e.Add($"{b.Name}: no shop within a short walk");
         if ((l.Route.Highway != null || l.Route.Junctions.Any(j => j.Turn != Turn.None)) && Footprint.Clash(l.Path, l.Route) is { } clash) e.Add(clash);

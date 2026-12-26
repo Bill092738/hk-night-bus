@@ -1,4 +1,5 @@
-"""Three small shops with modelled interiors: convenience store (6 x 5.4 m), ramen bar and izakaya (3 x 6 m each).
+"""Small shops with modelled interiors: convenience store (6 x 5.4 m), ramen bar, izakaya and bakery (3 x 6 m each), and
+the regulator's office at the terminus.
 Origin is the floor at the middle of the shopfront; the room runs back along -Z. Light, shadow and one bounce are baked
 into the vertices here, so the game only multiplies.
 Run: blender -b --python-exit-code 1 --python blender/build_shops.py -- assets/modules [name]"""
@@ -21,6 +22,10 @@ class Shop(Mesh):
 
     # --- placement -----------------------------------------------------------------------------------
     def at(self, x, y, z, turn=0): self.t.append((x, y, z, math.radians(turn))); return self
+    def where(self, q):
+        """A point of the thing being placed, in the room."""
+        for x, y, z, a in reversed(self.t[1:]): c, s = math.cos(a), math.sin(a); q = (x + q[0] * c + q[2] * s, y + q[1], z - q[0] * s + q[2] * c)
+        return Vector(q)
     def __enter__(self): return self
     def __exit__(self, *_): self.t.pop()
 
@@ -173,14 +178,14 @@ class Shop(Mesh):
 
 # ===========================================================================================================
 def convenience():
-    W, D = 6.0, 5.4; m = Shop(); m.shell(W, "sign_conv", "metal", .10); m.room(W, D, "floor_conv", "in_white", "in_white")
-    # Shopfront: low sill, tall panes, sliding door standing open.
+    W, D = 6.0, 5.4; m = Shop(); m.shell(W, "sign_conv", "metal", .10); m.room(W, D, "floor_conv", "in_cream", "in_white")
+    # Shopfront: low sill, tall panes, gap for the sliding door, whose leaves are the model shop_conv_door.
     door = (.35, 1.75)
     for a, b in ((-2.9, door[0]), (door[1], 2.9)):
         m.box(a, b, 0, .32, -.10, -.02, "metal", "d"); m.box(a, b, 2.42, 2.6, -.10, -.02, "metal", "u"); m.quad([(a, .32, -.06), (b, .32, -.06), (b, 2.42, -.06), (a, 2.42, -.06)], "pane")
     for x in (-2.9, -1.82, -.74, door[0], door[1], 2.86): m.box(x - .03, x + .03, 0, 2.6, -.11, -.01, "metal", "ud")
     m.box(*door, 2.2, 2.6, -.12, .0, "metal"); m.front(.65, 1.45, 2.24, 2.56, .004, "sticker", True)
-    m.quad([(door[1] + .05, .05, -.15), (door[1] + .75, .05, -.15), (door[1] + .75, 2.2, -.15), (door[1] + .05, 2.2, -.15)], "pane")
+    m.box(-.40, 2.50, 2.2, 2.24, -.18, -.12, "metal"); m.box(door[0], door[1], 2.24, 2.34, -.22, -.12, "in_dark")      # the rail and the motor over it
     m.box(.42, 1.7, .001, .012, -.95, -.15, "in_dark", "d")
     for x, c in ((-2.75, "p_oden"), (-1.65, "p_set"), (-.55, "p_tea"), (2.0, "p_note")): m.front(x, x + .62, 1.42, 2.35, -.05, c)
     # Magazines face into the room, their backs to the window.
@@ -189,17 +194,17 @@ def convenience():
     # Bottled drinks along the back, glowing.
     for k in range(5):
         x = -2.92 + k * .78
-        m.box(x, x + .78, 0, .16, -5.34, -4.72, "in_dark", "db"); m.box(x, x + .78, 2.02, 2.3, -5.34, -4.70, "in_teal", "b"); m.box(x, x + .035, .16, 2.02, -5.34, -4.70, "in_grey", "bud"); m.box(x + .745, x + .78, .16, 2.02, -5.34, -4.70, "in_grey", "bud")
+        m.box(x, x + .78, 0, .16, -5.34, -4.72, "in_dark", "db"); m.box(x, x + .78, 2.02, 2.3, -5.34, -4.70, "in_orange", "b"); m.box(x, x + .035, .16, 2.02, -5.34, -4.70, "in_grey", "bud"); m.box(x + .745, x + .78, .16, 2.02, -5.34, -4.70, "in_grey", "bud")
         m.quad([(x, .16, -5.3), (x + .78, .16, -5.3), (x + .78, 2.02, -5.3), (x, 2.02, -5.3)], "in_white")
         for j in range(5): y = .2 + j * .36; m.box(x + .03, x + .75, y - .015, y, -5.28, -4.86, "in_steel", "b"); m.shelf_goods(x + .05, x + .74, y, -4.88, .29, ["bottle", "bottle2"], .085, .06, .05)
         m.box(x + .04, x + .06, .2, 1.98, -4.78, -4.75, "ine_tube", "b"); m.tube((x + .69, .9, -4.66), (x + .69, 1.35, -4.66), .012, "in_steel", 5); m.quad([(x + .04, .18, -4.71), (x + .74, .18, -4.71), (x + .74, 2.0, -4.71), (x + .04, 2.0, -4.71)], "pane")
-        m.lamp((x + .39, 1.95, -4.80), (.6, .1), (1, .95, .84), .24); m.lamp((x + .39, .9, -4.72), (.6, .1), (1, .95, .84), .13)
+        m.lamp((x + .39, 1.95, -4.80), (.6, .1), (1, .84, .62), .24); m.lamp((x + .39, .9, -4.72), (.6, .1), (1, .84, .62), .13)
     # Chilled meals on the left wall.
     with m.at(-2.93, 0, -2.75, 90):
-        m.box(-1.55, 1.55, 0, .42, 0, .68, "in_white", "db"); m.box(-1.55, 1.55, .42, 1.95, 0, .04, "in_white", "db"); m.box(-1.55, 1.55, 1.95, 2.12, 0, .52, "in_teal", "b")
+        m.box(-1.55, 1.55, 0, .42, 0, .68, "in_white", "db"); m.box(-1.55, 1.55, .42, 1.95, 0, .04, "in_white", "db"); m.box(-1.55, 1.55, 1.95, 2.12, 0, .52, "in_orange", "b")
         for s in (-1.55, 1.51): m.box(s, s + .04, .42, 1.95, .04, .50, "in_white", "db")
         for j, d in enumerate((.60, .46, .42, .38)): y = .46 + j * .37; m.box(-1.5, 1.5, y - .02, y, .04, d, "in_steel", "b"); m.shelf_goods(-1.48, 1.48, y, d - .02, .22, ["food", "food2"], .17, .12, .22); m.box(-1.5, 1.5, y - .045, y - .005, d, d + .008, "in_yellow", "b")
-        m.box(-1.4, 1.4, 1.93, 1.95, .38, .44, "ine_tube", "u"); m.lamp((0, 1.90, .42), (2.6, .05), (1, .97, .90), .55)
+        m.box(-1.4, 1.4, 1.93, 1.95, .38, .44, "ine_tube", "u"); m.lamp((0, 1.90, .42), (2.6, .05), (1, .86, .66), .55)
     # Two islands of snacks and noodles.
     for X, kinds in ((-1.12, (["bag", "bag2"], ["box", "tin"])), (.28, (["cup", "cup2"], ["bag", "box"]))):
         with m.at(X, 0, -2.75, 90):
@@ -209,7 +214,7 @@ def convenience():
                     for j in range(4): y = .14 + j * .31; d = .30 - j * .03; m.box(-1.14, 1.14, y - .02, y, .02, d, "in_steel", "b"); m.shelf_goods(-1.12, 1.12, y, d - .015, .24, kinds[k], .125, .14, .10); m.box(-1.14, 1.14, y - .045, y - .003, d, d + .006, "in_white", "b")
         with m.at(X, 0, -1.56): m.shelf_goods(-.28, .28, .14, .26, .26, ["tin", "box"], .11, .1, .05); m.shelf_goods(-.28, .28, .52, .22, .26, ["bag2"], .13, .1, .05); m.box(-.3, .3, .48, .51, 0, .24, "in_steel"); m.box(-.3, .3, .10, .13, 0, .28, "in_steel")
     # Counter on the right with hot food, and the clerk behind it.
-    m.box(1.72, 2.2, 0, .92, -4.3, -1.45, "in_teal", "d"); m.box(1.66, 2.24, .92, .97, -4.36, -1.40, "in_cream"); m.box(1.70, 1.72, .25, .40, -4.3, -1.45, "in_yellow")
+    m.box(1.72, 2.2, 0, .92, -4.3, -1.45, "in_orange", "d"); m.box(1.66, 2.24, .92, .97, -4.36, -1.40, "in_cream"); m.box(1.70, 1.72, .25, .40, -4.3, -1.45, "in_yellow")
     with m.at(1.96, .97, -2.35, -90): m.box(-.2, .2, 0, .10, -.16, .16, "in_dark", "d"); m.box(-.18, .18, .10, .30, -.02, .03, "in_dark"); m.front(-.17, .17, .12, .29, .032, "pos", True); 
     with m.at(1.96, .97, -2.35, 90): m.front(-.17, .17, .12, .29, .025, "pos", True)
     m.box(1.74, 2.18, .97, 1.02, -3.95, -3.15, "in_steel"); m.box(1.74, 2.18, 1.46, 1.52, -3.95, -3.15, "in_red")
@@ -233,10 +238,21 @@ def convenience():
     m.box(.95, 1.32, 0, .30, -4.35, -4.02, "in_card", "d"); m.box(.98, 1.30, .30, .56, -4.33, -4.05, "in_card", "d")
     for s in (-1, 1): m.quad([(1.05, 0, -1.55 + s * .14), (1.35, 0, -1.55 + s * .14), (1.33, .56, -1.55), (1.07, .56, -1.55)][::s], "in_yellow")
     for z in (-1.1, -2.7, -4.2):
-        for x in (-1.5, 1.2): m.box(x - .62, x + .62, CEIL - .04, CEIL - .005, z - .07, z + .07, "ine_tube", "u"); m.lamp((x, CEIL - .07, z), (1.2, .1), (1, .90, .72), .85)
+        for x in (-1.5, 1.2): m.box(x - .62, x + .62, CEIL - .04, CEIL - .005, z - .07, z + .07, "ine_tube", "u"); m.lamp((x, CEIL - .07, z), (1.2, .1), (1, .77, .48), .90)
     m.ac(-.15, -2.0); m.ball((2.3, CEIL, -.9), .08, .08, .08, "in_dark", 8, 3, .5, 0); m.tube((-.1, 2.35, -5.33), (-.1, 2.35, -5.30), .13, "in_white", 14)
-    m.spill((0, 1.6, .25), (0, 0, 1), (4.4, 5.0, 5.2), 1.3); m.spill((0, 2.95, .6), (0, 0, 1), (2.4, 2.9, 2.8), .9)
-    return m, dict(door=[1.05, 0], room=[W, D], ambient=(.17, .185, .19))
+    m.spill((0, 1.6, .25), (0, 0, 1), (5.6, 4.0, 2.3), 1.3); m.spill((0, 2.95, .6), (0, 0, 1), (3.0, 2.0, 1.0), .9)
+    return m, dict(door=[1.05, 0], room=[W, D], ambient=(.205, .160, .110))
+
+
+def convenience_door():
+    """One leaf of its door, about its own middle and .15 behind the front; the other is the same."""
+    m = Shop(); w = .35
+    for a, b in ((-w, -w + .045), (w - .045, w)): m.box(a, b, .015, 2.2, -.17, -.13, "metal")
+    m.box(-w, w, .015, .11, -.17, -.13, "metal"); m.box(-w, w, 2.14, 2.2, -.17, -.13, "metal")
+    m.quad([(-w + .04, .11, -.15), (w - .04, .11, -.15), (w - .04, 2.14, -.15), (-w + .04, 2.14, -.15)], "pane")
+    for z, s in ((-.144, 1), (-.156, -1)): m.front(-.15, .15, 1.28, 1.43, z, "sticker") if s > 0 else m.pic([(.15, 1.28, z), (-.15, 1.28, z), (-.15, 1.43, z), (.15, 1.43, z)], "sticker")
+    m.lamp((0, 2.4, .8), (1, .1), (1, .77, .48), .5); m.lamp((0, 2.4, -1.1), (1, .1), (1, .77, .48), .6)
+    return m, dict(room=[.70, .1], ambient=(.205, .160, .110))
 
 
 def ramen():
@@ -348,6 +364,199 @@ def izakaya():
     return m, dict(door=[.68, 0], room=[W, D], ambient=(.13, .085, .05))
 
 
+def bread(m, x, y, z, kind, turn=0):
+    """Rounded: the light at a corner is that of the curve, not of the flat face."""
+    first = len(m.f); loaf(m, x, y, z, kind, turn); low = m.where((x, y - .03, z))
+    for i in range(first, len(m.f)):
+        if len(m.f[i]) == 4 and m.names[m.m[i]] in ("in_bun", "in_crust", "in_choco", "in_custard") and kind not in ("tart",) : m.smooth[i] = [Vector(m.v[k]) - (low if kind not in ("loaf", "baguette") else Vector((m.v[k][0] * .6 + low.x * .4, low.y, m.v[k][2] * .6 + low.z * .4))) for k in m.f[i]]
+
+
+def loaf(m, x, y, z, kind, turn):
+    with m.at(x, y, z, turn):
+        if kind == "pineapple": m.ball((0, 0, 0), .062, .052, .058, "in_bun", 10, 3, 1, .5); m.ball((0, .006, 0), .058, .054, .054, "in_custard", 10, 2, 1, .70)
+        elif kind == "cocktail": m.ball((0, 0, 0), .075, .046, .042, "in_bun", 10, 3, 1, .5); [m.box(a - .006, a + .006, .030, .049, -.026, .026, "in_custard", "db") for a in (-.028, .028)]
+        elif kind == "sausage": m.ball((0, 0, 0), .078, .040, .046, "in_bun", 10, 3, 1, .5); m.tube((-.088, .036, 0), (.088, .036, 0), .015, "in_red", 6)
+        elif kind == "tart": m.tube((0, 0, 0), (0, .032, 0), .045, "in_crust", 9); m.disc(0, .029, 0, .040, "in_custard", 9)
+        elif kind == "loaf": m.box(-.055, .055, 0, .085, -.12, .12, "in_crust", "d"); m.ball((0, .078, 0), .060, .036, .122, "in_bun", 8, 3, 1, .5)
+        elif kind == "choco": m.ball((0, 0, 0), .058, .050, .058, "in_choco", 10, 3, 1, .5)
+        elif kind == "raisin": m.ball((0, 0, 0), .066, .050, .060, "in_crust", 10, 3, 1, .5); [m.ball((.03 * math.cos(a), .040, .03 * math.sin(a)), .008, .007, .008, "in_choco", 4, 2) for a in (0, 2.1, 4.2)]
+        elif kind == "baguette": m.ball((0, .02, 0), .035, .032, .27, "in_bun", 7, 6)
+
+
+KINDS = ["pineapple", "cocktail", "sausage", "tart", "loaf", "choco", "raisin", "baguette"]
+
+
+def bakery():
+    """Dark walls and wood, and the only light falls on the bread."""
+    W, D = 3.0, 6.0; m = Shop(); m.shell(W, "sign_bakery", "in_charcoal", .12); m.room(W, D, "wood_dark", "in_charcoal", "in_charcoal")
+    # A wooden glass door on the left, folded back against the wall; the window on the right.
+    m.box(-1.38, 1.38, 2.3, 2.6, -.12, -.02, "in_charcoal", "u"); m.box(-.36, 1.38, 0, .52, -.12, -.02, "in_wood_dark", "d"); m.box(-.40, -.33, 0, 2.3, -.12, -.02, "in_wood_dark", "ud")
+    m.quad([(-.33, .52, -.07), (1.38, .52, -.07), (1.38, 2.3, -.07), (-.33, 2.3, -.07)], "pane"); m.box(-.33, 1.38, 1.86, 1.89, -.085, -.055, "in_wood_dark")
+    for a, b, c, d in ((-.18, -.10, .02, 2.2), (-1.02, -.94, .02, 2.2)): m.box(-1.45, -1.41, c, d, b if b < a else a, a if b < a else b, "in_wood_dark")
+    for y in (.02, 2.10): m.box(-1.45, -1.41, y, y + .12, -1.02, -.10, "in_wood_dark")
+    m.quad([(-1.43, .14, -.18), (-1.43, .14, -.94), (-1.43, 2.10, -.94), (-1.43, 2.10, -.18)], "pane"); m.tube((-1.38, .95, -.90), (-1.38, 1.25, -.90), .012, "in_yellow", 6)
+    # In the window: two steps with loaves and whole cakes.
+    m.box(-.33, 1.44, .50, .54, -.62, -.12, "in_wood", "f"); m.box(-.33, 1.44, .54, .72, -.62, -.38, "in_wood_dark", "db"); m.box(-.33, 1.44, 0, .50, -.62, -.60, "in_charcoal")
+    for i in range(5): bread(m, -.18 + i * .33, .725, -.50, "loaf", 90 + 6 * (i % 3))
+    for i, (top, side) in enumerate((("in_white", "in_red"), ("in_choco", "in_custard"), ("in_custard", "in_crust"), ("in_flour", "in_choco"))):
+        x = -.06 + i * .42; m.tube((x, .54, -.25), (x, .565, -.25), .125, "in_steel", 14); m.tube((x, .565, -.25), (x, .645, -.25), .10, side, 14); m.disc(x, .645, -.25, .10, top, 14); [m.ball((x + .07 * math.cos(a), .650, -.25 + .07 * math.sin(a)), .015, .016, .015, side, 5, 3) for a in (0, 1.257, 2.513, 3.77, 5.027)]
+    # Shelves along both walls, each board lit from the one above.
+    for sx, z0, z1 in ((-1, -1.20, -3.95), (1, -1.25, -3.75)):
+        with m.at(sx * 1.47, 0, (z0 + z1) / 2, 90 if sx < 0 else -90):
+            h = (z0 - z1) / 2; m.box(-h, h, 0, .46, 0, .46, "in_wood_dark", "db"); [m.box(a - .02, a + .02, .46, 1.92, 0, .30, "in_wood_dark", "db") for a in (-h + .02, 0, h - .02)]; m.box(-h, h, 1.90, 1.95, 0, .34, "in_wood_dark", "b")
+            for j, (y, deep) in enumerate(((.48, .46), (.95, .40), (1.40, .34))):
+                m.box(-h, h, y - .025, y, 0, deep, "in_wood", "b"); m.box(-h, h, y - .06, y, deep, deep + .012, "in_wood_dark", "b")
+                n = int(2 * h / .55)
+                for k in range(n):
+                    x = -h + (k + .5) * 2 * h / n; kind = KINDS[(k * 3 + j * 2 + (sx > 0) * 5) % 7]; m.box(x - .24, x + .24, y + .001, y + .012, .04, deep - .03, "in_steel" if (k + j) % 2 else "in_flour", "d")
+                    t = KINDS.index(kind); m.front(x - .07, x + .07, y - .055, y - .003, deep + .016, "tags", part=(t / 8, 0, (t + 1) / 8, 1))
+                    rows = 1 if kind == "loaf" else 2; cols = 3 if kind in ("loaf", "cocktail", "sausage") else 4
+                    for a in range(rows):
+                        for b in range(cols):
+                            if m.rng.random() < .16: continue
+                            bread(m, x + (b - (cols - 1) / 2) * (.45 / cols), y + .012, .10 + a * .135 + (.05 if rows == 1 else 0), kind, m.rng.uniform(-9, 9))
+                top = (.95, 1.40, 1.90)[j] - .065; m.box(-h + .05, h - .05, top - .008, top, .24, .26, "ine_warm", "u")
+                for a in (-.7, 0, .7): m.lamp((a * h, top - .03, .25), (.7, .04), (1, .62, .29), .115)
+    # The table in the middle: baskets of long bread and tarts on a board.
+    m.box(-.27, .27, .70, .74, -3.05, -1.75, "in_wood"); [m.box(x - .025, x + .025, 0, .70, z - .025, z + .025, "in_wood_dark", "ud") for x in (-.22, .22) for z in (-3.0, -1.8)]; m.box(-.24, .24, .20, .23, -3.0, -1.8, "in_wood_dark")
+    for z in (-2.05, -2.75):
+        m.box(-.22, .22, .74, .86, z - .25, z + .25, "in_wood", "du"); m.box(-.20, .20, .745, .80, z - .23, z + .23, "in_flour", "d")
+        for k in range(5 if z > -2.4 else 12): bread(m, -.16 + k * .08, .85, z, "baguette", 5 * (k % 3 - 1)) if z > -2.4 else bread(m, -.13 + k % 4 * .088, .805, z - .13 + k // 4 * .13, "tart")
+    # Trays and tongs for those who help themselves.
+    m.box(1.08, 1.46, 0, .84, -1.12, -.74, "in_wood_dark", "d"); [m.box(1.10, 1.44, .845 + k * .018, .855 + k * .018, -1.10, -.76, "in_orange") for k in range(6)]; [m.tube((1.40, .96, -.98 + k * .03), (1.18, .97, -.96 + k * .03), .006, "in_steel", 4) for k in range(4)]
+    # The counter with a glass case, the till, and a trolley of trays beside it.
+    m.box(-.50, 1.46, 0, .92, -4.62, -4.18, "in_wood_dark", "d"); m.box(-.54, 1.46, .92, .96, -4.66, -4.14, "in_wood")
+    for x in (.46, 1.42): m.box(x, x + .02, .96, 1.32, -4.56, -4.22, "in_steel", "d")
+    m.quad([(.46, .96, -4.22), (1.44, .96, -4.22), (1.44, 1.32, -4.22), (.46, 1.32, -4.22)], "pane"); m.box(.46, 1.44, 1.32, 1.335, -4.56, -4.22, "in_steel"); m.box(.50, 1.40, 1.305, 1.32, -4.30, -4.27, "ine_warm", "u"); m.lamp((.95, 1.28, -4.30), (.8, .05), (1, .66, .34), .12)
+    for i in range(8): x = .56 + i % 4 * .26; z = -4.32 - i // 4 * .14; m.box(x - .045, x + .045, .965, 1.03, z - .04, z + .04, ("in_choco", "in_flour", "in_custard", "in_red")[(i * 3) % 4], "d"); m.ball((x, 1.035, z), .014, .014, .014, "in_red", 5, 3)
+    with m.at(-.20, .96, -4.40, 0): m.box(-.17, .17, 0, .10, -.14, .14, "in_dark", "d"); m.box(-.15, .15, .10, .28, -.02, .03, "in_dark"); m.pic([(.14, .11, -.024), (-.14, .11, -.024), (-.14, .27, -.024), (.14, .27, -.024)], "pos", True)
+    for x in (-1.40, -.68): [m.box(x, x + .03, .08, 1.70, z, z + .03, "in_steel", "ud") for z in (-4.66, -4.16)]
+    for j in range(6):
+        y = .22 + j * .27; m.box(-1.40, -.65, y - .015, y, -4.66, -4.13, "in_steel")
+        for k in range(10): bread(m, -1.31 + k % 5 * .145, y, -4.28 - k // 5 * .22, KINDS[(j * 2) % 7] if KINDS[(j * 2) % 7] != "loaf" else "raisin")
+    # Two decks of oven behind, one of them on.
+    m.box(-.35, 1.10, 0, 1.95, -5.94, -5.25, "in_steel", "db"); m.box(-.40, 1.15, 1.95, 2.25, -5.94, -5.10, "in_charcoal", "b")
+    for y, on in ((.55, False), (1.20, True)):
+        m.box(-.25, 1.00, y, y + .50, -5.25, -5.22, "in_dark", "b"); m.box(-.12, .87, y + .12, y + .38, -5.22, -5.215, "ine_coal" if on else "in_charcoal", "b"); m.tube((-.15, y + .45, -5.19), (.90, y + .45, -5.19), .012, "in_steel", 6)
+        if on: m.lamp((.37, y + .25, -5.10), (.9, .2), (1, .42, .12), .30)
+    m.box(-1.46, -.50, 0, .90, -5.94, -5.40, "in_steel", "db"); [m.box(-1.40 + k * .30, -1.16 + k * .30, .90, 1.16, -5.80, -5.55, "in_flour", "d") for k in range(3)]
+    m.guest("chef", "work", .28, 0, -4.90, 0); m.guest("bf03", "stand", .52, 0, -3.62, 178)
+    m.box(-.36, 1.40, 1.98, 2.40, -4.10, -4.07, "in_wood_dark"); m.front(-.33, 1.37, 2.01, 2.37, -4.065, "menu_bakery"); m.lamp((.5, 2.42, -3.75), (1.4, .05), (1, .72, .42), .16); [m.tube((x, 2.40, -4.085), (x, CEIL, -4.085), .006, "in_dark", 4) for x in (-.2, 1.2)]
+    for x, z, k in ((0, -2.05, .42), (0, -2.75, .42), (.10, -4.35, .40), (.95, -4.35, .34), (.52, -.40, .42)): pendant(m, x, z, k)
+    m.spill((.3, 1.4, .25), (0, 0, 1), (3.4, 1.9, .80), .9); m.spill((0, 2.95, .6), (0, 0, 1), (1.3, .85, .42), .6)
+    return m, dict(door=[-.87, 0], room=[W, D], ambient=(.060, .042, .028))
+
+
+def kiosk():
+    """The regulator's office at the terminus: a green hut with windows on three sides, a hatch, a lamp under the eaves, and somebody at the desk."""
+    m = Shop(); w, d, g = 1.3, 1.0, "metal_green"
+    m.box(-w, w, 0, .95, d - .06, d, g, "d"); m.box(-w, w, 0, 2.42, -d, -d + .05, g, "d"); [m.box(*sorted((s * w, s * (w - .05))), 0, .95, -d, d, g, "d") for s in (-1, 1)]
+    m.box(-w, w, 2.10, 2.42, d - .06, d, g); [m.box(*sorted((s * w, s * (w - .05))), 2.10, 2.42, -d, d, g) for s in (-1, 1)]; m.box(-w - .22, w + .22, 2.42, 2.52, -d - .2, d + .28, "metal_dark")
+    for x in (-w, w - .08):
+        for z in (-d, d - .08): m.box(x, x + .08, .95, 2.10, z, z + .08, g, "ud")
+    for x in (-.45, .38): m.box(x, x + .07, .95, 2.10, d - .07, d, g, "ud")
+    m.quad([(-w + .08, .95, d - .04), (w - .08, .95, d - .04), (w - .08, 2.10, d - .04), (-w + .08, 2.10, d - .04)], "pane")
+    for s in (-1, 1): m.quad([(s * (w - .03), .95, d), (s * (w - .03), .95, -d), (s * (w - .03), 2.10, -d), (s * (w - .03), 2.10, d)][::s], "pane"); m.box(*sorted((s * w, s * (w - .05))), .95, 2.10, -.03, .03, g, "ud")
+    m.box(-.9, .9, .90, .95, d, d + .22, "steel"); m.box(-1.0, 1.0, 2.38, 2.42, d + .06, d + .14, "em_white", "u"); m.rect(-.62, .62, 2.14, 2.385, d + .01, "kiosk", unit=True)
+    # The room itself.
+    a, b = w - .055, d - .065
+    m.quad([(-a, .02, b), (a, .02, b), (a, .02, -b), (-a, .02, -b)], "in_wood_dark"); m.quad([(-a, 2.38, -b), (a, 2.38, -b), (a, 2.38, b), (-a, 2.38, b)], "in_cream")
+    m.quad([(-a, .02, -b + .02), (a, .02, -b + .02), (a, 2.38, -b + .02), (-a, 2.38, -b + .02)], "in_cream"); m.quad([(a, .02, b), (-a, .02, b), (-a, .95, b), (a, .95, b)], "in_wood")
+    for s in (-1, 1): q = [(-s * a, .02, b), (-s * a, .02, -b), (-s * a, .95, -b), (-s * a, .95, b)]; m.quad(q[::s], "in_wood")
+    # On the wall: when every bus leaves, its keys, the clock and the calendar; under it cabinets with a kettle and flasks.
+    z = -b + .03; m.front(-1.12, -.12, 1.42, 1.95, z, "roster"); m.front(.02, .52, 1.42, 1.86, z, "keys"); m.front(.66, 1.04, 1.36, 1.93, z, "p_cal"); m.tube((-.02, 2.16, z), (-.02, 2.16, z + .03), .13, "in_dark", 16); m.tube((-.02, 2.16, z + .02), (-.02, 2.16, z + .035), .115, "in_white", 16)
+    m.quad([(-.02 + .115 * math.cos(t * math.pi / 8), 2.16 + .115 * math.sin(t * math.pi / 8), z + .036) for t in range(16)], "in_white"); m.box(-.026, -.014, 2.16, 2.24, z + .037, z + .040, "in_dark"); m.box(-.02, .04, 2.154, 2.166, z + .037, z + .040, "in_dark")
+    m.box(-1.20, .30, .02, 1.02, z, z + .36, "in_grey", "db"); [m.box(-1.16 + k * .49, -.74 + k * .49, .10 + j * .30, .36 + j * .30, z + .36, z + .368, "in_steel", "b") for k in range(3) for j in range(3)]; m.box(-1.22, .32, 1.02, 1.04, z, z + .38, "in_wood")
+    m.tube((-1.0, 1.04, z + .18), (-1.0, 1.32, z + .18), .06, "in_red", 10); m.tube((-1.0, 1.32, z + .18), (-1.0, 1.38, z + .18), .04, "in_steel", 8); m.tube((-.78, 1.04, z + .18), (-.78, 1.14, z + .18), .04, "in_white", 9); m.box(-.55, -.18, 1.04, 1.30, z + .06, z + .30, "in_dark", "d"); m.box(-.52, -.30, 1.08, 1.27, z + .30, z + .305, "ine_green", "b")
+    # The desk at the hatch: ledger, telephone, microphone for the platforms, a lamp.
+    m.box(-a, a, .76, .80, .42, b, "in_wood"); [m.box(x, x + .36, .10, .76, .46, b - .02, "in_wood_dark", "d") for x in (-1.22, .86)]
+    m.box(-.24, .24, .80, .82, .52, .84, "in_cream", "d"); m.box(-.005, .005, .82, .825, .52, .84, "in_grey"); m.box(.44, .64, .80, .86, .60, .82, "in_red", "d"); m.box(.43, .65, .87, .90, .66, .72, "in_red")
+    m.tube((-.44, .80, .74), (-.44, .82, .74), .05, "in_dark", 9); m.tube((-.44, .82, .74), (-.38, 1.06, .66), .008, "in_steel", 5); m.ball((-.38, 1.07, .655), .022, .03, .022, "in_dark", 7, 4)
+    m.tube((-.86, .80, .72), (-.86, .82, .72), .07, "in_dark", 10); m.tube((-.86, .82, .72), (-.86, 1.12, .72), .008, "in_steel", 5); m.ball((-.86, 1.12, .70), .10, .08, .10, "in_green", 10, 4, 1, .5); m.ball((-.86, 1.115, .70), .035, .03, .035, "ine_warm", 7, 4); m.lamp((-.86, 1.08, .70), (.10, .10), (1, .68, .36), .16)
+    m.tube((.92, .80, .62), (.92, .90, .62), .04, "in_white", 9); m.disc(.92, .89, .62, .036, "in_choco", 9); [m.box(1.02, 1.20, .80 + k * .025, .823 + k * .025, .50 + .01 * (k % 2), .78, ("in_blue", "in_cream", "in_card", "in_green")[k], "d") for k in range(4)]
+    m.tube((-.02, .02, -.02), (-.02, .46, -.02), .03, "in_steel", 7); m.box(-.24, .20, .46, .50, -.22, .20, "in_dark"); m.box(-.22, .18, .58, .98, -.26, -.23, "in_dark")
+    m.guest("bm06", "table", -.02, .50, -.02, 0)
+    # Umbrellas people have left behind, and the tube on the ceiling.
+    m.tube((1.05, .02, -.70), (1.05, .46, -.70), .11, "in_steel", 8); [m.tube((1.05 + .04 * math.cos(k), .06, -.70 + .04 * math.sin(k)), (1.05 + .10 * math.cos(k), .94, -.70 + .08 * math.sin(k)), .014, ("in_blue", "in_dark", "in_red", "in_green")[k], 5) for k in range(4)]
+    m.box(-.6, .6, 2.33, 2.375, -.04, .04, "ine_tube", "u"); m.lamp((0, 2.30, 0), (1.1, .08), (1, .84, .58), .62)
+    m.spill((0, 2.2, 1.3), (0, -1, 0), (2.6, 2.2, 1.6), .7); m.spill((0, 1.5, 1.1), (0, 0, 1), (1.4, 1.05, .62), .7)
+    return m, dict(room=[3.1, 2.0], ambient=(.13, .105, .072))
+
+
+def facing(m, p, mat, toward):
+    """A face turned the way it is looked at from: the light depends on it."""
+    n = (Vector(p[1]) - Vector(p[0])).cross(Vector(p[2]) - Vector(p[0])); m.quad(p if n.dot(Vector(toward)) > 0 else p[::-1], mat)
+
+
+def side(m, x, low, high, cuts, toward, mat="in_lime", rows=6):
+    """A wall along the way in, between two lines, in pieces small enough for the light. cuts: metres from the street."""
+    for a, b in zip(cuts, cuts[1:]):
+        e = 1e-4; la, lb, ha, hb = low(a + e), low(b - e), high(a + e), high(b - e)
+        for k in range(rows): t, u = k / rows, (k + 1) / rows; facing(m, [(x, la + (ha - la) * t, -a), (x, lb + (hb - lb) * t, -b), (x, lb + (hb - lb) * u, -b), (x, la + (ha - la) * u, -a)], mat, (toward, 0, 0))
+
+
+def flat_door(m, x, y, z, turn, colour, gate=True, red=True):
+    """The door of a flat, .72 by 2.05, shut; about the middle of its sill and looking along +z before it is turned."""
+    with m.at(x, y, z, turn):
+        m.box(-.36, .36, 0, 2.05, 0, .03, "in_wood_dark", "db"); m.box(-.31, .31, .02, 2.0, .03, .04, colour, "db"); m.ball((.25, .98, .06), .020, .020, .020, "in_yellow", 6, 4)
+        if gate:
+            for i in range(6): a = -.30 + .60 * i / 5; m.box(a - .008, a + .008, .02, 2.0, .085, .10, "in_steel", "bud")
+            for h in (.03, .68, 1.34, 1.98): m.box(-.31, .31, h - .011, h + .011, .085, .10, "in_steel", "b")
+        else: m.front(-.075, .075, 1.32, 1.56, .046, "p_note")
+        if red: m.box(-.12, .12, 2.08, 2.19, .001, .012, "in_red", "b"); m.box(.375, .455, .0, .19, .0, .09, "in_red", "db"); m.box(.385, .445, .05, .15, .09, .093, "in_yellow", "b")
+        m.box(-.27, .27, 0, .012, .13, .36, "in_card", "d")
+
+
+def stairway():
+    """The way up to the flats: the front of tl_ground_stair with a narrower door and its gate folded open, and behind it the
+    stairs in the colours of the picture that is used elsewhere. Half a storey up, about turn, and half a storey back.
+    Measures as in Stairway.cs."""
+    m = Shop(); w, spine, left = .42, -.50, -1.32; first, turn, deep, end = 2.35, 4.60, 5.70, 1.36; going, rise, n, low = .225, .1805, 10, .16
+    mid, top = low + n * rise, low + 2 * n * rise; hall, sky = 2.50, top + 2.32
+    m.wall(-1.5, 1.5, 0, 3.6, [(-.45, .45, 0, 2.4)], "tile", .25, "wall")
+    for i in range(7): x = -.435 + .026 * i; z = -.09 + .025 * (i % 2); m.box(x - .009, x + .009, 0, 2.4, z - .012, z + .012, "metal", "bud")
+    for i in range(3):
+        for j in range(4): m.box(.72 + i * .22, .9 + i * .22, 1.1 + j * .2, 1.27 + j * .2, 0, .08, "metal_green", "b")
+    m.box(-.18, .18, 2.52, 2.62, 0, .14, "em_warm", "b")
+    # Floors and the two flights. Every step has a dark strip along its edge.
+    def floor(x0, x1, z0, z1, y, mat="in_step"): facing(m, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], mat, (0, 1, 0))
+    def step(x0, x1, z, way, y, long): facing(m, [(x0, y, z), (x1, y, z), (x1, y + rise, z), (x0, y + rise, z)], "in_step", (0, 0, -way)); floor(x0, x1, z, z + way * long, y + rise); floor(x0, x1, z, z + way * .045, y + rise + .002, "in_nose")
+    floor(-w, w, 0, -first, low); m.box(-.34, .34, low, low + .008, -.80, -.36, "in_dark", "d")
+    for i in range(n): step(-w, w, -first - i * going, -1, low + i * rise, going); step(left, spine, -turn + i * going, 1, mid + i * rise, going)
+    floor(left, w, -turn, -deep, mid); floor(left, spine, -first, -end, top)
+    # Where the ground is, for the feet of the walls, and how high the parapet between the flights reaches.
+    up1 = lambda d: low + min(n, max(0, (d - first) / going)) * rise; up2 = lambda d: mid + min(n, max(0, (turn - d) / going)) * rise
+    ceiling = lambda d: hall if d < 2.0 else sky; rail = lambda d: sky if d < first else up2(d) + 1.0
+    A = [.25, .7, 1.2, 1.7, 2.0, first, 2.9, 3.5, 4.1, turn]
+    side(m, w, lambda d: up1(d) - .25, ceiling, A + [5.1, deep], -1); side(m, -w, lambda d: up1(d) - .25, lambda d: min(ceiling(d), rail(d)), A, 1)
+    side(m, spine, lambda d: up2(d) - .25, rail, [end, 1.85, first, 2.9, 3.5, 4.1, turn], -1, rows=4); side(m, left, lambda d: up2(d) - .25, lambda d: sky, [end, 1.85, first, 2.9, 3.5, 4.1, turn, 5.1, deep], 1)
+    for a, b in ((first, 2.9), (2.9, 3.5), (3.5, 4.1), (4.1, turn)): facing(m, [(spine, rail(a + 1e-4), -a), (-w, rail(a + 1e-4), -a), (-w, rail(b), -b), (spine, rail(b), -b)], "in_step", (0, 1, 0))
+    def across(x0, x1, y0, y1, z, way, nx=3, ny=5):
+        for i in range(nx):
+            for j in range(ny): X = lambda t: x0 + (x1 - x0) * t / nx; Y = lambda t: y0 + (y1 - y0) * t / ny; facing(m, [(X(i), Y(j), z), (X(i + 1), Y(j), z), (X(i + 1), Y(j + 1), z), (X(i), Y(j + 1), z)], "in_lime", (0, 0, way))
+    across(spine, -w, mid, rail(turn), -turn, -1, 1, 3); [across(a, b, c, d, -deep, 1, 1, k) for a, b in zip((left, -1.29, -.91, -.53, -.46, -.39, -.01, .37), (-1.29, -.91, -.53, -.46, -.39, -.01, .37, w)) for c, d, k in ((mid, mid + 2.08, 4), (mid + 2.08, sky, 4))]; across(left, spine, top, sky, -end, -1); across(-w, w, hall, sky, -2.0, -1); across(spine, -w, top + 1.0, sky, -first, -1, 1, 3)
+    for s in (-1, 1): a, b = sorted((s * w, s * .45)); m.quad([(a, 0, -.249), (b, 0, -.249), (b, 2.4, -.249), (a, 2.4, -.249)], "in_lime")
+    for a, b in ((.25, 1.1), (1.1, 2.0)): facing(m, [(-w, hall, -a), (w, hall, -a), (w, hall, -b), (-w, hall, -b)], "in_lime", (0, -1, 0))
+    for x0, x1 in ((left, -w), (-w, w)):
+        for a, b in ((end, 2.4), (2.4, 3.5), (3.5, 4.6), (4.6, deep)): facing(m, [(x0, sky, -a), (x1, sky, -a), (x1, sky, -b), (x0, sky, -b)], "in_lime", (0, -1, 0)) if not (x0 == -w and b < 2.0) else None
+    # Letter boxes on the left, a meter and its pipe on the right, rails to hold on to.
+    for i in range(3):
+        for j in range(4): z = -.95 - i * .19; y = .95 + j * .20; m.box(-w, -w + .06, y, y + .18, z - .17, z, "in_charcoal", "l"); m.box(-w + .06, -w + .064, y + .115, y + .13, z - .13, z - .04, "in_steel", "l")
+    m.box(w - .09, w, 1.40, 1.78, -1.45, -1.18, "in_grey", "r"); m.box(w - .094, w - .09, 1.46, 1.57, -1.39, -1.24, "in_dark", "r"); m.tube((w - .035, 1.78, -1.32), (w - .035, 2.46, -1.32), .014, "in_steel", 6)
+    m.tube((w - .055, up1(2.45) + .90, -2.45), (w - .055, up1(4.5) + .90, -4.5), .018, "in_wood_dark", 7); m.tube((left + .055, up2(4.5) + .90, -4.5), (left + .055, up2(2.45) + .90, -2.45), .018, "in_wood_dark", 7)
+    for d in (2.6, 3.5, 4.4): m.tube((w, up1(d) + .85, -d), (w - .055, up1(d) + .89, -d), .008, "in_dark", 5); m.tube((left, up2(d) + .85, -d), (left + .055, up2(d) + .89, -d), .008, "in_dark", 5)
+    # Two doors on the landing half way, two at the top. All of them stay shut.
+    flat_door(m, -.91, mid, -deep, 0, "in_green"); flat_door(m, -.01, mid, -deep, 0, "in_wood", gate=False, red=False)
+    flat_door(m, -.91, top, -end, 180, "in_wood"); flat_door(m, left, top, -1.90, 90, "in_blue", gate=False)
+    m.pic([(-w + .004, 1.95, -1.62), (-w + .004, 1.95, -1.86), (-w + .004, 2.33, -1.86), (-w + .004, 2.33, -1.62)], "p_note")
+    # Light: a tube in the passage, one over the doors half way, a bare bulb at the top.
+    m.box(-.045, .045, 2.44, 2.49, -1.45, -.80, "ine_tube", "u"); m.lamp((0, 2.40, -1.12), (.08, .55), (1, .93, .78), .72)
+    m.box(-.78, -.12, mid + 2.42, mid + 2.48, -deep, -deep + .05, "ine_tube", "b"); m.lamp((-.45, mid + 2.40, -deep + .12), (.6, .05), (1, .93, .78), 1.20)
+    m.tube((-.91, sky, -2.05), (-.91, sky - .22, -2.05), .006, "in_dark", 4); m.ball((-.91, sky - .27, -2.05), .035, .045, .035, "ine_warm", 7, 5); m.lamp((-.91, sky - .36, -2.05), (.06, .06), (1, .80, .54), .85)
+    m.spill((0, 1.5, .1), (0, 0, 1), (.62, .55, .42), .5)
+    return m, dict(room=[3.0, 5.95], ambient=(.150, .144, .125))
+
+
 def lantern(m, x, y, z, r, h):
     """Paper lantern: glowing barrel, black rims."""
     n, k = 12, 5
@@ -376,10 +585,10 @@ def crate(m, x, y, z, mat):
     m.box(x - .185, x + .185, y + .05, y + .16, z - .13, z + .13, "in_dark", "ud")
 
 
-ALL = {"shop_conv": convenience, "shop_ramen": ramen, "shop_iza": izakaya}
+ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway}
 for name in ARGS[1:] or ALL:
     mesh, info = ALL[name]()
     assert mesh.tris() <= BUDGET, f"{name}: {mesh.tris()} triangles, over the interior budget"
     light = mesh.bake(info.pop("ambient"), info["room"])
     xs = [v[0] for v in mesh.v]; assert max(map(abs, xs)) <= info["room"][0] / 2 + .001, f"{name}: wider than its bay"
-    export(mesh, name, ARGS[0], {"type": "shop", "tags": ["interior"], "tier": "I", "faces": ["front"], "weight": 1.0, **info, "lights": mesh.emit}, light)
+    export(mesh, name, ARGS[0], {"type": {"kiosk": "prop", "tl_ground_stair_in": "ground"}.get(name, "shop"), "tags": ["interior"], "tier": "I", "faces": ["front"], "weight": 1.0, **info, "lights": mesh.emit}, light)

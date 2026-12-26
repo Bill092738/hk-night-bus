@@ -114,17 +114,17 @@ public class YardTests
             foreach (var (x, y) in ((float, float)[])[(-59.2f, 49.5f), (-41.5f, 60), (-53.5f, 60), (-53.4f, 72), (-47, 73.4f), (-33, 79.5f)]) Assert.True(Reaches(inside, x, y), $"seed {i}: no way to {x}, {y}");
             // The block in the middle can be walked round: shut either side of it and the other still leads to the yard.
             Assert.True(Reaches(Flood(p => !(p.X < -52 && p.Y is > 58 and < 60)), -53.4f, 72) && Reaches(Flood(p => !(p.X is > -43 and < -40 && p.Y is > 58 and < 59) && p.Y < 79), -47, 73.4f), $"seed {i}: not a ring");
-            Assert.All(inside.Select(At).Where(p => p.X < StreetLayout.TerminusLeft), p => Assert.Contains(StreetLayout.Passages, q => p.X > q.X0 - .01f && p.X < q.X1 + .01f && p.Y > q.Y0 - .01f && p.Y < q.Y1 + .01f));
+            Assert.All(inside.Select(At).Where(p => p.X < StreetLayout.TerminusLeft && yard.Climb(p) == null && Yard.Inside(p) == null), p => Assert.Contains(StreetLayout.Passages, q => p.X > q.X0 - .01f && p.X < q.X1 + .01f && p.Y > q.Y0 - .01f && p.Y < q.Y1 + .01f));
         });
     }
 
     [Fact]
-    public void TheThreeShopsAreAtHomeAtTheTerminus()
+    public void TheShopsAreAtHomeAtTheTerminus()
     {
         foreach (ulong seed in (ulong[])[1, 28, 1234])
         {
             var l = new StreetLayout(seed); var o = l.Path.At(0);
-            foreach (string shop in (string[])["shop_conv", "shop_ramen", "shop_iza"])
+            foreach (string shop in HomeShop.All.Select(s => new Shop(s.Kind, 0, 0, 0, 0, default, default).Module))
                 Assert.Contains(l.Modules, m => m.Module == shop && MathF.Abs(Vector3.Dot(m.Pos - o.Pos, o.Right) - StreetLayout.TerminusLeft) < .1f && Vector3.Dot(m.Pos - o.Pos, o.Forward) is > 40 and < 95);
             // The same every evening.
             var first = new StreetLayout(2); var f = first.Path.At(0);

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""One 2048 px atlas for the three walk-in shops: signs, curtains, packaging, posters, menus. Everything is drawn
+"""One 2048 px atlas for the shops with an inside and the office at the terminus: signs, curtains, packaging, posters, menus. Everything is drawn
 here and every name is fictional. Cell rectangles are shared with Blender through blender/shop_atlas.json.
 usage: make_shop_textures.py <assets-dir>"""
 import json, pathlib, sys
@@ -32,9 +32,10 @@ x, y, w, h = cell("white", 1984, 1984, 64, 64); d.rectangle([x, y, x + w, y + h]
 
 # --- shop signs ---------------------------------------------------------------------------------------
 x, y, w, h = cell("sign_conv", 0, 0, 2048, 256)
-d.rectangle([x, y, x + w, y + h], fill=(246, 246, 238)); d.rectangle([x, 176, x + w, 214], fill=(18, 128, 132)); d.rectangle([x, 222, x + w, 238], fill=(246, 176, 40))
-d.ellipse([70, 24, 200, 154], fill=(18, 128, 132)); d.ellipse([112, 24, 214, 126], fill=(246, 246, 238)); d.ellipse([150, 60, 178, 88], fill=(246, 176, 40))
-text(560, 92, "夜燈便利店", 118, (18, 88, 96)); text(1180, 94, "NIGHT LAMP", 74, (18, 128, 132)); text(1720, 92, "廿四小時營業", 78, (206, 96, 20))
+# A lamp in a window, and the colours of its light.
+d.rectangle([x, y, x + w, y + h], fill=(255, 243, 214)); d.rectangle([x, 172, x + w, 200], fill=(246, 178, 44)); d.rectangle([x, 200, x + w, 246], fill=(208, 72, 26))
+d.rounded_rectangle([70, 22, 206, 154], 18, fill=(208, 72, 26)); d.polygon([(112, 46), (164, 46), (188, 96), (88, 96)], fill=(255, 214, 110)); d.rectangle([132, 96, 144, 130], fill=(255, 243, 214)); d.rectangle([112, 128, 164, 138], fill=(255, 243, 214))
+text(560, 90, "夜燈便利店", 118, (134, 34, 18)); text(1180, 92, "NIGHT LAMP", 74, (208, 72, 26)); text(1720, 90, "廿四小時營業", 78, (168, 60, 20))
 x, y, w, h = cell("sign_ramen", 0, 256, 640, 160); wood(x, y, w, h, (70, 40, 24), 3)
 text(x + 180, y + 80, "拉麵", 118, (250, 236, 206), KAI); text(x + 420, y + 80, "雨宿", 92, (236, 70, 40), KAI); text(x + 575, y + 80, "あまやどり", 24, (230, 210, 176))
 x, y, w, h = cell("sign_iza", 640, 256, 640, 160); d.rectangle([x, y, x + w, y + h], fill=(28, 24, 26))
@@ -93,7 +94,7 @@ def p_fest(x, y): d.ellipse([x + 40, y + 40, x + 216, y + 216], fill=(240, 210, 
 def p_cal(x, y): d.rectangle([x + 10, y + 10, x + 246, y + 180], fill=(80, 130, 160)); d.polygon([(x + 30, y + 180), (x + 110, y + 60), (x + 200, y + 180)], fill=(220, 226, 230)); [text(x + 38 + (k % 7) * 30, y + 222 + k // 7 * 32, str(k + 1), 20, (200, 40, 30) if k % 7 == 0 else (40, 40, 40)) for k in range(30)]
 def p_note(x, y): text(x + 128, y + 60, "告示", 56, (180, 20, 20)); [d.rectangle([x + 28, y + 118 + k * 34, x + 228 - (k * 37) % 80, y + 128 + k * 34], fill=(90, 90, 90)) for k in range(7)]
 def p_set(x, y): text(x + 128, y + 54, "宵夜孖寶", 52, (255, 255, 255)); d.rounded_rectangle([x + 28, y + 110, x + 228, y + 260], 12, fill=(246, 240, 224)); d.polygon([(x + 60, y + 240), (x + 100, y + 140), (x + 140, y + 240)], fill=(250, 250, 250)); d.rectangle([x + 84, y + 206, x + 116, y + 240], fill=(30, 40, 30)); d.rectangle([x + 158, y + 136, x + 200, y + 240], fill=(40, 130, 90)); text(x + 128, y + 324, "$15", 72, (255, 226, 80))
-for i, (n, bg, fn) in enumerate((("p_oden", (250, 232, 190), p_oden), ("p_tea", (20, 120, 90), p_tea), ("p_beer", (120, 26, 20), p_beer), ("p_bowl", (250, 226, 170), p_bowl), ("p_fest", (34, 40, 90), p_fest), ("p_cal", (244, 242, 234), p_cal), ("p_note", (240, 238, 226), p_note), ("p_set", (18, 128, 132), p_set))): poster(i, n, bg, fn)
+for i, (n, bg, fn) in enumerate((("p_oden", (250, 232, 190), p_oden), ("p_tea", (20, 120, 90), p_tea), ("p_beer", (120, 26, 20), p_beer), ("p_bowl", (250, 226, 170), p_bowl), ("p_fest", (34, 40, 90), p_fest), ("p_cal", (244, 242, 234), p_cal), ("p_note", (240, 238, 226), p_note), ("p_set", (196, 62, 26), p_set))): poster(i, n, bg, fn)
 
 # --- menus -----------------------------------------------------------------------------------------------
 x, y, w, h = cell("menu_iza", 0, 1184, 1024, 256); d.rectangle([x, y, x + w, y + h], fill=(92, 60, 36))
@@ -122,8 +123,23 @@ for i in range(8):
 x, y, w, h = cell("tile_white", 1024, 1696, 512, 256); d.rectangle([x, y, x + w, y + h], fill=(120, 118, 110))
 for j in range(8):
     for i in range(-1, 9): v = 214 + int(rng.integers(-12, 10)); X = x + i * 64 + j % 2 * 32; d.rectangle([max(x, X), y + j * 32, min(x + w, X + 61), y + j * 32 + 29], fill=(v, v, v - 10)) if X < x + w and X + 61 > x else None
-x, y, w, h = cell("sticker", 1536, 1696, 256, 128); d.rectangle([x, y, x + w, y + h], fill=(18, 128, 132)); text(x + 128, y + 42, "歡迎光臨", 44, (255, 255, 255)); text(x + 128, y + 96, "自動門 AUTO", 30, (255, 226, 80))
+x, y, w, h = cell("sticker", 1536, 1696, 256, 128); d.rectangle([x, y, x + w, y + h], fill=(208, 72, 26)); text(x + 128, y + 42, "歡迎光臨", 44, (255, 255, 255)); text(x + 128, y + 96, "自動門 AUTO", 30, (255, 226, 80))
 x, y, w, h = cell("board", 1792, 1696, 256, 256); d.rectangle([x, y, x + w, y + h], fill=(28, 34, 30)); text(x + 128, y + 40, "今晚推介", 44, (250, 240, 180), KAI); [text(x + 128, y + 96 + k * 44, s, 34, (236, 236, 230), KAI) for k, s in enumerate(("燒鯖魚 $48", "關東煮 $30", "熱清酒 $35"))]
+# --- the bakery ------------------------------------------------------------------------------------------
+x, y, w, h = cell("sign_bakery", 0, 1824, 512, 115); d.rectangle([x, y, x + w, y + h], fill=(26, 22, 20)); d.rectangle([x + 6, y + 6, x + w - 6, y + h - 6], outline=(150, 108, 58), width=2)
+text(x + 178, y + 58, "夜爐麵包", 74, (244, 206, 140), KAI); text(x + 420, y + 42, "NIGHT OVEN", 24, (196, 150, 90)); text(x + 420, y + 76, "新鮮出爐", 26, (232, 190, 124), KAI)
+x, y, w, h = cell("tags", 512, 1952, 512, 48); d.rectangle([x, y, x + w, y + h], fill=(30, 27, 25))
+for k, (s, p) in enumerate((("菠蘿包", 3), ("雞尾包", 4), ("腸仔包", 5), ("蛋撻", 4), ("方包", 9), ("朱古力", 6), ("提子包", 5), ("法包", 12))): text(x + 32 + k * 64, y + 15, s, 18, (246, 228, 190)); text(x + 32 + k * 64, y + 35, f"${p}", 18, (246, 178, 70))
+x, y, w, h = cell("menu_bakery", 1024, 1952, 448, 96); d.rectangle([x, y, x + w, y + h], fill=(30, 32, 30)); d.rectangle([x, y, x + w - 1, y + h - 1], outline=(96, 62, 36), width=5)
+text(x + 104, y + 48, "今晚最後一爐", 30, (250, 232, 180), KAI); [text(x + 330, y + 26 + k * 24, s, 19, (232, 228, 214), KAI) for k, s in enumerate(("十一點　菠蘿包", "十二點　方包", "一點　　賣完即止"))]
+# --- the office at the terminus --------------------------------------------------------------------------
+x, y, w, h = cell("roster", 0, 1940, 256, 100); d.rectangle([x, y, x + w, y + h], fill=(236, 232, 214)); d.rectangle([x, y, x + w, y + 18], fill=(24, 84, 66)); text(x + 128, y + 9, "開車時間表", 13, (244, 240, 222))
+for r in range(6):
+    for c in range(9): d.rectangle([x + 4 + c * 28, y + 22 + r * 13, x + 29 + c * 28, y + 33 + r * 13], outline=(150, 146, 130)); text(x + 16 + c * 28, y + 28 + r * 13, f"{(23 + (r * 9 + c) // 4) % 24:02d}{(r * 9 + c) % 4 * 15:02d}", 9, (170, 40, 30) if (r + c) % 7 == 3 else (40, 44, 60))
+x, y, w, h = cell("keys", 256, 1940, 192, 100); d.rectangle([x, y, x + w, y + h], fill=(92, 60, 36)); d.rectangle([x + 3, y + 3, x + w - 3, y + h - 3], fill=(134, 94, 58))
+for k in range(18):
+    X, Y = x + 18 + k % 6 * 31, y + 14 + k // 6 * 30; text(X, Y - 4, str(k + 1), 9, (40, 24, 14)); d.ellipse([X - 1, Y + 2, X + 2, Y + 5], fill=(210, 200, 170))
+    if k not in (4, 9, 13): d.ellipse([X - 4, Y + 4, X + 4, Y + 12], outline=(206, 178, 110), width=2); d.rectangle([X - 1, Y + 11, X + 1, Y + 21], fill=(206, 178, 110)); d.rectangle([X + 5, Y + 8, X + 11, Y + 18], fill=((190, 40, 30), (40, 90, 150), (220, 170, 40))[k % 3])
 im.save(A / "textures/shops.png", optimize=True)
 (pathlib.Path(__file__).resolve().parent.parent / "blender/shop_atlas.json").write_text(json.dumps({"size": N, "cells": cells}) + "\n")
 print("shops.png", len(cells), "cells")

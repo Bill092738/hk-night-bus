@@ -190,7 +190,7 @@ public static class RouteSigns
                 Wear(x, 0, 512, 384);
             }
         }));
-        Keep("kiosk", Sheet(512, 100, () => { Fill(0, 0, 512, 100, new(16, 78, 60)); Text("站長室", 62, 150, 50, 260, pale); Text("Regulator", 44, 386, 52, 230, pale); Wear(0, 0, 512, 100); }));
+        Keep("kiosk", Sheet(512, 100, () => { Fill(0, 0, 512, 100, new(16, 78, 60)); Text("站長室", 62, 150, 50, 260, pale); Text("查詢 Enquiries", 40, 376, 52, 250, pale); Wear(0, 0, 512, 100); }));
         Keep("board", Sheet(1536, 870, () =>
         {
             void Left(string s, float size, float x, float y, float room, Color c) { var f = hand.GetFont(size); var m = f.MeasureString(s); float k = Math.Min(1, room / m.X); batch.DrawString(f, s, new XV2(x, y - m.Y / 2), c, 0, default, new XV2(k, 1)); }

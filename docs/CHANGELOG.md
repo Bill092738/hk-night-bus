@@ -21,6 +21,29 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-26 · Come in
+
+### Added
+
+- All the shops at the terminus can be walked into: the convenience store and
+  the izakaya too, with everything in the way that stands there.
+- The convenience store has a sliding door that opens for whoever comes near,
+  with a bell.
+- A bakery, all dark wood and charcoal, with light on nothing but the bread. One
+  is next to the convenience store, others are along the streets.
+- Stairways. Some of the doors between the shops now stand open on real stairs
+  instead of a picture, as narrow as in any old house: half a storey up, a turn,
+  and half a storey back, with two shut doors on each landing. Four of them, at
+  the terminus and in its lanes, can be climbed.
+
+### Changed
+
+- The convenience store is orange, red and cream, and lit in a warmer white.
+- The hut at the terminus is the regulator's office from every side: somebody at
+  the desk, the timetable, the keys. It used to show somebody's sewing room.
+- `--shop NAME` walks into a shop by itself and replaces `--ramen`; `--stairs`
+  climbs the stairs.
+
 ## 0.1.3 · 2026-12-26 · In the bag
 
 Since 0.1.2, in short; the updates below have the details:

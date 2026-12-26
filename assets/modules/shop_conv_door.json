@@ -1,0 +1,23 @@
+{
+  "id": "shop_conv_door",
+  "size": [
+    0.7,
+    2.19,
+    0.04
+  ],
+  "triangles": 54,
+  "type": "shop",
+  "tags": [
+    "interior"
+  ],
+  "tier": "I",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0,
+  "room": [
+    0.7,
+    0.1
+  ],
+  "lights": []
+}

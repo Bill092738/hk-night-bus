@@ -102,6 +102,9 @@ public sealed class Sound : IDisposable
 
     public void CarDoor(Settings s, bool open) => Once(open ? "car_open" : "car_shut", Loudness(s.SoundVolume) * (open ? .35f : .55f));
 
+    /// <summary>The door of the convenience store, with its bell on opening.</summary>
+    public void ShopDoor(Settings s, bool open) { Once(open ? "slide_open" : "slide_shut", Loudness(s.SoundVolume) * (open ? .34f : .24f)); if (open) Once("chime", Loudness(s.SoundVolume) * .20f); }
+
     public void Zip(Settings s, bool open) => Once(open ? "zip_open" : "zip_shut", Loudness(s.SoundVolume) * .28f);
 
     /// <summary>Something moves in the bag, or the bag itself.</summary>

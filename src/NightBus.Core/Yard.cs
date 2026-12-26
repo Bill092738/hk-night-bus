@@ -21,15 +21,28 @@ public sealed class Yard
     {
         Origin = l.Path.At(0);
         // The houses along the lanes, with what sticks out of their shopfronts; more of that on the side of the buses.
-        const float Left = StreetLayout.TerminusLeft, Shop = StreetLayout.RamenAt;
+        const float Left = StreetLayout.TerminusLeft;
         foreach (var b in StreetLayout.Blocks)
         {
-            Block Wall(float x0, float x1, float y0, float y1) => new(x0, x1 + (b.X1 == Left ? .53f : .30f), y0, y1);
-            if (b.X1 != Left || Shop < b.Y0 || Shop > b.Y1) { _blocks.Add(Wall(b.X0, b.X1, b.Y0 - .30f, b.Y1 + .30f)); continue; }
-            // The ramen shop has no wall in front of it.
-            _blocks.Add(Wall(b.X0, b.X1, b.Y0 - .30f, Shop - 1.5f)); _blocks.Add(Wall(b.X0, b.X1, Shop + 1.5f, b.Y1 + .30f)); _blocks.Add(new(b.X0, Left - 5.95f, Shop - 1.5f, Shop + 1.5f));
+            float from = b.Y0 - .30f;
+            void Wall(float to) { if (to > from) _blocks.Add(new(b.X0, b.X1 + (b.X1 == Left ? .53f : .30f), from, to)); }
+            // There is no wall in front of a shop one can walk into, but one behind it.
+            foreach (var s in HomeShop.All.Where(s => b.X1 == Left && s.At > b.Y0 && s.At < b.Y1)) { Wall(s.At - s.Half); _blocks.Add(new(b.X0, Left - s.Deep + .05f, s.At - s.Half, s.At + s.Half)); from = s.At + s.Half; }
+            Wall(b.Y1 + .30f);
         }
-        Ramen();
+        // The stairs are cut out of the houses.
+        foreach (var m in l.Modules.Where(m => m.Module == Stairway.Module))
+        {
+            Vector2 Flat(Vector3 v) => new(Vector3.Dot(v, Origin.Right), Vector3.Dot(v, Origin.Forward));
+            Vector2 at = Flat(m.Pos - Origin.Pos), into = Flat(-m.Facing), side = Flat(Vector3.Cross(Vector3.UnitY, m.Facing));
+            if (at.Y > Route.SeafrontTo || at.X > StreetLayout.TerminusLeft + .1f) continue;
+            _stairs.Add(new(at, into, side));
+            void Room(float a0, float a1, float d0, float d1) { Vector2 a = at + side * a0 + into * d0, b = at + side * a1 + into * d1; Cut(new(Math.Min(a.X, b.X), Math.Max(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.Y, b.Y))); }
+            Room(-Stairway.Half, Stairway.Half, -.60f, Stairway.Deep); Room(Stairway.Left, Stairway.Half, Stairway.Turn, Stairway.Deep); Room(Stairway.Left, Stairway.Spine, Stairway.End, Stairway.Deep);
+        }
+        foreach (var s in HomeShop.All) Furnish(s);
+        Door = new();
+        Leaves();
         foreach (var (x, y, halfX, halfY) in StreetLayout.Beds) Around(x, y, halfX, halfY);
         foreach (int i in lanes) Around(Terminus.X(i), Terminus.Stop(i), 1.27f, 6.15f);
         foreach (var (what, x, y, across) in StreetLayout.Waiting)
@@ -49,21 +62,75 @@ public sealed class Yard
     }
     private readonly Block? _platform;
 
-    /// <summary>What is in the ramen shop at the terminus, measured in the shop: x along its front, z into it, below 0. See ramen() in build_shops.py.</summary>
-    private void Ramen()
+    /// <summary>One of the stairs: the middle of its door, the way in, and along the front.</summary>
+    public readonly record struct Stair(Vector2 At, Vector2 Into, Vector2 Side)
     {
-        void In(float x0, float x1, float z0, float z1) => _blocks.Add(new(StreetLayout.TerminusLeft + z0, StreetLayout.TerminusLeft + z1, StreetLayout.RamenAt + x0, StreetLayout.RamenAt + x1));
-        In(-1.6f, -1.46f, -6, 0); In(1.46f, 1.6f, -6, 0);
-        In(-1.6f, -1.38f, -.12f, .05f); In(.12f, 1.6f, -.12f, .05f);        // the frame of the door, and the window beside it
-        In(-1.44f, -1.08f, -1.05f, -.50f);                                  // tickets
-        In(-.24f, 1.46f, -5.04f, -.72f);                                    // the counter, and the kitchen behind it
-        In(.55f, 1.42f, -5.94f, -5.35f); In(-1.36f, -.42f, -5.80f, -5.44f); // fridge, crates
-        for (int i = 0; i < 6; i++) _round.Add((new(StreetLayout.TerminusLeft - 1.12f - i * .70f, StreetLayout.RamenAt - .52f), i is 2 or 3 or 5 ? .22f : .16f));      // stools, three of them taken
+        public Vector2 Place(float aside, float depth) => At + Side * aside + Into * depth;
+        public float? Level(Vector2 p) => Stairway.Level(Vector2.Dot(p - At, Side), Vector2.Dot(p - At, Into));
+    }
+    private readonly List<Stair> _stairs = [];
+    public IReadOnlyList<Stair> Stairs => _stairs;
+
+    /// <summary>How high somebody on one of the stairs stands.</summary>
+    public float? Climb(Vector2 p)
+    {
+        foreach (var s in _stairs) if (s.Level(p) is { } up) return up;
+        return null;
     }
 
+    /// <summary>Take a piece out of whatever is solid there.</summary>
+    private void Cut(Block hole)
+    {
+        for (int i = _blocks.Count - 1; i >= 0; i--)
+        {
+            var b = _blocks[i];
+            if (hole.X0 >= b.X1 || hole.X1 <= b.X0 || hole.Y0 >= b.Y1 || hole.Y1 <= b.Y0) continue;
+            _blocks.RemoveAt(i);
+            float y0 = Math.Max(b.Y0, hole.Y0), y1 = Math.Min(b.Y1, hole.Y1);
+            foreach (var r in (Block[])[new(b.X0, b.X1, b.Y0, y0), new(b.X0, b.X1, y1, b.Y1), new(b.X0, Math.Max(b.X0, hole.X0), y0, y1), new(Math.Min(b.X1, hole.X1), b.X1, y0, y1)])
+                if (r.X1 - r.X0 > .001f && r.Y1 - r.Y0 > .001f) _blocks.Add(r);
+        }
+    }
+
+    /// <summary>Of the convenience store; null on a platform out on the road.</summary>
+    public AutoDoor? Door { get; }
+
+    private void Furnish(HomeShop s)
+    {
+        void In(float x0, float x1, float z0, float z1) { Vector2 a = s.Place(x0, z0), b = s.Place(x1, z1); _blocks.Add(new(a.X, b.X, a.Y, b.Y)); }
+        In(-s.Half - .1f, -s.Half + .04f, -s.Deep, 0); In(s.Half - .04f, s.Half + .1f, -s.Deep, 0);
+        var (boxes, round) = s.Things;
+        foreach (var (x0, x1, z0, z1) in boxes) In(x0, x1, z0, z1);
+        foreach (var (x, z, r) in round) _round.Add((s.Place(x, z), r));
+    }
+
+    private static readonly HomeShop Store = HomeShop.Of(ShopKind.Convenience);
+    /// <summary>What the two leaves of the door still shut off.</summary>
+    private readonly Block[] _leaves = new Block[2];
+    private void Leaves()
+    {
+        float gap = AutoDoor.Slide * Door!.Open, y = Store.At + AutoDoor.Middle, x = StreetLayout.TerminusLeft + AutoDoor.Plane;
+        _leaves[0] = new(x - .02f, x + .02f, y - AutoDoor.Half, y - gap);
+        _leaves[1] = new(x - .02f, x + .02f, y + gap, y + AutoDoor.Half);
+    }
+
+    /// <summary>Time passes, with somebody at p.</summary>
+    public void Update(float dt, Vector2 p)
+    {
+        if (Door == null) return;
+        Door.Update(dt, new(p.Y - Store.At, p.X - StreetLayout.TerminusLeft));
+        Leaves();
+    }
+
+    /// <summary>The shop somebody is in.</summary>
+    public static HomeShop? Inside(Vector2 p) => At(p);
+    private static HomeShop? At(Vector2 p)
+    {
+        if (p.X < StreetLayout.TerminusLeft + .1f) foreach (var s in HomeShop.All) if (s.Holds(p)) return s;
+        return null;
+    }
     /// <summary>Inside a shop people turn their shoulders.</summary>
-    public static bool InRamen(Vector2 p) => p.X < StreetLayout.TerminusLeft + .1f && p.X > StreetLayout.TerminusLeft - 6 && Math.Abs(p.Y - StreetLayout.RamenAt) < 1.5f;
-    private static float Wide(Vector2 p) => InRamen(p) ? .17f : Shoulder;
+    private float Wide(Vector2 p) => Inside(p) != null || Climb(p) != null ? .17f : Shoulder;
 
     private void Around(float x, float y, float halfX, float halfY) => _blocks.Add(new(x - halfX, x + halfX, y - halfY, y + halfY));
 
@@ -117,9 +184,9 @@ public sealed class Yard
         }
     }
 
-    public static float Height(Vector2 p) => InRamen(p) ? StreetLayout.KerbHeight + .02f : Terminus.Raised(p) ? StreetLayout.KerbHeight : 0;
+    private static float Height(Vector2 p) => Inside(p) != null ? StreetLayout.KerbHeight + .02f : Terminus.Raised(p) ? StreetLayout.KerbHeight : 0;
     /// <summary>The ground under somebody.</summary>
-    public float Ground(Vector2 p) => _platform != null ? StreetLayout.KerbHeight : Height(p);
+    public float Ground(Vector2 p) => _platform != null ? StreetLayout.KerbHeight : Climb(p) ?? Height(p);
 
     // Between these the houses on the left are blocks to walk round, not the end of the world.
     private const float LanesFrom = 47, LanesTo = 82;
@@ -128,11 +195,20 @@ public sealed class Yard
     public const float StandFrom = StreetLayout.TerminusLeft + .75f, StandTo = -5.6f, StandFar = Route.SeafrontTo - 2.8f;
 
     /// <param name="off">Beyond the edge of the forecourt already.</param>
-    private Vector2 Within(Vector2 p, bool off) => _platform is { } a ? Nearest(a, p) : off || p.Y > Edge && p.X is >= StandFrom and <= StandTo
+    private Vector2 Within(Vector2 p, bool off) => _platform is { } a ? Nearest(a, p) : Climb(p) != null ? p : off || p.Y > Edge && p.X is >= StandFrom and <= StandTo
         ? new(Math.Clamp(p.X, StandFrom, StandTo), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, StandFar))
-        : new(Math.Clamp(p.X, p.Y is > LanesFrom and < LanesTo ? -61 : Math.Abs(p.Y - StreetLayout.RamenAt) < 1.5f ? StreetLayout.TerminusLeft - 6 : StreetLayout.TerminusLeft + .75f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, Edge));
+        : new(Math.Clamp(p.X, p.Y is > LanesFrom and < LanesTo ? -61 : HomeShop.All.Any(s => Math.Abs(p.Y - s.At) < s.Half) ? StreetLayout.TerminusLeft - 6 : StreetLayout.TerminusLeft + .75f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, Edge));
 
-    public bool Free(Vector2 p) => Within(p, p.Y > Edge) == p && !_blocks.Any(b => Vector2.Distance(p, Nearest(b, p)) < Wide(p) - .001f) && !_round.Any(r => Vector2.Distance(p, r.At) < r.R + Wide(p) - .001f);
+    public bool Free(Vector2 p)
+    {
+        if (Within(p, p.Y > Edge) != p) return false;
+        float wide = Wide(p);
+        bool Hit(Block b) => Vector2.DistanceSquared(p, Nearest(b, p)) < (wide - .001f) * (wide - .001f);
+        foreach (var b in _blocks) if (Hit(b)) return false;
+        if (Door != null) foreach (var b in _leaves) if (Hit(b)) return false;
+        foreach (var (at, r) in _round) if (Vector2.DistanceSquared(p, at) < (r + wide - .001f) * (r + wide - .001f)) return false;
+        return true;
+    }
 
     private static Vector2 Nearest(Block b, Vector2 p) => new(Math.Clamp(p.X, b.X0, b.X1), Math.Clamp(p.Y, b.Y0, b.Y1));
 
@@ -147,6 +223,7 @@ public sealed class Yard
             for (int k = 0; k < 4; k++)
             {
                 foreach (var b in _blocks) p = Push(p, Nearest(b, p), Wide(p));
+                if (Door != null) foreach (var b in _leaves) p = Push(p, Nearest(b, p), Wide(p));
                 foreach (var (at, r) in _round) p = Push(p, at, r + Wide(p));
             }
             if (!Free(p)) break;
@@ -181,6 +258,7 @@ public sealed class Stroll(Yard yard, Vector2 at)
         var want = new Vector2(sin * ahead + cos * aside, cos * ahead - sin * aside);
         if (want.LengthSquared() > 1) want = Vector2.Normalize(want);
         _going += (want * (hurry ? Hurry : Pace) - _going) * (1 - MathF.Exp(-dt / .11f));
+        yard.Update(dt, At);
         var before = At;
         At = yard.Step(At, _going * dt);
         float moved = Vector2.Distance(before, At), speed = dt > 0 ? moved / dt : 0;

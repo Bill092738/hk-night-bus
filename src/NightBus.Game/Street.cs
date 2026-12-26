@@ -39,7 +39,11 @@ public readonly record struct Emitter(Vector3 Pos, Vector3 Normal, Vector3 Neon,
 public readonly record struct Vehicle(string Module, BusPose Pose, float Cabin, int Person = 0, float Metres = -1, bool Umbrella = false, Livery Livery = Livery.Red, string Blind = "dest", float Door = 0);
 
 /// <summary>Triangles of one kind within one patch of the street, and the sphere around them.</summary>
-public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, int Triangles, Vector3 Centre, float Radius);
+public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, int Triangles, Vector3 Centre, float Radius)
+{
+    /// <summary>For a door that slides: how far it goes, and which way.</summary>
+    public Vector3 Slide { get; init; }
+}
 
 /// <summary>Turns a layout into vertex buffers. Everything is static, so light is baked per vertex on the CPU.</summary>
 public sealed partial class Street : IDisposable
@@ -61,6 +65,7 @@ public sealed partial class Street : IDisposable
     private readonly StreetLayout _l;
     private readonly Assets _a;
     private const float Patch = 32;
+    private readonly Placement[] _stairs;
     private readonly Dictionary<(string Tech, string Tex, int X, int Z), List<Vtx>> _out = [];
 
     // Faded paint colours of the period.
@@ -98,6 +103,7 @@ public sealed partial class Street : IDisposable
         (_l, _a) = (layout, assets);
         CollectEmitters();
         CollectParked();
+        _stairs = [.. _l.Modules.Where(m => m.Module == Stairway.Module)];
         var bySection = Emitters.Where(e => e.Signal < 0).ToLookup(e => (int)(e.S / 10));
         Emitter[] Near(float s) => [.. Enumerable.Range((int)(s / 10) - 2, 5).SelectMany(k => bySection[k])];
 
@@ -126,6 +132,16 @@ public sealed partial class Street : IDisposable
         _blockers = new([.. done.SelectMany(d => d).Where(x => x.Key.Item1 is "Surface" or "Window" or "Shop" || x.Key.Item2.StartsWith("who_"))
             .SelectMany(x => x.Value.Chunk(3)).Where(t => t[0].Fx.ToVector4().X <= 2).SelectMany(t => t).Select(v => v.Pos)]);
         Parallel.For(0, jobs.Count, i => jobs[i](done[i] = []));
+        foreach (var (leaf, slide) in _l.Doors)
+        {
+            var parts = new Dictionary<(string, string), List<Vtx>>();
+            Module(parts, leaf, Near(SectionOf(leaf.Pos)));
+            foreach (var ((tech, tex), v) in parts)
+            {
+                var data = v.ToArray();
+                loader.Gpu(() => { var vb = new VertexBuffer(gd, Vtx.Declaration, data.Length, BufferUsage.WriteOnly); vb.SetData(data); Batches.Add(new(tech, tex, vb, data.Length / 3, leaf.Pos + Vector3.UnitY, 2.2f) { Slide = slide }); });
+            }
+        }
         _blockers = null;
         foreach (var d in done)
             foreach (var ((tech, tex), v) in d)
@@ -672,14 +688,30 @@ public sealed partial class Street : IDisposable
                 float y1 = Math.Min(y + 3, m.Top);
                 Quad(list, p with { Y = y }, (p + back) with { Y = y }, (p + back) with { Y = y1 }, p with { Y = y1 }, new(0, y), new(m.Depth, y), new(m.Depth, y1), new(0, y1), n, tint, default, near);
             }
-        Vector3 a = m.A with { Y = m.Top }, b = m.B with { Y = m.Top };
-        float w = Vector3.Distance(a, b);
-        Quad(list, a, b, b + back, a + back, new(0, 0), new(w, 0), new(w, m.Depth), new(0, m.Depth), Vector3.UnitY * way, new(.3f), default, near);
-        if (!m.Raised) return;
+        float w = Vector3.Distance(m.A, m.B);
+        Slab(m.Top, m.Depth, Vector3.UnitY * way, new(.3f));
         // Only as much of the underside as can be seen from the street.
-        a.Y = b.Y = m.Bottom;
-        var under = m.Inward * Math.Min(m.Depth, 2.2f);
-        Quad(list, a, b, b + under, a + under, new(0, 0), new(w, 0), new(w, 2), new(0, 2), -Vector3.UnitY * way, tint, default, near);
+        if (m.Raised) Slab(m.Bottom, Math.Min(m.Depth, 2.2f), -Vector3.UnitY * way, tint);
+
+        void Slab(float y, float deep, Vector3 n, Vector3 colour)
+        {
+            void Piece(float x0, float x1, float z0, float z1)
+            {
+                if (x1 - x0 < .001f || z1 - z0 < .001f) return;
+                Vector3 P(float x, float z) => m.A with { Y = y } + along * x + m.Inward * z;
+                Quad(list, P(x0, z0), P(x1, z0), P(x1, z1), P(x0, z1), new(x0, z0), new(x1, z0), new(x1, z1), new(x0, z1), n, colour, default, near);
+            }
+            // Where stairs lead up, the floor has a hole.
+            float from = 0;
+            foreach (var (x, z, side) in _stairs.Where(s => Math.Abs(s.Pos.Y + StreetLayout.GroundHeight - y) < .3f && Vector3.Dot(s.Facing, m.Inward) < -.9f).Select(s => (X: Vector3.Dot(s.Pos - m.A, along), Z: Vector3.Dot(s.Pos - m.A, m.Inward), Way: Vector3.Dot(Vector3.Cross(Vector3.UnitY, s.Facing), along))).Where(s => s.X > 0 && s.X < w && s.Z > -.1f && s.Z < 2).OrderBy(s => s.X))
+            {
+                float a = x + side * (Stairway.Left - .02f), b = x + side * (Stairway.Half + .02f), x0 = Math.Min(a, b), x1 = Math.Max(a, b);
+                Piece(from, x0, 0, deep);
+                Piece(x0, x1, 0, Math.Min(z + Stairway.End - .02f, deep)); Piece(x0, x1, z + Stairway.Deep + .02f, deep);
+                from = x1;
+            }
+            Piece(from, w, 0, deep);
+        }
     }
 
     private void AlleyWalls(Dictionary<(string, string), List<Vtx>> o, Alley a, Emitter[] near)

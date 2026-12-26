@@ -11,7 +11,7 @@ namespace NightBus.Game;
 
 public readonly record struct View(Vector3 Eye, Vector3 Forward, Vector3 Up, float Fov, bool Inside);
 /// <summary>What the bus and the street are doing this frame. Signals is in NightBus.Core.Lens order.</summary>
-public readonly record struct BusState(float Doors, int LedRow, float[] Signals, Riders Riders = Riders.All, Livery Livery = Livery.Red, string Blind = "dest", int Cab = -1, bool InShop = false);
+public readonly record struct BusState(float Doors, int LedRow, float[] Signals, Riders Riders = Riders.All, Livery Livery = Livery.Red, string Blind = "dest", int Cab = -1, BusPose? Roof = null, float ShopDoor = 0);
 public readonly record struct BusPose(Vector3 Pos, Vector3 Right, Vector3 Up, Vector3 Forward, float S, float Speed);
 
 /// <summary>Frame order: street, fog, halos, rain, then (inside) cabin and wet glass, then bloom and grading.</summary>
@@ -300,7 +300,9 @@ public sealed partial class Renderer : IDisposable
                 // A tile of asphalt is 1.8 m wide. Paving has 1.5 units of uv to the metre and tiles of 1.55 m.
                 Set(_road, "TexScale", b.Texture == "paving" ? 1 / (1.5f * 1.55f) : 1 / 1.8f);
             }
+            if (b.Slide != default) Set(_world, "World", XMatrix.CreateTranslation(X(b.Slide * state.ShopDoor)));
             DrawBuffer(e, b.Technique, b.Vb, b.Triangles);
+            if (b.Slide != default) Set(_world, "World", XMatrix.Identity);
         }
         foreach (var v in street.Parked.Concat(traffic))
         {
@@ -330,8 +332,7 @@ public sealed partial class Renderer : IDisposable
 
         (_rain.Drops, _rain.Covered) = (Drops, Covered);
         // It rains nowhere inside the shop one stands in; the shader keeps it out of a box the size of a bus, stretched to fit.
-        var o0 = street.Origin;
-        _rain.Room = state.InShop ? new(o0.At(StreetLayout.TerminusLeft - 3.0f, .1f, StreetLayout.RamenAt), o0.Forward * (1.27f / 1.5f), Vector3.UnitY, o0.Right * 2, 0, 0) : null;
+        _rain.Room = state.Roof;
         _rain.Draw(street, p, weather, view, bus, traffic, _depth, _lp, _lc, haze, fogDensity, 2 * tan / _fogged.Height, time, Add);
 
         // 4. cabin and glass, drawn over the finished street
