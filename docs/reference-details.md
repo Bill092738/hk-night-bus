@@ -383,3 +383,97 @@ shape and livery, not trademarks.
 - Period street scenes with taxis for livery/marking placement:
   search Commons for 2005–2007 Hong Kong street photos; check each
   file's licence (CC BY / CC BY-SA) and credit if ever redistributed.
+
+## Terminus planning: land use, layout, and the yellow-line question
+
+### The marking conflict: white bus bay vs yellow kerb line
+
+In game the bus parking area is outlined in white and the road-edge
+yellow line crosses it. In Hong Kong that overlap does not happen,
+because the two markings never occupy the same length of kerb:
+
+- A bus stop is a **designated area of road** (Public Bus Services
+  Ordinance Cap. 230; Road Traffic (Traffic Control) Regulations
+  Cap. 374G s.45: no vehicle other than a franchised bus may stop
+  inside it). The Transport Department's marking for it is
+  「以虛線界定的巴士站」 — a **dashed-line cage** on the carriageway,
+  minimum 13 m long or a multiple of 13 m for multiple stops
+  (TPDM Vol. 9 Ch. 2, bus stop road markings).
+- Kerbside yellow lines mean no stopping (single: in the hours on
+  the sign; double: at any time). Where a bus stop cage sits on a
+  yellow-lined street, the yellow line is **interrupted for the
+  length of the cage** and resumes after it — the cage itself is
+  the stronger restriction (buses only), so painting yellow through
+  it would be redundant and contradictory. Satellite and street
+  photos of en-route stops show exactly this: dashed cage against
+  the kerb, yellow line stopping at the cage ends.
+- Inside an off-street terminus there are no kerbside yellow lines
+  at all: bays are white-lined, circulation lanes carry white
+  direction arrows, and yellow is reserved for **hatched keep-clear
+  areas** (junction mouths, crossing points, lay-bys where waiting
+  is deterred — the yellow-hatched lay-by marking trialled 1999 and
+  rolled out from 2000) and yellow bar markings on kerbs at
+  no-stopping restrictions.
+- Practical fix for the game: break the yellow edge line at both
+  ends of the bus cage, draw the cage as a dashed white outline
+  (13 m modules), and keep yellow only outside the cage and as
+  hatching at the terminus entry/exit throat.
+  Sources: https://www.td.gov.hk/tc/road_safety/road_users_code/index/chapter_8_the_language_of_the_road/road_markings_giving_orders_/index.html
+  https://hongkongbuses.fandom.com/wiki/Bus_stop
+
+### No wasted land: how Hong Kong actually fits a terminus
+
+A spacious open terminus with empty apron is un-Hong Kong. The
+planning standards (HKPSG Ch. 8; TPDM) and built examples all push
+the same way — shrink the footprint, stack uses, separate flows:
+
+- [ ] **Saw-tooth bays over parallel bays** wherever possible
+  (current TD guidance): buses dock diagonally, each bay independent,
+  far more bays per metre of platform than parallel pits. Parallel
+  bays (Star Ferry pattern) survive at older termini; new PTIs use
+  peripheral or central-island saw-tooth.
+  Source: https://www.td.gov.hk/en/transport_in_hong_kong/bs/rsabfm/index.html
+- [ ] **Stacking (layover) bays are separate from boarding bays**:
+  e.g. a recent PTI brief — 4 pick-up bays, 1 drop-off bay, 8
+  stacking bays in ~5,800 m² at podium ground level, plus GMB bays,
+  one shared ingress/egress, pedestrian passages on four sides,
+  regulators' offices ~22 m² each with toilets. Waiting buses never
+  block boarding buses.
+  Source: https://www.legco.gov.hk/yr2023/english/panels/hg/papers/hg20230502cb1-577-2-e.pdf
+- [ ] **TOD stacking**: the terminus is the ground floor of something
+  else — housing/mall podium above (Sha Tin Central, Tsing Yi),
+  station box below, or a **platform park on the roof**: the 2005
+  Tsim Sha Tsui East interchange design put 9 saw-tooth bays + 7
+  stacking bays for 12 m buses under a landscaped podium park with
+  footbridges to the waterfront promenade — precisely because the
+  Star Ferry terminus occupied prime harbourfront land that the
+  government wanted back as open space. That debate is the period
+  context for a waterfront terminus in 2005: even the most famous
+  one was considered a waste of the harbour edge.
+  Source: https://www.tourism.gov.hk/resources/sc_chi/paperreport_doc/legco/2005-06-08/Transport_Link_PWSC_Paper_-_SimChi_-_final.pdf
+- [ ] **Waterfront edge is promenade, not apron**: where a terminus
+  meets the harbour, the water side is a railed promenade with
+  seating, lamps and a ferry pier or clock tower as the landmark;
+  buses circulate on the landward side. The terminus footprint is
+  squeezed between promenade and road, which is why bays are
+  parallel pits at Star Ferry — width was never available.
+- [ ] **Everything else is tucked in**: taxi rank as a single
+  queuing lane along one edge (16 taxis in the later Star Ferry
+  redesign within ~3,700 m² total), GMB/minibus bays, regulator's
+  office, toilets, kiosk/newsstand, bicycle parking, refuse point —
+  no leftover corners; leftover corners become planter, railing or
+  motorcycle parking.
+- [ ] **Pedestrian desire lines are roofed**: covered walkways from
+  platforms to pier/mall/station, footbridges over the throat roads,
+  queue railings funnelling passengers to the correct bay; vehicle
+  circulation is one-way with a single entry and exit throat.
+
+### Applying it to the game's harbour terminus
+
+- Narrow the apron: parallel pits or a short saw-tooth row against
+  the landward side, promenade and railing on the water side.
+- Put a use over or beside it: podium with shops/park above the
+  bays, or the terminus tucked under a building edge — open sky
+  over empty tarmac is the tell that it is not Hong Kong.
+- Separate stacking from boarding; give the taxi rank one lane.
+- Fix markings per the cage rule above.
