@@ -53,7 +53,15 @@ public static partial class Street
                 Strip(s, e, h.DeckLeft, h.DeckRight, StreetLayout.TunnelHigh, StreetLayout.TunnelHigh, stone * .4f);
                 continue;
             }
-            foreach (var x in (Func<float, float>[])[h.DeckLeft, h.DeckRight, h.Middle]) Strip(s, e, x, x, 0, .9f, stone);
+            if (h.Level)
+            {
+                // A trunk road: pavements up to the houses or the hill, a hedge in the middle.
+                foreach (int side in (int[])[-1, 1])
+                    if (side > 0 || h.ByPlatform(s) < .5f) Strip(s, e, side < 0 ? z => h.OnLand(z) > 0 ? h.SlopeFoot(-1, z) : h.Wall(-1, z) - .4f : h.DeckRight, side < 0 ? h.DeckLeft : z => h.OnLand(z) > 0 ? h.SlopeFoot(1, z) : h.Wall(1, z) + .4f, StreetLayout.KerbHeight, StreetLayout.KerbHeight, new(.12f, .115f, .11f), Kind.Pavement);
+                foreach (int side in (int[])[-1, 1]) Strip(s, e, z => h.Middle(z) + side * .45f, z => h.Middle(z) + side * .45f, 0, .95f, new(.018f, .035f, .016f));
+                Strip(s, e, z => h.Middle(z) - .45f, z => h.Middle(z) + .45f, .95f, .95f, new(.022f, .045f, .02f));
+            }
+            else foreach (var x in (Func<float, float>[])[h.DeckLeft, h.DeckRight, h.Middle]) Strip(s, e, x, x, 0, .9f, stone);
             foreach (int side in (int[])[-1, 1])
                 if (h.Rise(s) > .3f)
                 {
@@ -82,7 +90,7 @@ public static partial class Street
         foreach (var p in l.Panels)
         {
             Vector3 a = At(p.S - .1f, p.X - p.W / 2, p.Y), wide = At(p.S - .1f, p.X + p.W / 2, p.Y) - a, back = (l.Path.At(p.S).Forward * .05f) with { Y = 0 };
-            Vector3 green = p.Kind switch { PanelKind.Back => steel, PanelKind.Tunnel => stone * 1.6f, PanelKind.Open => new(.05f, .8f, .3f), _ => new(.01f, .16f, .09f) };
+            Vector3 green = p.Kind switch { PanelKind.Back => steel, PanelKind.Tunnel => stone * 1.6f, PanelKind.Open => new(.05f, .8f, .3f), _ => h.Level ? new(.01f, .07f, .24f) : new(.01f, .16f, .09f) };
             Face(a, wide, up * p.H, green, p.Kind == PanelKind.Open ? Kind.Glow : Kind.Plain, 1.5f);
             if (p.Kind is PanelKind.Ahead or PanelKind.Exit or PanelKind.Interchange) foreach (var (y, height, part) in ((float, float, float)[])[(.25f, .35f, .2f), (.85f, .55f, .6f), (1.6f, .22f, .5f)]) Face(a + wide * ((1 - part) / 2) + up * y - back, wide * part, up * height, white, Kind.Plain);
         }

@@ -110,11 +110,13 @@ static int ShowRoute(Route r)
 {
     var at = new List<(float S, string What)> { (r.WalledFrom, "walled block") };
     at.AddRange(r.Stops.Select(b => (b.S, $"stop {b.Name} {b.English}")));
-    at.AddRange(r.Junctions.Select(j => (j.S, $"{(j.Turn == Turn.None ? "street" : $"turn {j.Turn}")} {j.Name}")));
+    at.AddRange(r.Junctions.Select(j => (j.S, $"{(j.Turn == Turn.None ? "street" : $"turn {j.Turn}")} {j.Name}{(j.Flyover ? ", flyover" : "")}")));
     at.AddRange(r.Happenings.Select(h => (h.S, h.Kind.ToString())));
+    at.AddRange(r.Footbridges.Select(b => (b, "footbridge")));
     if (r.Highway is { } h)
     {
-        at.AddRange([(h.From, $"expressway {h.Number} {h.Name}, {h.Lanes} lanes"), (h.MainFrom, "viaduct"), (h.MainTo, "ramp down")]);
+        if (h.Level) at.Add((h.From, $"trunk road, {h.Lanes} lanes"));
+        else at.AddRange([(h.From, $"expressway {h.Number} {h.Name}, {h.Lanes} lanes"), (h.MainFrom, "viaduct"), (h.MainTo, "ramp down")]);
         if (h.HasTunnel) at.AddRange([(h.TunnelFrom, "tunnel"), (h.TunnelTo, "end of the tunnel")]);
     }
     Console.WriteLine($"{r.Number} to {r.Destination}, {r.Length} m");
@@ -126,20 +128,23 @@ static int ShowRoute(Route r)
 static int Check(int count, bool made)
 {
     var sw = Stopwatch.StartNew();
-    int bad = 0, fast = 0, fixedOnes = 0;
+    int bad = 0, fast = 0, trunk = 0, plain = 0, fixedOnes = 0;
+    long metres = 0, up = 0, wide = 0;
     var prints = new System.Collections.Concurrent.ConcurrentDictionary<ulong, byte>();
     Parallel.For(1, count + 1, i =>
     {
         StreetLayout Build() => new((ulong)i, made ? RouteMaker.Make((ulong)i) : null);
         var l = Build();
         var errors = LayoutCheck.Run(l);
-        if (l.Route.Highway != null) Interlocked.Increment(ref fast);
+        Interlocked.Add(ref metres, l.Route.Length);
+        if (l.Route.Highway is { } h) { Interlocked.Increment(ref h.Level ? ref trunk : ref fast); Interlocked.Add(ref h.Level ? ref wide : ref up, h.To - h.From); }
+        else if (l.Route.Footbridges.Count == 0 && !l.Route.Junctions.Any(j => j.Flyover)) Interlocked.Increment(ref plain);
         if (made && ReferenceEquals(l.Route, Route.Default)) Interlocked.Increment(ref fixedOnes);
         if (l.Fingerprint() != Build().Fingerprint()) errors.Add("not deterministic");
         prints.TryAdd(l.Fingerprint(), 0);
         if (errors.Count == 0) return;
         if (Interlocked.Increment(ref bad) <= 10) Console.WriteLine($"seed {i}: {errors.Count} problems, e.g. {string.Join("; ", errors.Take(3))}");
     });
-    Console.WriteLine($"{count - bad}/{count} seeds pass, {prints.Count} distinct streets, {fast} with an expressway, {fixedOnes} on the fixed route for want of another, {sw.Elapsed.TotalSeconds:F1}s");
+    Console.WriteLine($"{count - bad}/{count} seeds pass, {prints.Count} distinct streets, {fast} with an expressway ({100f * up / metres:F1} % of the length), {trunk} with a trunk road ({100f * wide / metres:F1} %), {plain} plain, {fixedOnes} on the fixed route for want of another, {sw.Elapsed.TotalSeconds:F1}s");
     return bad == 0 && prints.Count == count ? 0 : 1;
 }

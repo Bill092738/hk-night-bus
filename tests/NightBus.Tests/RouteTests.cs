@@ -28,7 +28,14 @@ public class RouteTests
             Assert.True(r.Happenings.Count >= 2);
         });
         Assert.True(Some.Where(r => r.Highway == null).Average(r => r.Stops.Count) > 7);
-        Assert.InRange(Some.Count(r => r.Highway != null), 300 * RouteMaker.HighwayPercent / 100 - 40, 300 * RouteMaker.HighwayPercent / 100 + 30);
+        // Expressways are few, as in the city itself: about 8 % of the length of its roads. Trunk roads and what crosses overhead make up for them.
+        float all = Some.Sum(r => (float)r.Length);
+        float Part(Func<Highway, bool> which) => Some.Where(r => r.Highway is { } h && which(h)).Sum(r => (float)(r.Highway!.To - r.Highway.From)) / all;
+        Assert.InRange(Part(h => !h.Level), .04f, .12f);
+        Assert.InRange(Part(h => h.Level), .10f, .22f);
+        Assert.InRange(Some.Count(r => r.Highway is { Level: true }), 90, 160);
+        Assert.True(Some.Count(r => r.Highway == null && r.Footbridges.Count == 0 && !r.Junctions.Any(j => j.Flyover)) < 15, "too many routes with nothing but plain streets");
+        Assert.True(Some.Count(r => r.Highway is { Level: true, HasTunnel: true }) > 30 && Some.Count(r => r.Junctions.Any(j => j.Flyover)) > 60);
         Assert.Contains(Some, r => r.Junctions.Any(j => j.Turn == Turn.Right) && r.Junctions.First(j => j.Turn != Turn.None).Turn == Turn.Right);
     }
 

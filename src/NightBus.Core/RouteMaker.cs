@@ -11,22 +11,25 @@ public static class RouteMaker
     /// <summary>Stops beside an expressway, by the tunnel of the same name or without one.</summary>
     public static readonly (string Name, string English, bool Tunnel)[] InterchangeNames =
         [("望月隧道轉車站", "Mong Yuet Tunnel Interchange", true), ("青磚隧道轉車站", "Tsing Chuen Tunnel Interchange", true), ("長坡轉車站", "Cheung Po Interchange", false), ("石澗轉車站", "Shek Kan Interchange", false)];
-    /// <summary>So many routes in a hundred take to an expressway on the way.</summary>
-    public const int HighwayPercent = 25;
+    /// <summary>So many routes in a hundred take to an expressway on the way, and so many to a trunk road. Expressways are about 8 % of the
+    /// length of Hong Kong's roads; the others are all streets, and most of the change should come from them.</summary>
+    public const int HighwayPercent = 11, TrunkPercent = 42;
 
-    /// <param name="highway">With or without an expressway; null leaves it to the seed.</param>
-    public static Route Make(ulong seed, bool? highway = null)
+    /// <param name="highway">With an expressway or without any wide road; null leaves it to the seed.</param>
+    /// <param name="trunk">With a trunk road.</param>
+    public static Route Make(ulong seed, bool? highway = null, bool trunk = false)
     {
-        bool fast = highway ?? Rand.For(seed, Layer.Highway, 0).Percent(HighwayPercent);
+        int kind = Rand.For(seed, Layer.Highway, 0).Int(0, 99);
+        bool level = trunk || highway == null && kind is >= HighwayPercent and < HighwayPercent + TrunkPercent, fast = level || (highway ?? kind < HighwayPercent);
         for (int attempt = 0; attempt < 600; attempt++)
         {
-            var route = Try(seed, attempt, fast && attempt < 250);
+            var route = Crossed(Try(seed, attempt, fast && attempt < 250, level), seed);
             if (route.Problems().Count == 0 && Footprint.Clash(new StreetPath(seed, route), route) == null) return StreetNames.Give(route, seed, b => b.S > Route.TerminusStop && b.S < (route.Highway?.From ?? route.WalledFrom));
         }
         return Route.Default;
     }
 
-    private static Route Try(ulong seed, int attempt, bool fast)
+    private static Route Try(ulong seed, int attempt, bool fast, bool level)
     {
         var r = Rand.For(seed, Layer.Route, attempt);
         static float Bay(float s) => MathF.Round(s / 3) * 3;
@@ -63,7 +66,7 @@ public static class RouteMaker
         int walled = (int)Bay(junctions[^1].S + 75 + 3 * r.Int(0, 12));
         Highway? fly = null;
         (string Name, string English) hub = default;
-        if (fast) (fly, hub) = Expressway(seed, attempt, walled + 24);
+        if (fast) (fly, hub) = Expressway(seed, attempt, walled + 24, level);
         if (fly != null) walled = fly.To;
 
         // Stops about every 150 m, never where a street comes in.
@@ -104,23 +107,52 @@ public static class RouteMaker
         return route with { Happenings = happenings };
     }
 
-    /// <summary>Ramp, viaduct, then perhaps platforms and a tunnel through a hill, viaduct and ramp.</summary>
-    private static (Highway, (string, string)) Expressway(ulong seed, int attempt, int from)
+    /// <summary>What passes overhead: a flyover over one of the crossroads, and footbridges.</summary>
+    private static Route Crossed(Route route, ulong seed)
+    {
+        var r = Rand.For(seed, Layer.Bridge, 0);
+        var junctions = route.Junctions.ToList();
+        var could = Enumerable.Range(0, junctions.Count).Where(i => junctions[i].Signals && junctions[i].Turn == Turn.None).ToList();
+        if (could.Count > 0 && r.Percent(65)) { int i = could[r.Int(0, could.Count - 1)]; junctions[i] = junctions[i] with { Flyover = true }; }
+        route = route with { Junctions = junctions };
+        var h = route.Highway;
+        List<float> bridges = [];
+        // From house to house, at the middle of a shopfront.
+        int want = h is { Level: false } ? r.Int(0, 1) : h != null ? 1 : r.Int(1, 2), first = Route.SeafrontTo + 15, room = ((h?.From ?? route.WalledFrom) - 9 - first) / 3;
+        for (int k = 0; k < want; k++)
+            for (int i = 0, at = r.Int(0, Math.Max(0, room - 1)); i < room; i++)
+            {
+                float s = first + (at + i) % room * 3 + 1.5f;
+                if (bridges.Any(b => Math.Abs(b - s) < 75) || junctions.Any(j => Math.Abs(j.S - s) < j.Extent + (j.Flyover ? 32 : 9))) continue;
+                bridges.Add(s); break;
+            }
+        // Over a trunk road, clear of the lamps in its middle.
+        if (h is { Level: true })
+            for (float s = h.From + 48 + r.Int(0, 10) * 3, last = -999; s < h.To - 48; s += 3)
+            {
+                if (s - last < 190 || h.OnLand(s - 18) > 0 || h.OnLand(s + 18) > 0 || (s - h.From - 27) % 32 is < 5 or > 27) continue;
+                bridges.Add(s); last = s;
+            }
+        return route with { Footbridges = [.. bridges.Order()] };
+    }
+
+    /// <summary>Ramp, viaduct, then perhaps platforms and a tunnel through a hill, viaduct and ramp. A trunk road has neither ramps nor viaduct, and is shorter.</summary>
+    private static (Highway, (string, string)) Expressway(ulong seed, int attempt, int from, bool level)
     {
         var r = Rand.For(seed, Layer.Highway, 2, attempt);
         static int Bay(float s) => (int)MathF.Ceiling(s / 3) * 3;
         const float Before = Highway.PlatformBefore + Highway.Taper, After = Highway.PlatformAfter + Highway.Taper;
-        var h = new Highway(from, from) { Lanes = r.Percent(65) ? 2 : 3, Number = r.Int(11, 19) };
-        float at = h.MainFrom + r.Int(90, 200);
-        int kind = r.Int(0, 99) switch { < 22 => 0, < 37 => 1, < 55 => 2, _ => 3 };       // a viaduct only, platforms, a tunnel, both
+        var h = new Highway(from, from) { Lanes = r.Percent(65) ? 2 : 3, Number = r.Int(11, 19), Level = level };
+        float at = h.MainFrom + (level ? r.Int(50, 110) : r.Int(90, 200));
+        int kind = level ? r.Int(0, 99) switch { < 50 => 0, < 58 => 1, < 92 => 2, _ => 3 } : r.Int(0, 99) switch { < 22 => 0, < 37 => 1, < 55 => 2, _ => 3 };       // a viaduct only, platforms, a tunnel, both
         bool hub = (kind & 1) != 0, tunnel = (kind & 2) != 0;
         var named = r.Pick(InterchangeNames.Where(n => n.Tunnel == (tunnel || !hub)).ToArray());
         h = h with { Name = named.Name[..2], English = named.English[..named.English.LastIndexOf(' ')].Replace(" Tunnel", "") };
         if (kind > 0) at += Highway.Foot;
         if (hub) { h = h with { Interchange = Bay(at + Before) }; at = h.Interchange + After; }
-        if (tunnel) { int a = Bay(at + 30), b = Bay(a + r.Int(170, 290)); h = h with { TunnelFrom = a, TunnelTo = b }; at = b + 30; }
-        at += kind > 0 ? Highway.Foot + r.Int(60, 170) : r.Int(160, 260);
-        return (h with { To = Bay(at + Highway.Ramp + Highway.Apron) }, (named.Name, named.English));
+        if (tunnel) { int a = Bay(at + 30), b = Bay(a + (level ? r.Int(90, 190) : r.Int(170, 290))); h = h with { TunnelFrom = a, TunnelTo = b }; at = b + 30; }
+        at += kind > 0 ? Highway.Foot + (level ? r.Int(50, 110) : r.Int(60, 170)) : r.Int(160, 260);
+        return (h with { To = Bay(at + h.Climb + Highway.Apron) }, (named.Name, named.English));
     }
 
 }

@@ -110,6 +110,7 @@ public sealed partial class Street : IDisposable
                     if (j.Opens(side)) jobs.Add(o => SideStreet(o, j, side, Near(j.S)));
         jobs.Add(o => Terminus(o, Near));
         if (_l.Route.Highway is { } way) Highway(jobs, way, Near);
+        Bridges(jobs, Near);
         foreach (var m in _l.Markings) jobs.Add(o => Paint(o, m, Near(m.On is { } f ? SectionOf(f.At(m.X, 0, m.S)) : m.S)));
         foreach (var m in _l.Masses) jobs.Add(o => Building(o, m, Near(SectionOf((m.A + m.B) / 2))));
         foreach (var a in _l.Alleys) jobs.Add(o => AlleyWalls(o, a, Near(a.S)));
@@ -174,6 +175,7 @@ public sealed partial class Street : IDisposable
     {
         foreach (var l in _l.Lamps.Where(l => l.Lit))
             Emitters.Add(new(l.Pos, -Vector3.UnitY, Vector3.Zero, 20 * l.Power, 0.22f, l.S));
+        BridgeLights();
         foreach (var c in _l.Canopy) Emitters.Add(new(_l.Path.At(c.S).At(c.X, StreetLayout.CanopyLow - .1f), -Vector3.UnitY, Glow * 16, 0, .5f, c.S) { Shine = .4f });
         foreach (var t in _l.Tubes) Emitters.Add(new(_l.Path.At(t.S).At(t.X, StreetLayout.TunnelHigh - .3f), -Vector3.UnitY, Glow * 38, 0, .5f, t.S) { Shine = .14f });
         foreach (var g in _l.Signs.Where(g => !_l.Route.Dark(g.S)))

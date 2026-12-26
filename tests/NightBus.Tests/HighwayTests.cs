@@ -6,6 +6,7 @@ namespace NightBus.Tests;
 
 public class HighwayTests
 {
+    private static IEnumerable<(ulong Seed, Route Route)> Trunk(int n) => Enumerable.Range(1, 4000).Select(i => ((ulong)i, RouteMaker.Make((ulong)i, trunk: true))).Where(x => x.Item2.Highway != null).Take(n);
     private static IEnumerable<(ulong Seed, Route Route)> Fast(int n) => Enumerable.Range(1, 4000).Select(i => ((ulong)i, RouteMaker.Make((ulong)i, true))).Where(x => x.Item2.Highway != null).Take(n);
 
     [Fact]
@@ -23,7 +24,7 @@ public class HighwayTests
     [Fact]
     public void WidthsNeverCross()
     {
-        foreach (var (_, r) in Fast(60))
+        foreach (var (_, r) in Fast(60).Concat(Trunk(60)))
         {
             var h = r.Highway!;
             for (float s = h.From; s < h.To; s += 1)
@@ -51,7 +52,7 @@ public class HighwayTests
     public void TrafficKeepsApartAndPassesTheBus()
     {
         int passed = 0;
-        foreach (var (seed, r) in Fast(24))
+        foreach (var (seed, r) in Fast(16).Concat(Trunk(24)))
         {
             var l = new StreetLayout(seed, r); var h = r.Highway!;
             var ride = new Ride(r); ride.Start(h.From - 60);
@@ -71,6 +72,49 @@ public class HighwayTests
             }
         }
         Assert.True(passed > 0, "nobody ever overtakes the bus");
+    }
+
+    [Fact]
+    public void ATrunkRoadStaysOnTheGround()
+    {
+        foreach (var (seed, r) in Trunk(30))
+        {
+            var h = r.Highway!; var l = new StreetLayout(seed, r);
+            Assert.True(h.Level && l.Screens.Count == 0);
+            for (float s = h.From; s < h.To; s += 5) { Assert.Equal(0, h.Lift(s)); Assert.Equal(0, h.Under(s)); }
+            foreach (var b in l.Footbridges.Where(b => b.Stairs)) Assert.True(b.Left > h.Wall(-1, b.S) && b.Left < h.DeckLeft(b.S) && b.Right < h.Wall(1, b.S) && b.Right > h.DeckRight(b.S), $"seed {seed}: the stairs of the footbridge at {b.S} miss the pavement");
+            // Trees leave room for the bus, and nobody stands in the road.
+            foreach (var m in l.Modules.Where(m => m.Module is "st_tree" or "ped" or "ped_umbrella"))
+                for (int s = h.From + 12; s < h.To - 12; s += 1)
+                {
+                    var d = m.Pos - l.Path.At(s).Pos; float x = Vector3.Dot(d, l.Path.At(s).Right);
+                    if (MathF.Abs(Vector3.Dot(d, l.Path.At(s).Forward)) > .6f || MathF.Abs(x) > 60 || d.Y > 3) continue;
+                    Assert.True(x < h.DeckLeft(s) - .2f || x > h.DeckRight(s) + .2f || h.HasInterchange && x < 0, $"seed {seed}: {m.Module} on the road at {s}, {x}");
+                }
+        }
+    }
+
+    [Fact]
+    public void TheBusPassesUnderEverythingThatCrossesOverhead()
+    {
+        Assert.True(Route.BridgeFloor - .8f > StreetLayout.SignClearance && StreetLayout.FlyoverLow - .2f > StreetLayout.SignClearance);
+        int bridges = 0, flyovers = 0;
+        for (ulong seed = 1; seed < 40; seed++)
+        {
+            var l = new StreetLayout(seed, RouteMaker.Make(seed));
+            bridges += l.Footbridges.Count; flyovers += l.Route.Junctions.Count(j => j.Flyover);
+            foreach (var b in l.Footbridges)
+            {
+                var f = l.Path.At(b.S);
+                Assert.DoesNotContain(l.Signs, g => g.Kind != SignKind.Fascia && MathF.Abs(Vector3.Dot(g.Centre - f.Pos, f.Forward)) < 2 && Vector3.Distance(g.Centre, f.Pos) < 20);
+                Assert.DoesNotContain(l.Lamps, p => p.Pos.Y - f.Pos.Y > 5.5f && MathF.Abs(Vector3.Dot(p.Pos - f.Pos, f.Forward)) < 1.8f && Vector3.Distance(p.Pos, f.Pos) < 20);
+            }
+        }
+        Assert.True(bridges > 40 && flyovers > 8);
+        // The fixed route has neither, and stories only what they ask for.
+        Assert.Empty(new StreetLayout(28).Footbridges);
+        Assert.Contains((Route.Default with { Footbridges = [214.5f] }).Problems(), e => e.Contains("too close to a side street"));
+        Assert.Empty((Route.Default with { Footbridges = [298.5f] }).Problems());
     }
 
     [Fact]

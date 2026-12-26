@@ -29,11 +29,12 @@ public sealed partial class StreetLayout
         Platforms(h);
         Plaza(h);
         Hills(h);
+        if (h.Level) Avenue(h);
         FootRoads(h);
         Lanes(h);
         for (float s = h.From + Highway.Apron + 9; s < h.To - Highway.Apron - 6; s += 32)
         {
-            if (h.InTunnel(s, 12)) continue;
+            if (h.InTunnel(s, 12) || Route.Bridged(s, 1)) continue;
             HighwayLamps.Add(new(s, h.Middle(s), true));
             foreach (float x in (float[])[h.Middle(s) - 2.6f, h.Middle(s) + 2.6f]) Lamps.Add(new(0, s, 99, LampHeight - .2f, Path.At(s).At(x, LampHeight - .2f), true) { Power = 8 });
         }
@@ -69,7 +70,15 @@ public sealed partial class StreetLayout
                 lastFloors = floors;
                 var f = Path.At(mid);
                 Vector3 facing = f.Right * -side, at = f.At(h.Wall(side, mid) , -h.Under(mid)), half = f.Forward * (width / 2);
-                Front(at, facing, bays, floors, 3.2f, palette, District.OldTown, 9, ref r, f.Forward, NoSign);
+                Front(at, facing, bays, floors, 3.2f, palette, District.OldTown, 9, ref r, f.Forward, h.Level ? OverShop : NoSign);
+                int OverShop(int bay, bool lit, Rand q)
+                {
+                    if (!lit && !q.Percent(30)) return -1;
+                    float at_ = mid + (bay - (bays - 1) / 2f) * BayWidth;
+                    int cell = PickCell(false, at_ + side * 1000, ref q);
+                    Signs.Add(new(SignKind.Fascia, false, cell, 0, at_, 99, 3.18f, 2.8f, .7f, at + f.Forward * (at_ - mid) + facing * .42f + Vector3.UnitY * 3.18f, facing, Vector3.Cross(Vector3.UnitY, facing), false));
+                    return cell;
+                }
                 Masses.Add(new(at - half, at + half, -facing, at.Y - .3f, at.Y + GroundHeight, 9, palette));
                 if (!r.Percent(side < 0 ? 42 : 55)) continue;
                 // Signs meant for whoever drives past up here.
@@ -80,7 +89,7 @@ public sealed partial class StreetLayout
                 else Signs.Add(new(SignKind.Fascia, false, PickCell(false, mid, ref r), 0, mid, 99, y, w, height, c, facing, Vector3.Cross(Vector3.UnitY, facing), r.Percent(10)));
             }
             // Lamps of the street beside the piers.
-            for (float s = h.From + 30; s < h.To - 26; s += 30)
+            if (!h.Level) for (float s = h.From + 30; s < h.To - 26; s += 30)
             {
                 if (h.OnLand(s) > 0) continue;
                 var f = Path.At(s);
@@ -213,7 +222,7 @@ public sealed partial class StreetLayout
     /// <summary>Across for every metre up.</summary>
     public const float SlopeRun = .75f;
     /// <summary>Where the slope begins: at the line of the houses while the ground climbs, right behind the parapet on the hill.</summary>
-    public static float SlopeFoot(Highway h, int side, float s) => (side < 0 ? h.DeckLeft(s) : h.DeckRight(s)) + side * (Highway.Parapet + (1 - h.OnLand(s)) * (Highway.StreetBeside + .4f));
+    public static float SlopeFoot(Highway h, int side, float s) => h.SlopeFoot(side, s);
 
     private void Lanes(Highway h)
     {
@@ -275,16 +284,16 @@ public sealed partial class StreetLayout
             if (both) Gantries.Add(new(s, h.Middle(s), h.DeckRight(s) + .1f));
         }
         void Hang(PanelKind kind, float s, int lane, string name, string english, string tag = "") => Panels.Add(new(kind, s, h.Lane(lane, s) + (h.Lanes == 3 && lane > 0 ? Highway.LaneWidth / 2 : 0), GantryClear, 3.5f, 2.1f, false, name, english, tag));
-        void Behind(float s) { for (int i = 0; i < 2; i++) Panels.Add(new(PanelKind.Back, s, h.FarLane(i, s), GantryClear, 3.5f, 2.1f, true)); }
+        void Behind(float s) { if (h.Level) return; for (int i = 0; i < 2; i++) Panels.Add(new(PanelKind.Back, s, h.FarLane(i, s), GantryClear, 3.5f, 2.1f, true)); }
         void Post(PanelKind kind, float s, float w, float height, string name = "", string english = "", string tag = "") => Panels.Add(new(kind, s, h.DeckLeft(s) - .02f + w / 2 * .2f, 1.75f, w, height, false, name, english, tag));
 
-        Post(PanelKind.Start, h.From + Highway.Apron + 12, 1.3f, 1.7f, h.Name + "快速公路", h.English + " Expressway", h.Number.ToString());
-        Post(PanelKind.End, h.To - Highway.Apron - 40, 1.3f, 1.7f);
+        if (!h.Level) Post(PanelKind.Start, h.From + Highway.Apron + 12, 1.3f, 1.7f, h.Name + "快速公路", h.English + " Expressway", h.Number.ToString());
+        if (!h.Level) Post(PanelKind.End, h.To - Highway.Apron - 40, 1.3f, 1.7f);
         var stop = h.HasInterchange ? Stops.First(b => b.S == h.Interchange) : default;
         string exit = (r.Int(1, 9)).ToString();
         List<float> taken = [];
         // Never in a tunnel, nor so close behind another that one hides it.
-        bool Free(float s) { if (s < h.MainFrom - 30 || s > h.MainTo + 20 || h.InTunnel(s, 14) || taken.Any(t => Math.Abs(t - s) < 55)) return false; taken.Add(s); return true; }
+        bool Free(float s) { if (s < h.MainFrom - 30 || s > h.MainTo + 20 || h.InTunnel(s, 14) || taken.Any(t => Math.Abs(t - s) < 55) || Route.Bridged(s, 14)) return false; taken.Add(s); return true; }
         if (h.HasTunnel)
         {
             float mid = h.TunnelFrom - .35f;
@@ -298,6 +307,13 @@ public sealed partial class StreetLayout
             float leave = h.Interchange - Highway.PlatformBefore - Highway.Taper;
             if (Free(leave + 4)) { Frame(leave + 4); Hang(PanelKind.Interchange, leave + 4, 0, stop.Name, stop.English, "exit"); Hang(PanelKind.Ahead, leave + 4, 1, far.Name, far.English); }
             if (Free(leave - 120)) { Frame(leave - 120); Hang(PanelKind.Interchange, leave - 120, 0, stop.Name, stop.English, "500 m"); Hang(PanelKind.Ahead, leave - 120, 1, far.Name, far.English); }
+        }
+        if (h.Level)
+        {
+            // One frame with where the lanes lead, before the tunnel if there is one.
+            float at = h.HasTunnel ? h.TunnelFrom - 45 : h.MainFrom + 40;
+            foreach (float s in (float[])[at, at + 30, at - 30]) if (Free(s)) { Frame(s); Hang(PanelKind.Ahead, s, 0, end.Name, end.English); if (h.HasTunnel) Hang(PanelKind.Ahead, s, 1, h.Name + "隧道", h.English + " Tunnel"); else Hang(PanelKind.Ahead, s, 1, far.Name, far.English); break; }
+            return;
         }
         float off = h.MainTo - 20;
         if (Free(off)) { Frame(off); Hang(PanelKind.Exit, off, 0, end.Name, end.English, exit + "A"); Hang(PanelKind.Exit, off, 1, end.Name, end.English, exit + "A"); }

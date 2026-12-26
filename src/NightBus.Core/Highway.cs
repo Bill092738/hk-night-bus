@@ -7,9 +7,13 @@ namespace NightBus.Core;
 /// the houses and drives in the lane by the hard shoulder; at the other end everything happens the other way round.
 /// All measures here are across the way of the bus: x = 0 is the middle of its lane, right is towards the other carriageway.
 /// Everything that is drawn, stands or drives on it asks these functions, so a change of width happens in one place.
+/// With Level it is a trunk road of the city instead: as many lanes, but down in the street, with pavements and houses beside
+/// it, footbridges over it and trees; and through the hill if there is one.
 /// </summary>
 public sealed record Highway([property: JsonPropertyName("from")] int From, [property: JsonPropertyName("to")] int To)
 {
+    /// <summary>A trunk road on the ground instead of an expressway on a viaduct.</summary>
+    public bool Level { get; init; }
     /// <summary>Lanes each way.</summary>
     public int Lanes { get; init; } = 2;
     /// <summary>Where the middle of the bus halts at the platforms beside the carriageway, or 0 without any.</summary>
@@ -29,17 +33,24 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     public const float LaneWidth = 3.65f, Reserve = 2.6f, Shoulder = 2.0f, RightStrip = .6f;
     /// <summary>From the edge of the deck to the houses.</summary>
     public const float StreetBeside = 6.6f;
-    public const float Limit = 17f;
+    public const float Limit = 17f, LevelLimit = 14f;
+    /// <summary>Beside the houses of a trunk road there is only a gutter, and then the pavement.</summary>
+    public const float Gutter = .45f, Pavement = 4.6f;
+    private float Verge => Level ? Gutter : Shoulder;
+    private float Beside => Level ? Pavement : StreetBeside;
+    /// <summary>How long each ramp is.</summary>
+    [JsonIgnore] public float Climb => Level ? 0 : Ramp;
 
     public bool Has(float s) => s > From && s < To;
-    [JsonIgnore] public float MainFrom => From + Apron + Ramp;
-    [JsonIgnore] public float MainTo => To - Apron - Ramp;
+    [JsonIgnore] public float MainFrom => From + Apron + Climb;
+    [JsonIgnore] public float MainTo => To - Apron - Climb;
     [JsonIgnore] public bool HasTunnel => TunnelTo > TunnelFrom;
     [JsonIgnore] public bool HasInterchange => Interchange > 0;
 
     /// <summary>Height of the way of the bus above the streets at both ends.</summary>
     public float Lift(float s)
     {
+        if (Level) return 0;
         float d = Math.Min(s - From, To - s) - Apron;
         return d <= 0 ? 0 : d < Ease ? Slope * d * d / (2 * Ease) : d < Ramp - Ease ? Slope * (d - Ease / 2) : d < Ramp ? Height - Slope * (Ramp - d) * (Ramp - d) / (2 * Ease) : Height;
     }
@@ -72,11 +83,13 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     /// <summary>Lane 0 of the other carriageway is by its own hard shoulder, furthest right.</summary>
     public float FarLane(int lane, float s) => FarRight(s) - (lane + .5f) * Pitch(s);
     /// <summary>Inner faces of the parapets.</summary>
-    public float DeckLeft(float s) => -LaneWidth / 2 - Shoulder - PlatformWidth * Smooth(ByPlatform(s) * 2 - 1);
-    public float DeckRight(float s) => FarRight(s) + Shoulder;
+    public float DeckLeft(float s) => -LaneWidth / 2 - Verge - PlatformWidth * Smooth(ByPlatform(s) * 2 - 1);
+    public float DeckRight(float s) => FarRight(s) + Verge;
     public const float PlatformWidth = 3.4f, Parapet = .32f;
     /// <summary>The houses along the streets below.</summary>
-    public float Wall(int side, float s) => side < 0 ? DeckLeft(s) - Parapet - StreetBeside : DeckRight(s) + Parapet + StreetBeside;
+    public float Wall(int side, float s) => side < 0 ? DeckLeft(s) - Parapet - Beside : DeckRight(s) + Parapet + Beside;
+    /// <summary>Where the slope of a hill begins: at the line of the houses while the ground climbs, right behind the edge of the road on the hill.</summary>
+    public float SlopeFoot(int side, float s) => (side < 0 ? DeckLeft(s) : DeckRight(s)) + side * (Parapet + (1 - OnLand(s)) * (Beside + .4f));
 
     /// <summary>Hills: here the ground comes up to the road.</summary>
     [JsonIgnore] public (float From, float To) Land
@@ -104,7 +117,7 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
     public float Speed(float s, float street)
     {
         const float Up = .75f, Down = .85f;
-        float a = From + Apron, b = To - Apron, v = Limit;
+        float a = From + Apron, b = To - Apron, v = Level ? LevelLimit : Limit;
         if (HasInterchange && s > Interchange - PlatformBefore - Taper && s < Interchange + PlatformAfter + Taper * .5f) v = 11.5f;
         return Math.Min(v, s < a || s > b ? street : Math.Min(MathF.Sqrt(street * street + 2 * Up * (s - a)), MathF.Sqrt(street * street + 2 * Down * (b - s))));
     }
@@ -115,7 +128,7 @@ public sealed record Highway([property: JsonPropertyName("from")] int From, [pro
         if (From % 3 != 0) yield return $"expressway from {From} must be a multiple of 3";
         if (To != r.WalledFrom) yield return $"the expressway must end where the walled block begins, at {r.WalledFrom}, not {To}";
         if (From < Route.SeafrontTo + 60) yield return $"expressway from {From}: use {Route.SeafrontTo + 60} or more";
-        if (MainTo - MainFrom < 90) yield return $"expressway from {From} to {To} is too short for its ramps; it needs {2 * (Apron + Ramp) + 90:F0} m";
+        if (MainTo - MainFrom < 90) yield return $"expressway from {From} to {To} is too short for its ramps; it needs {2 * (Apron + Climb) + 90:F0} m";
         if (Land is { To: > 0 } l && (l.From - Foot < MainFrom || l.To + Foot > MainTo)) yield return "the interchange and the tunnel must lie between the ramps";
         if (HasTunnel && TunnelTo - TunnelFrom < 60) yield return "a tunnel is at least 60 m long";
         if (HasTunnel && HasInterchange && !(Interchange + PlatformAfter + Taper + 20 <= TunnelFrom || Interchange - PlatformBefore - Taper - 20 >= TunnelTo)) yield return "the interchange must not lie in the tunnel";

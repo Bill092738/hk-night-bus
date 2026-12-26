@@ -22,6 +22,7 @@ public static class LayoutCheck
             var m = l.Modules[i];
             if (!Standing.Any(m.Module.StartsWith)) continue;
             var (s, x) = Locate(l.Path, m.Pos);
+            if (m.Pos.Y - l.Path.At(s).Pos.Y > StreetLayout.SignClearance) continue;      // people on a footbridge
             if (Math.Abs(x) < half + .1f) e.Add($"s={s:F0}: {m.Module} in the bus envelope (x={x:F2})");
         }
         foreach (var b in l.Route.Stops)
@@ -84,6 +85,8 @@ public static class LayoutCheck
                 e.Add($"s={b.S:F0}: hanging sign cuts through a shopfront sign");
         foreach (var p in l.Lamps)
             if (Math.Abs(p.X) < half && p.Y < StreetLayout.SignClearance) e.Add($"s={p.S:F0}: lamp in bus envelope");
+        foreach (var b in l.Footbridges)
+            if (l.Wires.Any(w => Math.Abs(Vector3.Dot((w.A + w.B) / 2 - l.Path.At(b.S).Pos, l.Path.At(b.S).Forward)) < 1.6f && Vector3.Distance(w.A, l.Path.At(b.S).Pos) < 20)) e.Add($"footbridge {b.S:F0}: a wire runs through it");
         foreach (var p in l.Plots)
         {
             float lo = Math.Min(l.Path.At(p.S0).Pos.Y, l.Path.At(p.S0 + p.Width).Pos.Y);

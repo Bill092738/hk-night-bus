@@ -14,9 +14,9 @@ public sealed partial class Street
         for (float s = h.From; s < h.To; s += 4)
         {
             float a = s, b = Math.Min(s + 4, h.To);
-            jobs.Add(o => { for (float q = a; q < b; q += 2) Deck(o, h, q, Math.Min(q + 2, b), near(q)); Sides(o, h, a, b, near(a)); });
+            jobs.Add(o => { for (float q = a; q < b; q += 2) Deck(o, h, q, Math.Min(q + 2, b), near(q)); if (h.Level) Kerbs(o, h, a, b, near(a)); else Sides(o, h, a, b, near(a)); });
         }
-        for (float s = h.From; s < h.To; s += 6) { float a = s; jobs.Add(o => Below(o, h, a, Math.Min(a + 6, h.To), near(a))); }
+        if (!h.Level) for (float s = h.From; s < h.To; s += 6) { float a = s; jobs.Add(o => Below(o, h, a, Math.Min(a + 6, h.To), near(a))); }
         jobs.Add(o => FootRoad(o, h, true, near(h.From + 6)));
         jobs.Add(o => FootRoad(o, h, false, near(h.To - 6)));
         foreach (var l in _l.HighwayLamps) jobs.Add(o => TallLamp(o, l, near(l.S)));
@@ -199,7 +199,7 @@ public sealed partial class Street
             Walk(street, Far, 0, Mid - R);
             Edge(street, Far, Mid - R, ahead);
             Kerb(pave, At(street * side, 0), At(street * side, Mid - R), f.Right * -side, near);
-            float corner = w - 1.9f;
+            float corner = h.Level ? side < 0 ? -h.DeckLeft(s) : h.DeckRight(s) : w - 1.9f;
             Walk(corner, Far, Mid + R, Cross + .1f);
             Edge(corner, Far, Mid + R, -ahead);
             Kerb(pave, At(corner * side, Mid + R), At(corner * side, Cross + .1f), f.Right * -side, near);

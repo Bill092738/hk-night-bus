@@ -248,6 +248,22 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             _street.Moving.Add(new(c.Pos + c.Forward * (c.Length / 2 + .12f) + Vector3.UnitY * .66f, c.Forward, new Vector3(1, .9f, .72f) * 3.2f, 0, .32f, c.S));
             _street.Moving.Add(new(c.Pos - c.Forward * (c.Length / 2 + .12f) + Vector3.UnitY * .75f, -c.Forward, new Vector3(1, .05f, .03f) * 1.0f, 0, .3f, c.S));
         }
+        // Now and then a car on the flyovers.
+        foreach (var j in _scene.Route.Junctions.Where(j => j.Flyover))
+        {
+            var f = _layout.Path.At(j.S);
+            for (int i = 0; i < 4; i++)
+            {
+                const float Span = 2 * StreetLayout.FlyoverFar, V = 10.5f;
+                int dir = i % 2 == 0 ? 1 : -1;
+                float x = (_ride.Clock * V + i * 97 + j.S * 13) % (Span + 190) - StreetLayout.FlyoverFar;
+                if (x > StreetLayout.FlyoverFar - 3 || x < 3 - StreetLayout.FlyoverFar) continue;
+                var d = f.Right * dir; var pos = f.At(x * dir, StreetLayout.FlyoverTop, 1.7f * dir);
+                _traffic.Add(new(i == 1 ? "taxi" : i == 3 ? "van" : $"car{i}", new(pos, Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, j.S, V), 0));
+                _street.Moving.Add(new(pos + d * 2.5f + Vector3.UnitY * .65f, d, new Vector3(1, .9f, .7f) * 2.4f, 0, .3f, j.S));
+                _street.Moving.Add(new(pos - d * 2.5f + Vector3.UnitY * .72f, -d, new Vector3(1, .05f, .03f) * .9f, 0, .3f, j.S));
+            }
+        }
         const float Far = 57, Wait = 12.2f, Arrive = 4, Settle = 15, Go = Signals.SideFrom + .8f;
         foreach (var j in _scene.Route.Junctions.Where(j => j.Signals))
         {

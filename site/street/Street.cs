@@ -38,6 +38,7 @@ public static partial class Street
         foreach (var m in l.Masses) Mass(m, level.At((m.A + m.B) / 2));
         foreach (var g in l.Signs) Sign(l, g, level.At(g.Centre));
         if (l.Route.Highway is { } way) Expressway(l, way);
+        Bridges(l);
         foreach (var t in l.Towers) Tower(t);
         foreach (var p in l.Lamps.Where(p => p.Lit)) Light(p.Pos - Vector3.UnitY * level.At(p.Pos), 0, 1, 0);
         for (int s = 0; s <= l.Route.Length; s++)
@@ -172,6 +173,13 @@ public static partial class Street
             Face(at - across * 2.7f - m.Facing * .52f + Vector3.UnitY * 2.44f, across * 5.4f, m.Facing * .08f, new(1, .86f, .66f), Kind.Glow, 5);
             Face(at - across * 2.28f - m.Facing * .9f + Vector3.UnitY * .4f, across * 1.2f, Vector3.UnitY * 1.8f, m.Seed / 6 % 2 == 0 ? new(.06f, .42f, .36f) : new(.18f, .16f, .52f), Kind.Glow, .8f);
             Light(at - m.Facing * .4f + Vector3.UnitY * 2.3f, 4, 1, 0);
+        }
+        else if (n == "st_tree")
+        {
+            // Crossed diamonds for the crown: enough at the distance of a passing bus.
+            foreach (var (y, w, h) in ((float, float, float)[])[(2.5f, 1.7f, 2.2f), (3.5f, 1.2f, 1.9f)])
+                foreach (var d in (Vector3[])[across, m.Facing, Vector3.Normalize(across + m.Facing), Vector3.Normalize(across - m.Facing)])
+                    Face(at + Vector3.UnitY * y * m.Scale.Y, d * (w * m.Scale.X / 2) + Vector3.UnitY * (h / 2), -d * (w * m.Scale.X / 2) + Vector3.UnitY * (h / 2), new(.022f, .050f, .022f), Kind.Plain);
         }
         else if (n.StartsWith("ped"))
         {

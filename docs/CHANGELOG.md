@@ -16,10 +16,28 @@ Roughly in this order. Nothing here is promised, and the order may change.
   a script says so. Riders are part of the baked bus model today.
 - **Getting off.** Leave the bus at a stop, walk into the shops, take the
   next bus.
-- **More city.** Other districts, and city streets with two directions and
-  several lanes, with their lanes led through the junctions.
+- **More city.** Other districts, and old streets with two directions, with
+  their lanes led through the junctions.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
+
+## 2026-12-26 · Under bridges
+
+### Added
+
+- Trunk roads: two or three lanes each way down in the street, with a hedge in
+  the middle, trees and shops along wide pavements, and blue signs. Some go
+  through a tunnel. About two in five free rides take one.
+- Footbridges: from house to house over the old streets, with stairs over the
+  trunk roads, roofed and lit, with people on them.
+- Flyovers over some of the crossroads, with cars on them.
+- Stories can have all three, see `docs/stories.md`.
+
+### Changed
+
+- Expressways are rare now, as they are in the city: about 8 % of the length of
+  all roads, one free ride in nine. Every route has something else instead.
+- Many seeds lead somewhere else.
 
 ## 2026-12-26 · Taxi?
 

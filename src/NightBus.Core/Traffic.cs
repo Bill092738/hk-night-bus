@@ -93,7 +93,7 @@ public sealed class Traffic
             int lane = far ? _r.Int(0, h.Lanes - 1) : _r.Int(1, h.Lanes - 1), model = _r.Int(0, Models.Length - 1);
             // Whoever drives slowly keeps to the hard shoulder's side.
             if (Models[model].Model == "lorry") lane = far ? 0 : 1;
-            _cars.Add(new() { Far = far, Lane = lane, Model = model, Speed = 9, Pace = 17.5f + (far ? 2.4f : 3.0f) * lane + _r.Int(0, 8) * .1f });
+            _cars.Add(new() { Far = far, Lane = lane, Model = model, Speed = 9, Pace = (h.Level ? 14.3f : 17.5f) + (far ? 2.4f : 3.0f) * lane + _r.Int(0, 8) * .1f });
         }
         if ((_farIn -= dt) < 0) { Enter(true); _farIn = _r.Int(26, h.Lanes == 3 ? 70 : 90) * .1f; }
         if (bus > h.From - 70 && bus < h.To - 330 && (_nearIn -= dt) < 0) { Enter(false); _nearIn = _r.Int(30, 85) * .1f; }

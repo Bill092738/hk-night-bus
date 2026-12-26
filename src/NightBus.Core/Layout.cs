@@ -68,7 +68,7 @@ public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int 
 /// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
 public sealed partial class StreetLayout
 {
-    public const int GeneratorVersion = 11;
+    public const int GeneratorVersion = 12;
     public const float FlankDepth = 12;
     // The edges of the terminus, metres from the way of the bus. Water starts beyond the quay.
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
@@ -138,6 +138,7 @@ public sealed partial class StreetLayout
         BuildClutter();
         BuildWorks();
         BuildSkyline();
+        BuildBridges();
         BuildDetails();       // last, and with a layer of its own, so that nothing else moves
     }
 
@@ -511,8 +512,8 @@ public sealed partial class StreetLayout
             Row(close, f.Forward, -outward, 4, (int)j.S * 10 + side * 2 + 5, 6, 9);
             float cornerX = (FacadeX(District.OldTown) + .5f) * side;
             Modules.Add(new("street_plate", f.At(cornerX + 1.2f * side, 2.35f, Junction.Half - .02f), -f.Forward, Vector3.One, 0, 0, index));
-            // Lamps light the side street and give it depth in the fog.
-            for (int i = 0; i < 3; i++)
+            // Lamps light the side street and give it depth in the fog. Under a flyover they hang from its underside.
+            if (!j.Flyover) for (int i = 0; i < 3; i++)
             {
                 int end = i % 2 == 0 ? 1 : -1;
                 float x = (x0 - 4 + i * 17) * side, k = (Junction.RoadHalf + .35f) * end;
@@ -520,6 +521,7 @@ public sealed partial class StreetLayout
                 Lamps.Add(new(0, j.S, 99, 6.9f, f.At(x, 6.9f, k - 1.3f * end), true));
             }
         }
+        if (j.Flyover) foreach (float x in FlyoverLamps) Lamps.Add(new(0, j.S, 99, FlyoverLow - .1f, f.At(x, FlyoverLow - .1f), true) { Power = .6f });
         if (!j.Signals) { Paint(Mark.Solid, j.S, j.Right ? 2.25f : -2.25f, .12f, 2 * Junction.RoadHalf, false); return; }
 
         Paint(Mark.Box, j.S, 0, 4.5f, 2 * Junction.RoadHalf, true);
@@ -847,7 +849,7 @@ public sealed partial class StreetLayout
         {
             int side = i % 2 == 0 ? -1 : 1, s = s0;
             if (Route.Highway is { } way && s0 > way.From - 9 && s0 < way.To + 4) continue;
-            while (Opening(s, side, 3) || Reserved(s, side) || Works(s, side)) s += 3;
+            while (Opening(s, side, 3) || Reserved(s, side) || Works(s, side) || Route.Bridged(s, 1)) s += 3;
             bool walled = DistrictAt(s) == District.Walled;
             // Fewer lamps work inside the walled block.
             bool lit = (!walled || Rand.For(Seed, Layer.Lamp, i).Percent(65)) && !Route.Dark(s);
@@ -863,7 +865,7 @@ public sealed partial class StreetLayout
     {
         for (int s = SeafrontTo + 7; s < Length - 10; s += 5)
         {
-            if (Opening(s, -1, 5) || Opening(s, 1, 5) || Route.Bends(s, 5)) continue;
+            if (Opening(s, -1, 5) || Opening(s, 1, 5) || Route.Bends(s, 5) || Route.Bridged(s, 5)) continue;
             var r = Rand.For(Seed, Layer.Wire, s);
             bool walled = DistrictAt(s) == District.Walled;
             if (!r.Percent(walled ? 75 : 30)) continue;

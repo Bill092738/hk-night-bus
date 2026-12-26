@@ -112,6 +112,12 @@ Distances are metres along the street. The names appear on stop flags, street pl
   checker says what does not fit; the ramps alone take 171 m at each end, and the ground needs 60 m to rise to the hill. Keep
   `from` at 350 or more, or the wide road runs into the harbour.
 
+  `"level": true` in it makes a trunk road instead: just as wide, but down on the ground, with pavements, houses and trees
+  beside it. It has no ramps, so 126 m are enough without a tunnel.
+- `"footbridges": [ 256.5, 471 ]` puts footbridges over the street: from house to house in the old town, with stairs over a
+  trunk road. In the old town the middle of a shopfront looks best: a multiple of 3 m and a half more.
+- `"flyover": true` in a junction with traffic lights takes another road over it.
+
 The checker explains any rule a route breaks.
 
 ## In English too

@@ -110,6 +110,18 @@ Everyday roadside and terminus details circa 2005, built procedurally in `blende
 | Urban red taxi (`taxi`) | Long-wheelbase 5-seat Crown Comfort (4.695 × 1.695 m, 2.785 m wheelbase, 175/80R14 tyres), red body, silver roof | Original 2,270-tri mesh with separate bumpers, chrome grille, wheel arches, compact mirrors, roof lightbox and no badges | Wikipedia / Autodata1 dimensions cited in reference notes |
 | Shutter clutter & terminus corners | Notices, posters, plants, stools, cleaning gear, folded tables, bicycles, timetable, planters | Placed against closed shutter bays (`AtShutter`) and in the terminus (`Yard.cs` collision updated) | Design choice for period atmosphere |
 
+## Trunk roads, footbridges and flyovers
+
+How much of each: the network lengths of the Transport Department's Annual Traffic Census, as collected on the branch `docs/reference-details`, give expressways about 8 % of the length of all roads and trunk roads about as much again; not checked here against the census itself. Measures not marked are the game's own.
+
+| Feature | In the game | After |
+|---|---|---|
+| Share of the length | Expressways 8 %, trunk roads 15 %, streets the rest | The census for expressways; trunk roads are more frequent than in the city, for variety |
+| Trunk road | Two or three lanes of 3.65 m each way, pavements of 4.6 m, planted reserve of 2.6 m with a fence, 50 km/h | Urban trunk roads such as they cross Kowloon; no real one is copied |
+| Signs on it | White on blue | Green is for expressways, blue for trunk roads |
+| Footbridges | Floor at 6.55 m, 5.8 m clear, 3 m wide, roofed, stairs of two flights along the pavement | Municipal footbridges of the 1980s |
+| Flyovers | 6 m clear, 7.4 m wide, single piers in the middle of the side street | Flyovers over crossroads in the older districts |
+
 ## Expressway
 
 Where the numbers in `Highway.cs` come from: mostly the list on the branch `docs/reference-details`, not checked again

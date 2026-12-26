@@ -19,6 +19,8 @@ public readonly record struct Junction([property: JsonPropertyName("at")] float 
     /// <summary>Half the width of the streets that leave a turn, from wall to wall.</summary>
     public const float TurnArmHalf = ArcRadius - WallPast;
     public Turn Turn { get; init; }
+    /// <summary>Another road passes over this crossroads on a flyover, along the side streets.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Flyover { get; init; }
     /// <summary>-1 left, 1 right, 0 straight on.</summary>
     [JsonIgnore] public int Way => Turn switch { Turn.Left => -1, Turn.Right => 1, _ => 0 };
     /// <summary>Metres before and after S that belong to the junction.</summary>
@@ -82,6 +84,9 @@ public sealed record Route
     /// <summary>Between the old town and the walled block, or null.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Highway? Highway { get; init; }
 
+    /// <summary>Where a footbridge crosses the street: between two houses in the old town, on stairs of its own over a trunk road.</summary>
+    public IReadOnlyList<float> Footbridges { get; init; } = [];
+
     public static readonly Route Default = new();
 
     public District DistrictAt(float s) => s < SeafrontTo ? District.Seafront : Highway?.Has(s) == true ? District.Highway : s < WalledFrom ? District.OldTown : District.Walled;
@@ -99,8 +104,8 @@ public sealed record Route
         return 1 - t * t * (3 - 2 * t);
     }
 
-    /// <summary>0 in the streets, 1 up on the expressway.</summary>
-    public float HighwayBlend(float s) => Highway is { } h ? Math.Clamp(h.Lift(s) / Highway.Height, 0, 1) : 0;
+    /// <summary>0 in the streets, 1 up on the expressway; a trunk road lies in between.</summary>
+    public float HighwayBlend(float s) => Highway is { Level: true } a ? .45f * Math.Clamp(Math.Min(s - a.From, a.To - s) / 40, 0, 1) : Highway is { } h ? Math.Clamp(h.Lift(s) / Highway.Height, 0, 1) : 0;
 
     /// <summary>True where the pavement on this side is interrupted (plus a margin), so street furniture keeps off.</summary>
     public bool Opening(float s, int side, float margin = 0)
@@ -108,6 +113,11 @@ public sealed record Route
 
     /// <summary>No lamps, no signs, no light in any window.</summary>
     public bool Dark(float s) => Happenings.Any(h => h.Kind == HappeningKind.Dark && Math.Abs(s - h.S) < Happening.DarkHalf);
+
+    /// <summary>Under a footbridge, or within a margin of it.</summary>
+    public bool Bridged(float s, float margin = 0) => Footbridges.Any(b => Math.Abs(b - s) < BridgeHalf + margin);
+    /// <summary>Half the width of a footbridge, and the height of its floor above the road.</summary>
+    public const float BridgeHalf = 1.5f, BridgeFloor = 6.55f;
 
     /// <summary>In the bend of a turn, or within a margin of it.</summary>
     public bool Bends(float s, float margin = 0) => Junctions.Any(j => j.Turn != Turn.None && Math.Abs(s - j.S) < Junction.ArcHalf + margin);
@@ -161,6 +171,18 @@ public sealed record Route
             if (i > 0 && j.S < Junctions[i - 1].S + 72) e.Add($"{j.Name}: side streets must be in order and 72 m apart");
         }
         if (Highway is { } h0) e.AddRange(h0.Problems(this));
+        foreach (var j in Junctions.Where(j => j.Flyover)) if (!j.Signals || j.Turn != Turn.None) e.Add($"{j.Name}: a flyover needs traffic lights and a street straight on");
+        for (int i = 0; i < Footbridges.Count; i++)
+        {
+            float b = Footbridges[i];
+            if (i > 0 && b < Footbridges[i - 1] + 30) e.Add($"footbridge at {b}: they must be in order and 30 m apart");
+            if (Highway is { Level: true } avenue && avenue.Has(b))
+            {
+                if (b < avenue.From + Highway.Apron + 18 || b > avenue.To - Highway.Apron - 18 || avenue.OnLand(b - 16) > 0 || avenue.OnLand(b + 16) > 0) e.Add($"footbridge at {b}: its stairs need 18 m of houses on each side");
+            }
+            else if (b < SeafrontTo + 9 || b > (Highway?.From ?? WalledFrom) - 6) e.Add($"footbridge at {b}: they cross the old town or a trunk road");
+            else if (Junctions.Any(j => Math.Abs(b - j.S) < j.Extent + (j.Flyover ? 12 : 5))) e.Add($"footbridge at {b}: too close to a side street");
+        }
         for (int i = 0; i < Happenings.Count; i++)
         {
             var h = Happenings[i];

@@ -16,10 +16,10 @@ public static class RouteSigns
     public const int PanelColumns = 4, PanelRows = 4, PanelWide = 512, PanelHigh = 307;
     public static List<(PanelKind Kind, string Name, string English, string Tag)> PanelCells(StreetLayout l) => [.. l.Panels.Where(p => p.Kind != PanelKind.Back).Select(p => p.Face).Distinct().Take(PanelColumns * PanelRows)];
 
-    /// <summary>White on green, English above Chinese, as the Transport Department has it for expressways.</summary>
+    /// <summary>White on green, English above Chinese, as the Transport Department has it for expressways; on blue for trunk roads.</summary>
     private static void Overhead(StreetLayout l, Action<float, float, float, float, Color> fill, Action<string, float, float, float, float, Color> text)
     {
-        Color green = new(0, 92, 62), white = new(238, 240, 236), black = new(14, 14, 14), yellow = new(246, 196, 30);
+        Color green = l.Route.Highway is { Level: true } ? new(14, 62, 140) : new(0, 92, 62), white = new(238, 240, 236), black = new(14, 14, 14), yellow = new(246, 196, 30);
         int i = 0;
         foreach (var (kind, name, english, tag) in PanelCells(l))
         {

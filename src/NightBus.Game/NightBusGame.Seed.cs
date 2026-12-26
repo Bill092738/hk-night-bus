@@ -55,7 +55,9 @@ public sealed partial class NightBusGame
     private static string Facts(Route r)
     {
         int turns = r.Junctions.Count(j => j.Turn != Turn.None);
-        string road = r.Highway is not { } h ? "no expressway" : "expressway" + (h.HasInterchange ? ", interchange" : "") + (h.HasTunnel ? ", tunnel" : "");
+        string road = r.Highway is not { } h ? "streets only" : (h.Level ? "trunk road" : "expressway") + (h.HasInterchange ? ", interchange" : "") + (h.HasTunnel ? ", tunnel" : "");
+        if (r.Footbridges.Count > 0) road += r.Footbridges.Count == 1 ? ", footbridge" : $", {r.Footbridges.Count} footbridges";
+        if (r.Junctions.Any(j => j.Flyover)) road += ", flyover";
         return $"{r.Number} to {r.Stops[^1].English}: {r.Length / 1000f:F1} km, {r.Stops.Count} stops, {turns} {(turns == 1 ? "turn" : "turns")}, {road}";
     }
 }
