@@ -21,6 +21,27 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 0.1.2 · 2026-12-26 · More city
+
+Since 0.1.1, in short; the updates below have the details:
+
+- **Other roads.** Free rides also take to trunk roads with several lanes, go
+  through tunnels, pass under footbridges and flyovers, and now and then climb
+  to an expressway with interchanges and a toll plaza. There is traffic on them.
+- **The terminus is a place.** Three shops with an inside, flower beds, and two
+  back lanes that lead round a block of houses. One can sit down in a taxi at
+  the stand; it does not drive yet.
+- **More to look at.** Rooms behind lit windows, goods in the shops that fit
+  their signs, sixteen adverts at the stops and eight on the buses, worn enamel
+  signs.
+- **Choose the street.** Tab before the bus leaves: type a seed, or take a
+  random one, and read what the route passes.
+- Streets have names that belong together, and thirty more stops are announced
+  in Cantonese, Mandarin and English.
+
+Seeds lead somewhere else than in 0.1.1, so a free ride saved there goes on in
+another street. The two stories keep their routes.
+
 ## 2026-12-26 · Behind the terminus
 
 ### Added
