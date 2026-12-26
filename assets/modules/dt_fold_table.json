@@ -1,0 +1,18 @@
+{
+  "id": "dt_fold_table",
+  "size": [
+    0.84,
+    0.85,
+    0.18
+  ],
+  "triangles": 34,
+  "type": "prop",
+  "tags": [
+    "detail"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

@@ -215,6 +215,126 @@ def rect_sign(cell, w=.42, h=.56, y0=2.15):
     return m
 
 
+def menu_board():
+    """Handwritten wooden price board hanging/leaning against a wall (+Z faces road)."""
+    m = Mesh()
+    m.box(-.27, .27, .82, 1.54, 0, .025, "wood_old")
+    pic(m, [(-.23, .86, .039), (.23, .86, .039), (.23, 1.50, .039), (-.23, 1.50, .039)], "menu_board")
+    return m
+
+
+def notice_rent():
+    """Faded 'TO LET / 招租' notice taped on a closed shutter wall."""
+    m = Mesh()
+    m.box(-.20, .20, 1.18, 1.62, 0, .010, "paint_white")
+    pic(m, [(-.19, 1.19, .024), (.19, 1.19, .024), (.19, 1.61, .024), (-.19, 1.61, .024)], "notice_rent")
+    return m
+
+
+def poster_stack():
+    """Layered old flyers pasted onto a wall/shutter, sheets staggered 1.4 cm apart."""
+    m = Mesh()
+    pic(m, [(-.34, .95, .004), (.04, .95, .004), (.04, 1.45, .004), (-.34, 1.45, .004)], "poster_a")
+    pic(m, [(-.10, .86, .018), (.26, .86, .018), (.26, 1.36, .018), (-.10, 1.36, .018)], "poster_b")
+    pic(m, [(.02, 1.12, .032), (.36, 1.12, .032), (.36, 1.58, .032), (.02, 1.58, .032)], "notice_rent")
+    return m
+
+
+def potted_plant():
+    """Terracotta pot with fanned dark green leaves."""
+    m = Mesh()
+    lathe(m, [(.11, 0), (.155, .28), (.175, .29), (.175, .34), (.145, .34)], "pot_clay", 12)
+    cap(m, .145, .29, "rust", 12)
+    for k in range(7):
+        a = 2 * math.pi * k / 7
+        dx, dz = math.cos(a), math.sin(a)
+        px, pz = -dz * .07, dx * .07
+        base = (dx * .03, .29, dz * .03)
+        h = .56 + .09 * (k % 2)
+        r = .24 + .05 * ((k + 1) % 2)
+        mid = (dx * r * .55, h - .06, dz * r * .55)
+        tip = (dx * r, h - .14, dz * r)
+        m.quad([base, (mid[0] + px, mid[1], mid[2] + pz), tip, (mid[0] - px, mid[1], mid[2] - pz)], "leaf_green")
+    return m
+
+
+def stool():
+    """Old wooden street stool (0.46 m high)."""
+    m = Mesh()
+    m.box(-.17, .17, .42, .46, -.17, .17, "wood_old")
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.tube((sx * .14, 0, sz * .14), (sx * .11, .42, sz * .11), .020, "wood_old", 5)
+    for s in (-1, 1):
+        m.tube((s * .13, .16, -.13), (s * .13, .16, .13), .013, "wood_old", 4)
+        m.tube((-.13, .16, s * .13), (.13, .16, s * .13), .013, "wood_old", 4)
+    return m
+
+
+def bucket_broom():
+    """Plastic bucket with a bamboo broom leaning beside it."""
+    m = Mesh()
+    lathe(m, [(.11, 0), (.15, .30), (.16, .31), (.16, .33), (.14, .33)], "plastic_blue", 12)
+    cap(m, .13, .02, "metal_dark", 10)
+    # Broom leaning back slightly toward the wall (-Z)
+    m.tube((.22, .18, .08), (.16, 1.38, -.08), .016, "wood_old", 6)
+    m.box(.13, .31, .01, .20, .05, .11, "wood_old", "d")
+    return m
+
+
+def fold_table():
+    """Folded-up wooden table leaning against a wall."""
+    m = Mesh()
+    # Tabletop tilted subtly against wall
+    t0, t1 = .14, .03
+    m.quad([(-.42, .01, t0), (.42, .01, t0), (.42, .86, t1), (-.42, .86, t1)], "wood_old")
+    m.quad([(.42, .01, t0 - .032), (-.42, .01, t0 - .032), (-.42, .86, t1 - .032), (.42, .86, t1 - .032)], "wood_old")
+    m.quad([(-.42, .86, t1), (.42, .86, t1), (.42, .86, t1 - .032), (-.42, .86, t1 - .032)], "wood_old")
+    for s in (-1, 1):
+        m.tube((s * .30, .01, t0 + .025), (s * .30, .74, t1 + .025), .016, "steel", 5)
+    m.tube((-.30, .20, t0 + .018), (.30, .20, t0 + .018), .014, "steel", 4)
+    return m
+
+
+def bicycle():
+    """Old steel city bicycle leaning against a wall (side profile along X, front +X, facing +Z)."""
+    m = Mesh()
+    r = .33
+    def wheel(cx):
+        n = 14
+        for k in range(n):
+            a, b = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+            m.tube((cx + r * math.cos(a), r + r * math.sin(a), 0), (cx + r * math.cos(b), r + r * math.sin(b), 0), .022, "ext_tyre", 5)
+        m.tube((cx, r, -.025), (cx, r, .025), .026, "steel", 6)
+    wheel(-.52)
+    wheel(.52)
+    # Diamond frame
+    bb = (-.08, .28, 0)
+    seat = (-.22, .74, 0)
+    head = (.36, .76, 0)
+    rear = (-.52, r, 0)
+    front = (.52, r, 0)
+    for a, b in ((bb, seat), (bb, head)):
+        m.tube(a, b, .016, "metal_dark", 5)
+    # Rear stays and front fork legs flanking both wheels cleanly
+    for s in (-1, 1):
+        m.tube((front[0], front[1], s * .038), (head[0], head[1] - .03, s * .018), .012, "metal_dark", 4)
+        m.tube((rear[0], rear[1], s * .038), (bb[0], bb[1], s * .020), .011, "metal_dark", 4)
+        m.tube((rear[0], rear[1], s * .038), (seat[0], seat[1] - .02, s * .018), .011, "metal_dark", 4)
+    # Top tube slightly proud of seat tube/head tube check
+    m.tube((seat[0] + .02, seat[1], 0), (head[0] - .02, head[1] + .015, 0), .015, "metal_dark", 5)
+    # Seat post, saddle, stem and handlebars
+    m.tube(seat, (-.25, .88, 0), .013, "steel", 5)
+    m.box(-.34, -.16, .87, .91, -.06, .06, "metal_dark")
+    m.tube(head, (.34, .98, 0), .014, "steel", 5)
+    m.tube((.34, .98, -.22), (.34, .98, .22), .013, "steel", 5)
+    # Rear luggage rack
+    m.box(-.72, -.30, .70, .725, -.08, .08, "steel")
+    for s in (-1, 1):
+        m.tube((-.64, .70, s * .06), (-.52, r, s * .03), .010, "steel", 4)
+    return m
+
+
 LIGHTS = {
     "dt_phone": [[0, 1.85, .15, 0, -1, 0, .55, .45, .30, .35]],
 }
@@ -234,6 +354,14 @@ ALL = {
     "dt_sign_turn_left": lambda: disc_sign("sign_turn_left"),
     "dt_sign_crossing": lambda: tri_sign("sign_crossing"),
     "dt_sign_oneway": lambda: rect_sign("sign_oneway"),
+    "dt_menu_board": menu_board,
+    "dt_notice_rent": notice_rent,
+    "dt_poster": poster_stack,
+    "dt_plant": potted_plant,
+    "dt_stool": stool,
+    "dt_bucket_broom": bucket_broom,
+    "dt_fold_table": fold_table,
+    "dt_bicycle": bicycle,
 }
 
 for name, fn in ALL.items():

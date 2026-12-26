@@ -72,9 +72,19 @@ public sealed partial class StreetLayout
                 break;
         }
 
-        // Telephone booths against the building wall: one or two left by 2005 (old town where pavement is wider).
+        // Telephone booths against closed shutter walls: one or two left by 2005 (old town where pavement is wider).
         int phones = 0;
-        Along(110, 9, (s, side, r) => { if (phones < 2 && DistrictAt(s) == District.OldTown && AtWall("dt_phone", s, side, .48f, .65f, seed: r.Int(0, 9999))) phones++; });
+        Along(45, 9, (s, side, r) => { if (phones < 2 && DistrictAt(s) == District.OldTown && AtShutter("dt_phone", s, side, .48f, .65f, .48f, seed: r.Int(0, 9999))) phones++; });
+
+        // Wall-side street clutter: only against closed shutters so nothing clips into shop glass or display boxes.
+        Along(40, 10, (s, side, r) => AtShutter("dt_poster", s, side, .03f, .45f, .38f, seed: r.Int(0, 9999)));
+        Along(55, 11, (s, side, r) => AtShutter("dt_notice_rent", s, side, .03f, .35f, .22f, seed: r.Int(0, 9999)));
+        Along(60, 12, (s, side, r) => AtShutter("dt_menu_board", s, side, .04f, .45f, .30f, seed: r.Int(0, 9999)));
+        Along(40, 13, (s, side, r) => AtShutter("dt_plant", s, side, .22f, .35f, .30f, seed: r.Int(0, 9999)));
+        Along(50, 14, (s, side, r) => AtShutter("dt_stool", s, side, .24f, .35f, .25f, seed: r.Int(0, 9999)));
+        Along(55, 15, (s, side, r) => AtShutter("dt_bucket_broom", s, side, .22f, .35f, .25f, seed: r.Int(0, 9999)));
+        Along(70, 16, (s, side, r) => AtShutter("dt_fold_table", s, side, .18f, .55f, .45f, seed: r.Int(0, 9999)));
+        Along(55, 17, (s, side, r) => AtShutter("dt_bicycle", s, side, .26f, .85f, .90f, seed: r.Int(0, 9999)));
     }
 
     private bool TryFacing(string module, float s, int side, float room, int seed)
@@ -114,6 +124,25 @@ public sealed partial class StreetLayout
         if (!Room(s, side, at, room)) return false;
         Modules.Add(new(module, at, f.Right * (toRoad ? -side : side), Vector3.One, palette, 100, seed));
         return true;
+    }
+
+    /// <summary>Stands something against a closed shutter bay, clear of lit shop windows and their outside display boxes.</summary>
+    private bool AtShutter(string module, float s, int side, float depth, float room, float halfWide, int palette = 0, int seed = 0)
+    {
+        var f = Path.At(s);
+        var at = f.At((FacadeX(DistrictAt(s)) - depth) * side, KerbHeight);
+        // Must sit fully inside a shutter bay (3 m wide) on this side of the street.
+        bool onShutter = Modules.Any(m =>
+        {
+            if (m.Module is not ("tl_ground_shutter" or "wl_ground_a")) return false;
+            var d = at - m.Pos;
+            float along = Vector3.Dot(d, Vector3.Cross(Vector3.UnitY, m.Facing));
+            float outW = Vector3.Dot(d, m.Facing);
+            float half = BayWidth * m.Scale.X / 2 - halfWide - .08f;
+            return half > 0 && outW >= -.05f && outW <= .75f && Math.Abs(along) <= half;
+        });
+        if (!onShutter) return false;
+        return AtWall(module, s, side, depth, room, palette, seed);
     }
 
     /// <summary>Stands something against the houses, facing the road.</summary>

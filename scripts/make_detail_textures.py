@@ -141,6 +141,40 @@ d.polygon([(x + 80, y + 22), (x + 122, y + 76), (x + 96, y + 76), (x + 96, y + 1
 d.text((x + 80, y + 162), "ONE WAY", font=font(24), fill=WHITE, anchor="mm")
 d.text((x + 80, y + 190), "單程路", font=font(28), fill=WHITE, anchor="mm")
 
+# Wall-side notices, handwritten menu board, and layered old posters (fictional, no phone numbers)
+x, y = cell("menu_board", 160, 208, (26, 48, 36))
+d.rectangle([x + 4, y + 4, x + 155, y + 203], outline=(188, 174, 128), width=4)
+d.text((x + 80, y + 28), "今日價目", font=font(24), fill=(238, 224, 172), anchor="mm")
+d.line([(x + 16, y + 46), (x + 144, y + 46)], fill=(198, 188, 148), width=2)
+for idx, (item, price) in enumerate([("魚蛋", "$6"), ("燒賣", "$6"), ("牛雜", "$12"), ("碗仔翅", "$10"), ("豆漿", "$5")]):
+    yy = y + 68 + idx * 27
+    d.text((x + 22, yy), item, font=font(18), fill=(236, 232, 214), anchor="lm")
+    d.text((x + 138, yy), price, font=font(18), fill=(240, 206, 112), anchor="rm")
+
+x, y = cell("notice_rent", 144, 160, (232, 224, 204))
+d.rectangle([x + 4, y + 4, x + 139, y + 155], outline=(172, 28, 24), width=5)
+d.rectangle([x + 4, y + 4, x + 139, y + 52], fill=(172, 28, 24))
+d.text((x + 72, y + 28), "招 租", font=font(30), fill=(242, 238, 226), anchor="mm")
+d.text((x + 72, y + 76), "吉舖招租", font=font(22), fill=(26, 26, 28), anchor="mm")
+d.text((x + 72, y + 108), "TO LET", font=font(20), fill=(160, 28, 24), anchor="mm")
+d.text((x + 72, y + 136), "面議・樓上查詢", font=font(15), fill=(48, 48, 50), anchor="mm")
+
+x, y = cell("poster_a", 144, 192, (214, 196, 160))
+d.rectangle([x + 4, y + 4, x + 139, y + 187], outline=(42, 32, 28), width=3)
+d.rectangle([x + 10, y + 10, x + 133, y + 66], fill=(148, 44, 34))
+d.text((x + 72, y + 38), "夜半歌聲", font=font(24), fill=(242, 226, 178), anchor="mm")
+d.text((x + 72, y + 96), "週末特別場", font=font(18), fill=(36, 32, 28), anchor="mm")
+d.text((x + 72, y + 128), "海旁戲院", font=font(20), fill=(128, 36, 30), anchor="mm")
+d.text((x + 72, y + 160), "晚八時開場", font=font(15), fill=(52, 48, 42), anchor="mm")
+
+x, y = cell("poster_b", 128, 176, (192, 206, 212))
+d.rectangle([x + 4, y + 4, x + 123, y + 171], outline=(28, 54, 86), width=3)
+d.text((x + 64, y + 34), "平價搬運", font=font(22), fill=(28, 54, 86), anchor="mm")
+d.line([(x + 14, y + 56), (x + 114, y + 56)], fill=(156, 48, 36), width=3)
+d.text((x + 64, y + 86), "代客裝修", font=font(18), fill=(34, 34, 38), anchor="mm")
+d.text((x + 64, y + 116), "油漆水電", font=font(18), fill=(34, 34, 38), anchor="mm")
+d.text((x + 64, y + 150), "街坊優惠", font=font(16), fill=(148, 42, 32), anchor="mm")
+
 im.save(A / "textures/details.png", optimize=True)
 (A / "textures/details.json").write_text(json.dumps(cells, indent=1) + "\n")
 print(f"details.png: {len(cells) - 1} cells, used down to y={at[1] + at[2]}")

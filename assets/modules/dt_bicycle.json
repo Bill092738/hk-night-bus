@@ -1,0 +1,18 @@
+{
+  "id": "dt_bicycle",
+  "size": [
+    1.74,
+    1.01,
+    0.44
+  ],
+  "triangles": 452,
+  "type": "prop",
+  "tags": [
+    "detail"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}
