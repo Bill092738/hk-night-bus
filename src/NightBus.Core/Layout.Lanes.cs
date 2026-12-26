@@ -25,16 +25,23 @@ public sealed partial class StreetLayout
         new(-55, -52, 51, 69),                  // round the block
         new(-58, -52, 69, 78),                  // the yard
         new(-52, -43, 72, 75),                  // and back
+        // Through the block behind the platforms, from the way in to the promenade, with a way round by a yard.
+        InBlock(0, 18, 9, 12), InBlock(12, 15, 12, 27), InBlock(15, 18, 24, 27), InBlock(9, 12, 15, 21),
     ];
+    private static Passage InBlock(float x0, float x1, float y0, float y1) => new(Terminus.BlockAt.X + x0, Terminus.BlockAt.X + x1, Terminus.BlockAt.Y + y0, Terminus.BlockAt.Y + y1);
     /// <summary>What stands between them.</summary>
     public static readonly Passage[] Blocks =
     [
         new(-75, TerminusLeft, -60, 48), new(-40, TerminusLeft, 51, 78), new(-43, TerminusLeft, 81, 120), new(-52, -43, 75, 120), new(-52, -43, 51, 72),
         new(-75, -52, 78, 120), new(-75, -58, 69, 78), new(-75, -55, 51, 69), new(-75, -61, 48, 51),
+        // The slanting side is a wall of its own; behind it only what can be touched from the lanes.
+        InBlock(0, 18, 0, 9), InBlock(0, 9, 12, 18), InBlock(9, 12, 12, 15), InBlock(15, 18, 12, 24), InBlock(8.5f, 9, 18, 21), InBlock(9, 12, 21, 21.5f), InBlock(11.5f, 12, 21.5f, 27.5f), InBlock(12, 18, 27, 27.5f), InBlock(17.5f, 18, 27.5f, 41),
     ];
-    public static readonly (string Name, string English)[] LaneNames = [("晾衫巷", "Long Sam Lane"), ("貓尾里", "Mau Mei Lane")];
+    public static readonly (string Name, string English)[] LaneNames = [("晾衫巷", "Long Sam Lane"), ("貓尾里", "Mau Mei Lane"), ("船尾里", "Suen Mei Lane")];
     /// <summary>In on the left, round the block and out on the right.</summary>
     public static readonly Vector2[] LaneTour = [new(-29.2f, 49.5f), new(-41, 49.4f), new(-52.6f, 49.5f), new(-53.5f, 52), new(-53.4f, 68.5f), new(-53.6f, 73.2f), new(-46, 73.4f), new(-41.6f, 74), new(-41.5f, 79), new(-33, 79.6f), new(-28.6f, 79.4f), new(-24, 77.6f)];
+    /// <summary>Round the block behind the platforms, and through it.</summary>
+    public static readonly Vector2[] BlockTour = [new(-15.25f, -19), new(-15.2f, -24.9f), new(-8, -25), new(-1.0f, -24.9f), new(-.9f, -18.5f), new(-3.6f, -17.6f), new(-1.0f, -14), new(-.8f, -9.9f), new(4.2f, -9.9f), new(4.3f, 5), new(2.9f, 8.0f), new(-6.4f, -5.0f), new(-9.5f, -7.5f), new(-16.6f, -17)];
     public List<Bulb> Bulbs { get; } = [];
     private const ulong Home = 2005;
 
@@ -154,6 +161,73 @@ public sealed partial class StreetLayout
         Put("dt_bin", -28.0f, 65.2f, east); Put("dt_bin", -17.2f, 83.6f, south); Put("dt_postbox", -28.5f, 82.6f, east); Put("dt_phone", -30.35f, 96.6f - 3.2f, east); Put("dt_hydrant_y", -28.0f, 56.6f, east); Put("dt_minibus", -29.3f, Terminus.Front - .5f, north);
         Put("dt_bicycle", -30.55f, 76.4f, north); Put("dt_plant", -30.6f, 55.2f, east); Put("dt_plant", -30.6f, 54.4f, east, .85f);
         foreach (var (what, y) in ((string, float)[])[("dt_menu_board", 37.2f), ("dt_plant", 31.4f), ("dt_poster", 24.2f), ("dt_stool", 20.1f), ("dt_plant", 13.4f), ("dt_notice_rent", 8.6f), ("dt_bucket_broom", 1.5f), ("dt_plant", -6.4f)]) Put(what, TerminusLeft + (what is "dt_poster" or "dt_notice_rent" or "dt_menu_board" ? .05f : .3f), y, east, 1, what == "dt_notice_rent" ? 1.2f : KerbHeight);
+        Block();
+        void Block()
+        {
+            Vector3 At(float x, float y) => P(Terminus.BlockAt.X + x, Terminus.BlockAt.Y + y);
+            Vector3 slant = east * Terminus.Slant.X + north * Terminus.Slant.Y, out_ = east * Terminus.SlantOut.X + north * Terminus.SlantOut.Y;
+            // ---- its four faces, with shops and signs like the row along the pavement
+            void Terrace(Vector3 from, Vector3 along, Vector3 facing, int bays, int floors, float deep, int key)
+            {
+                var r = Rand.For(Home, Layer.Lane, key); var mid = from + along * (bays * BayWidth / 2); int palette = r.Int(0, 6);
+                Front(mid, facing, bays, floors, 3.2f, palette, District.OldTown, deep, ref r, along, (b, lit, q) => lit || q.Percent(35) ? Fascia(mid + along * ((b - (bays - 1) / 2f) * BayWidth), facing) : -1);
+                Masses.Add(new(from, from + along * (bays * BayWidth), -facing, 0, GroundHeight, deep, palette));
+                if (r.Percent(65)) Blade(mid, facing, 3.9f + r.Int(0, 20) * .1f, flicker: r.Percent(12));
+            }
+            // Towards the sharp corner the houses get thinner, the last one is hardly more than a front.
+            Vector3 w = At(0, 18);
+            Terrace(w, slant, out_, 3, 6, 4, 700); Terrace(w + slant * 9, slant, out_, 2, 13, 3.4f, 701); Terrace(w + slant * 15, slant, out_, 3, 7, 2.4f, 702); Terrace(w + slant * 24, slant, out_, 2, 9, .3f, 703);
+            Terrace(At(0, 0), north, west, 3, 7, 4, 704); Terrace(At(0, 12), north, west, 2, 5, 4, 705);
+            Terrace(At(0, 0), east, south, 3, 6, 4, 706); Terrace(At(9, 0), east, south, 3, 8, 4, 707);
+            Terrace(At(18, 0), north, east, 3, 8, 4, 708); Terrace(At(18, 12), north, east, 4, 6, 1.4f, 709); Terrace(At(18, 27), north, east, 3, 9, 2.4f, 710); Terrace(At(18, 36), north, east, 2, 9, .3f, 711);
+
+            // ---- the lanes inside, made like the others
+            void Side(float x, float y, Vector3 along, Vector3 facing, string ground, int floors, float deep, int key) => Wall(Terminus.BlockAt.X + x, Terminus.BlockAt.Y + y, along, facing, ground, floors, deep, key);
+            Side(0, 9, east, north, "wxsdSw", 6, 4.8f, 40);
+            Side(0, 12, east, south, "xSwx", 5, 2.8f, 41); Side(15, 12, east, south, "w", 6, 0, 42);
+            Side(12, 12, north, east, "x", 5, 2.8f, 43); Side(12, 21, north, east, "sw", 7, 2.4f, 44); Side(15, 12, north, west, "xsdw", 6, 1.4f, 45);
+            Side(12, 27, east, south, "Sx", 7, 1.8f, 46); Side(15, 24, east, north, "w", 6, 1.4f, 47);
+            Side(9, 15, east, north, "w", 5, 0, 48); Side(9, 15, north, east, "ds", 6, 3, 49); Side(9, 21, east, south, "x", 7, 0, 50);
+
+            void Light(float x, float y, Vector3 to, bool cold) => Lamp(Terminus.BlockAt.X + x, Terminus.BlockAt.Y + y, to, cold);
+            Light(3.4f, 9, north, false); Light(9.6f, 12, south, true); Light(16.6f, 9, north, false); Light(15, 14.6f, west, true); Light(9, 17.6f, east, false); Light(12, 24.6f, east, false); Light(16.4f, 27, south, true);
+            var q = Rand.For(Home, Layer.Lane, 720);
+            void Lines(Vector3 a, Vector3 b, Vector3 along, float length) { for (float d = q.Range(.4f, 1.6f); d < length; d += q.Range(1.0f, 2.6f)) Wires.Add(new(a + along * d + Vector3.UnitY * q.Range(3.9f, 8.6f), b + along * Math.Clamp(d + q.Range(-1.8f, 1.8f), 0, length) + Vector3.UnitY * q.Range(3.9f, 8.6f), q.Range(.12f, .5f))); }
+            Lines(At(.4f, 9.3f), At(.4f, 11.7f), east, 17); Lines(At(12.3f, 12), At(14.7f, 12), north, 15);
+            Blade(At(5, 9), north, 3.8f, .72f); Blade(At(12, 25.6f), east, 3.8f, .72f); Blade(At(15, 19.6f), west, 3.7f, .72f, true);
+
+            void Set(string what, float x, float y, Vector3 facing, float scale = 1, float up = KerbHeight) => Put(what, Terminus.BlockAt.X + x, Terminus.BlockAt.Y + y, facing, scale, up);
+            foreach (float e in (float[])[-.75f, .75f]) { Set("dt_bollard", .35f, 10.5f + e, west); Set("dt_bollard", 17.65f, 10.5f + e, east); Set("dt_bollard", 17.65f, 25.5f + e, east); }
+            Modules.Add(new("street_plate", At(-.62f, 12.75f) + Vector3.UnitY * 2.95f, west, Vector3.One, 0, 0, Junctions.Count + 2)); Modules.Add(new("street_plate", At(18.62f, 8.25f) + Vector3.UnitY * 2.95f, east, Vector3.One, 0, 0, Junctions.Count + 2));
+            Set("dt_fold_table", 9.25f, 18.2f, east); Set("dt_stool", 9.9f, 17.5f, east); Set("dt_stool", 9.9f, 19.2f, east); Set("dt_plant", 9.4f, 20.6f, east); Set("dt_plant", 10.1f, 20.65f, south, .85f); Set("ph_plastic_monobloc_chair_01", 9.5f, 15.6f, east);
+            Set("ph_trashbag", 2.5f, 11.6f, south); Set("ph_metal_trash_can", 6.2f, 11.6f, south); Set("dt_bicycle", 7.4f, 9.35f, north); Set("ph_cardboard_box_01", 12.4f, 26.6f, south); Set("dt_bucket_broom", 14.7f, 22.7f, west); Set("dt_poster", 10.4f, 11.95f, south);
+            for (int k = 0; k < 3; k++) Set("ph_plastic_crate_02", 14.65f, 13.4f, west, 1, KerbHeight + k * .245f);
+            foreach (var (x, y, facing, who, umbrella) in ((float, float, Vector3, int, bool)[])[(8.6f, 11.2f, Vector3.Normalize(west + south * .3f), 4, true), (10.6f, 16.4f, Vector3.Normalize(north + west * .5f), 11, false), (13.4f, 25.4f, east, 7, true), (-.7f, 15.2f, north, 2, true)])
+                Modules.Add(new(umbrella ? "ped_umbrella" : "ped", At(x, y) + Vector3.UnitY * KerbHeight, facing, Vector3.One, who, 0, 60 + who));
+            for (int i = 0; i < 4; i++)
+            {
+                // On the pavement under the shop signs, looking at the buses or on their way.
+                var c = w + slant * (4 + i * 7.3f) + out_ * (.75f + i % 2 * .3f) + Vector3.UnitY * KerbHeight;
+                Modules.Add(new(i % 3 == 0 ? "ped" : "ped_umbrella", c, i % 2 == 0 ? out_ : Vector3.Normalize(slant + out_ * .2f), Vector3.One, 5 + i * 2, 0, 70 + i));
+            }
+
+            // ---- the road round it, one way: from the way in along the back, then beside the promenade to the lanes
+            void Pole(Vector3 at, Vector3 to) { Modules.Add(new("lamp", at + Vector3.UnitY * KerbHeight, to, Vector3.One, 0, 100, 0)); Lamps.Add(new(0, 0, 99, 6.9f, at + Vector3.UnitY * 6.9f + to * 1.3f, true)); }
+            foreach (float d in (float[])[5, 20]) Pole(w + slant * d + out_ * 1.25f, out_);
+            Pole(P(-6, TerminusBack + .7f), north); Pole(P(6.6f, TerminusBack + .7f), north);
+            void Arrow(float x, float y, Vector3 to) => Markings.Add(new(Mark.Ahead, 0, 0, .9f, 4, false) { On = new(P(x, y), to, Vector3.Cross(to, Vector3.UnitY), 0) });
+            Arrow(-9.5f, -38.8f, east); Arrow(6.95f, -28, north); Arrow(6.95f, -4, north);
+            // Nobody stops along here.
+            var k0 = Terminus.BlockKerb;
+            foreach (float off in (float[])[.30f, .52f])
+            {
+                var n = Terminus.SlantOut * off;
+                Slant(o, 1, k0[1] + n + Terminus.Slant * .6f, k0[2] + n, .09f, yellow: true); Slant(o, 1, k0[4] + new Vector2(off, 0), k0[5] + new Vector2(off, .6f), .09f, yellow: true);
+                Slant(o, 1, k0[0] + new Vector2(.8f, -off), k0[5] + new Vector2(-.8f, -off), .09f, yellow: true); Slant(o, 1, k0[0] + new Vector2(-off, .8f), k0[1] + new Vector2(-off, -.4f), .09f, yellow: true);
+            }
+            GiveWay(o, 1, new(8.7f, 10.6f), new(5.2f, 10.6f));
+        }
+
         // People do not stand in a flower bed.
         Modules.RemoveAll(m => m.Module is "ped" or "ped_umbrella" && Beds.Any(b => MathF.Abs(Vector3.Dot(m.Pos - o.Pos, o.Right) - b.X) < b.HalfX + .4f && MathF.Abs(Vector3.Dot(m.Pos - o.Pos, o.Forward) - b.Y) < b.HalfY + .4f));
     }

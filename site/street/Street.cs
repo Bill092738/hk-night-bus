@@ -122,6 +122,10 @@ public static partial class Street
         Area(-60, 80, StreetLayout.QuayS + 4, Route.SeafrontTo, .002f, road, Kind.Road);
         for (int i = 0; i < Terminus.Bays; i++) Area(Terminus.Rear(i), Terminus.Kerb(i), Terminus.From(i), Terminus.To(i), StreetLayout.KerbHeight, pave, Kind.Pavement);
         for (float s = Terminus.To(Terminus.Bays - 1); s < Terminus.Front; s += 2) Area(StreetLayout.TerminusLeft, Terminus.Forecourt(s), s, s + 2, StreetLayout.KerbHeight, pave, Kind.Pavement);
+        // Round the block behind the platforms.
+        Vector2[] w = Terminus.BlockWalls, k = Terminus.BlockKerb;
+        void Side(Vector2 a, Vector2 b, Vector2 c) { Vector3 P(Vector2 q) => Flat(o.At(q.X, 0, q.Y)) + Vector3.UnitY * StreetLayout.KerbHeight; Face(P(a), P(b) - P(a), P(c) - P(a), pave, Kind.Pavement); }
+        Side(k[0], new(k[0].X, k[1].Y), new(w[0].X, k[0].Y)); Side(w[1], w[2], k[1]); Side(k[5], new(k[5].X, w[2].Y), new(w[3].X, k[5].Y)); Side(k[0], k[5], new(k[0].X, w[0].Y));
         foreach (var p in StreetLayout.Passages) Area(p.X0, p.X1, p.Y0, p.Y1, StreetLayout.KerbHeight, pave, Kind.Pavement);
         Area(StreetLayout.PromenadeFrom, StreetLayout.QuayX, StreetLayout.TerminusBack, StreetLayout.QuayS + 4, StreetLayout.KerbHeight, pave, Kind.Pavement);
         Area(StreetLayout.QuayX, 300, -260, StreetLayout.QuayS, -.4f, new(.02f, .03f, .045f), Kind.Water);

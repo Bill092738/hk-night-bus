@@ -25,7 +25,7 @@ public sealed partial class NightBusGame
     {
         (_lane, _boarding, _boarded, _cab, _cabWalk) = (_home, null, null, null, null);
         _yard = new(_layout, Buses());
-        _stroll = new(_yard, _hub ? Terminus.Arrival : Terminus.ByLaneZero);
+        _stroll = new(_yard, _o.Block ? StreetLayout.BlockTour[0] : _hub ? Terminus.Arrival : Terminus.ByLaneZero);
         (_stand, _walk, _paid, _footfalls, _ledTo) = (null, null, false, 0, 0);
         _ride = NewRide();
         _ride.WaitForPlayer();
@@ -133,7 +133,7 @@ public sealed partial class NightBusGame
     {
         var at = _stroll!.At;
         float door = Terminus.Stop(Goal) + BusStop.FrontDoor, kerb = Terminus.Kerb(Goal);
-        Vector2[] Trail = _changing ? PlatformTrail : _o.Stairs ? StairTrail : _o.Shop is { } visit ? Visit(visit)[1..] : _o.Tour ? StreetLayout.LaneTour : [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
+        Vector2[] Trail = _changing ? PlatformTrail : _o.Stairs ? StairTrail : _o.Shop is { } visit ? Visit(visit)[1..] : _o.Block ? StreetLayout.BlockTour : _o.Tour ? StreetLayout.LaneTour : [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
         if (_ledTo < Trail.Length && Vector2.Distance(at, Trail[_ledTo]) < (_o.Tour ? .6f : .3f)) _ledTo++;
         if ((_o.Tour || _o.Stairs || _o.Shop != null) && _ledTo == Trail.Length) return 0;
         // At first a look back at the bus that is leaving.

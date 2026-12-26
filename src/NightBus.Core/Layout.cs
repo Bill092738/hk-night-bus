@@ -73,7 +73,7 @@ public sealed partial class StreetLayout
     // The edges of the terminus, metres from the way of the bus. Water starts beyond the quay.
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
     /// <summary>What else stands in the yard: a spare bus, and taxis along the waterfront road with the forecourt on their left.</summary>
-    public static readonly (string Module, float X, float S, bool Across)[] Waiting = [("bus", Terminus.LayoverX, 15, false), ("bus", Terminus.LayoverX, 1, false), ("taxi", -9, 96, true), ("taxi", -14.5f, 96, true), ("taxi", -26, 96, true)];
+    public static readonly (string Module, float X, float S, bool Across)[] Waiting = [("bus", Terminus.LayoverX, Terminus.Layover[1], false), ("bus", Terminus.LayoverX, Terminus.Layover[0], false), ("taxi", -9, 96, true), ("taxi", -14.5f, 96, true), ("taxi", -26, 96, true)];
     public const float GroundHeight = 3.6f, BayWidth = 3f, KerbHeight = 0.14f;
     public const float SignClearance = 5.5f;
     public const float BusHalfWidth = 1.25f, BusHeight = 4.4f, BusMargin = 0.35f;
@@ -802,7 +802,7 @@ public sealed partial class StreetLayout
         Stand("way_sign", -28.1f, 53.5f, o.Forward, 0, 1);
         Stand("way_sign", -17.5f, 88, o.Forward, 2, 3);
         Stand("way_sign", PromenadeFrom + 1.7f, Terminus.Crossing(0) + 2.6f, -o.Right, 4, 5);
-        Stand("way_sign", Terminus.EntryX + 5.1f, TerminusBack + 1.6f, -o.Forward, 6, 7);
+        Stand("way_sign", Terminus.EntryX + 5.3f, TerminusBack + .45f, -o.Forward, 6, 7);
         for (float s = Terminus.To(Terminus.Bays - 1) + 1; s < Terminus.Front - .5f;)
         {
             // Panels of two metres along a curve.
@@ -856,8 +856,9 @@ public sealed partial class StreetLayout
         for (int i = 0; i < 16; i++) if (Math.Abs((i - 5) * 5) > 3 && Math.Abs((i - 5) * 5 + 20) > 3) Lay(Mark.Solid, (i - 5) * 5, 100.2f, 2.5f, .1f);
         for (float s = Terminus.Front + .7f; s < SeafrontTo - 2.7f; s += 1) Lay(Mark.Solid, -20, s, 3, .5f);
         // Room for spare buses beside the promenade.
-        foreach (float s in (float[])[-6, 8, 22]) Lay(Mark.Solid, Terminus.LayoverX, s, 3, .12f);
-        foreach (float x in (float[])[-1.5f, 1.5f]) Lay(Mark.Solid, Terminus.LayoverX + x, 8, .12f, 28);
+        float spare = (Terminus.Layover[0] + Terminus.Layover[1]) / 2;
+        foreach (float s in (float[])[spare - 14, spare, spare + 14]) Lay(Mark.Solid, Terminus.LayoverX, s, 3, .12f);
+        foreach (float x in (float[])[-1.5f, 1.5f]) Lay(Mark.Solid, Terminus.LayoverX + x, spare, .12f, 28);
     }
 
     private void BuildLamps()

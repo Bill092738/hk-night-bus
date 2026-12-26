@@ -21,6 +21,8 @@ public static class LayoutCheck
         {
             var m = l.Modules[i];
             if (!Standing.Any(m.Module.StartsWith)) continue;
+            // Behind the platforms no ride goes; YardTests drives the buses in past what stands there.
+            if (Vector3.Dot(m.Pos - l.Path.At(0).Pos, l.Path.At(0).Forward) < Terminus.From(0)) continue;
             var (s, x) = Locate(l.Path, m.Pos);
             if (m.Pos.Y - l.Path.At(s).Pos.Y > StreetLayout.SignClearance) continue;      // people on a footbridge
             if (Math.Abs(x) < half + .1f) e.Add($"s={s:F0}: {m.Module} in the bus envelope (x={x:F2})");

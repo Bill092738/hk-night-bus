@@ -119,6 +119,64 @@ public class YardTests
     }
 
     [Fact]
+    public void TheBlockBehindThePlatformsCanBeWalkedThroughAndRound()
+    {
+        // Its long side is a whole number of shopfronts, and looks the way the platforms are set back.
+        Assert.Equal(30, Vector2.Distance(Terminus.BlockWalls[1], Terminus.BlockWalls[2]), 3);
+        Assert.InRange(Vector2.Dot(Terminus.Slant, Vector2.Normalize(new(Terminus.Lane + Terminus.Platform, Terminus.SetBack))), .999f, 1);
+        Parallel.For(1, 20, i =>
+        {
+            var yard = new Yard(new StreetLayout((ulong)i), All);
+            var at = StreetLayout.BlockTour[0]; Assert.True(yard.Free(at), $"starts inside something at {at}");
+            foreach (var to in StreetLayout.BlockTour.Append(StreetLayout.BlockTour[0]))
+                for (int k = 0; Vector2.Distance(at, to) > .3f; k++) { Assert.True(k < 1500, $"seed {i}: stuck at {at} on the way to {to}"); at = yard.Step(at, Vector2.Normalize(to - at) * .05f); }
+            // Nobody gets into a house: everywhere within the walls one can stand, there is a lane.
+            for (float x = Terminus.BlockAt.X + .1f; x < Terminus.BlockWalls[2].X; x += .2f)
+                for (float y = Terminus.BlockAt.Y + .1f; y < Terminus.BlockWalls[2].Y; y += .2f)
+                {
+                    var p = new Vector2(x, y);
+                    // Only what somebody could have walked to; deep inside nothing is marked.
+                    if (Vector2.Dot(p - Terminus.BlockWalls[1], Terminus.SlantOut) > -.4f || !StreetLayout.Passages.Any(q => p.X > q.X0 - .4f && p.X < q.X1 + .4f && p.Y > q.Y0 - .4f && p.Y < q.Y1 + .4f) || !yard.Free(p)) continue;
+                    Assert.True(StreetLayout.Passages.Any(q => p.X > q.X0 - .01f && p.X < q.X1 + .01f && p.Y > q.Y0 - .01f && p.Y < q.Y1 + .01f), $"seed {i}: into the wall at {p}");
+                }
+        });
+    }
+
+    [Fact]
+    public void EveryBusFindsItsWayInPastTheBlock()
+    {
+        var yard = new Yard(new StreetLayout(3), []);
+        foreach (int lane in All)
+        {
+            // Straight in, round one bend, along the slanting houses, and round another into the lane. Bay A lies the other way, with room for a wider one.
+            float over = Terminus.X(lane) - Terminus.EntryX, end = Terminus.From(lane == 4 ? 3 : lane) + 1, R = lane == 4 ? 25 : 14;
+            float most = MathF.Acos(.8f), bend = Math.Min(most, MathF.Acos(1 - Math.Abs(over) / (2 * R))), run = Math.Max(0, (Math.Abs(over) - 2 * R * (1 - MathF.Cos(bend))) / MathF.Max(.01f, MathF.Sin(bend)));
+            float from = end - 2 * R * MathF.Sin(bend) - run * MathF.Cos(bend);
+            Vector2 Way(float t)
+            {
+                Vector2 p; float a = R * bend;
+                if (t < 0) p = new(0, t);
+                else if (t < a) p = new(R * (1 - MathF.Cos(t / R)), R * MathF.Sin(t / R));
+                else if (t < a + run) p = new Vector2(R * (1 - MathF.Cos(bend)), R * MathF.Sin(bend)) + new Vector2(MathF.Sin(bend), MathF.Cos(bend)) * (t - a);
+                else if (t < 2 * a + run) { float q = (2 * a + run - t) / R; p = new(Math.Abs(over) - R * (1 - MathF.Cos(q)), end - from - R * MathF.Sin(q)); }
+                else p = new(Math.Abs(over), end - from + t - 2 * a - run);
+                return new(Terminus.EntryX + p.X * MathF.Sign(over), from + p.Y);
+            }
+            for (float t = -30; t < 60; t += .5f)
+            {
+                Vector2 front = Way(t + 3.6f), back = Way(t - 3.6f), d = Vector2.Normalize(front - back), side = new(d.Y, -d.X), mid = (front + back) / 2;
+                foreach (float z in (float[])[-6, -4, -2, 0, 2, 4, 6])
+                    foreach (int e in (int[])[-1, 1])
+                    {
+                        var p = mid + d * z + side * (e * StreetLayout.BusHalfWidth);
+                        if (p.Y < StreetLayout.TerminusBack + 2.1f || p.Y > Terminus.Stop(lane)) continue;
+                        Assert.False(Terminus.Raised(p), $"bay {Terminus.Letter(lane)}: over a kerb at {p}"); Assert.True(yard.Free(p), $"bay {Terminus.Letter(lane)}: something at {p}");
+                    }
+            }
+        }
+    }
+
+    [Fact]
     public void TheShopsAreAtHomeAtTheTerminus()
     {
         foreach (ulong seed in (ulong[])[1, 28, 1234])

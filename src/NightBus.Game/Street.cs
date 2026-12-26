@@ -266,7 +266,7 @@ public sealed partial class Street : IDisposable
             return new(f.At(x, 0, z), Vector3.Cross(d, Vector3.UnitY), Vector3.UnitY, d, s, 0);
         }
         // The taxis have doors that open: the game places them, see NightBusGame.Taxi.cs.
-        foreach (var (_, x, s, _) in StreetLayout.Waiting.Where(w => w.Module == "bus")) Parked.Add(new("bus", Pose(0, x, s, f => f.Forward), .02f, Livery: s > 10 ? Livery.White : Livery.Red, Blind: "dest_none"));
+        foreach (var (_, x, s, _) in StreetLayout.Waiting.Where(w => w.Module == "bus")) Parked.Add(new("bus", Pose(0, x, s, f => f.Forward), .02f, Livery: s > 34 ? Livery.White : Livery.Red, Blind: "dest_none"));
         foreach (var j in _l.Route.Junctions.Where(j => !j.Signals))
             foreach (float x in (float[])[14, 20, 33]) Parked.Add(new("taxi", Pose(j.S, j.Right ? x : -x, j.Right ? -2.55f : 2.55f, f => j.Right ? f.Right : -f.Right), 0));
     }
@@ -615,6 +615,22 @@ public sealed partial class Street : IDisposable
             float x = side < 0 ? b : a;
             Edge(x, To - 2.4f, x, To + .4f, f.Right * -side);
         }
+        // Round the block behind the platforms, from its walls to the kerb, and across the road behind it.
+        Vector2[] kerb = T.BlockKerb, walls = [T.BlockWalls[0], T.BlockWalls[1], T.BlockWalls[2], T.BlockWalls[2], T.BlockWalls[2], T.BlockWalls[3]];
+        for (int i = 0; i < kerb.Length; i++)
+        {
+            Vector2 a = kerb[i], b = kerb[(i + 1) % kerb.Length], c = walls[(i + 1) % kerb.Length], d = walls[i], n = Vector2.Normalize(new(a.Y - b.Y, b.X - a.X));
+            int cuts = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(a, b) / 1.5f));
+            for (int q = 0; q < cuts; q++)
+            {
+                Vector2 a0 = Vector2.Lerp(a, b, q / (float)cuts), b0 = Vector2.Lerp(a, b, (q + 1f) / cuts), c0 = Vector2.Lerp(d, c, (q + 1f) / cuts), d0 = Vector2.Lerp(d, c, q / (float)cuts);
+                var lights = near(Math.Max(a0.Y, 0));
+                Quad(pave, f.At(a0.X, k, a0.Y), f.At(b0.X, k, b0.Y), f.At(c0.X, k, c0.Y), f.At(d0.X, k, d0.Y), a0 * PaveUv, b0 * PaveUv, c0 * PaveUv, d0 * PaveUv, Vector3.UnitY, PaveTint, PaveFx, lights);
+                Kerb(pave, f.At(a0.X, 0, a0.Y), f.At(b0.X, 0, b0.Y), f.Right * n.X + f.Forward * n.Y, lights);
+            }
+        }
+        Rect(pave, T.BackFrom, StreetLayout.PromenadeFrom, Back, T.BackKerb, k, 1.5f, PaveTint, PaveFx, PaveUv);
+        Edge(T.BackFrom, T.BackKerb, StreetLayout.PromenadeFrom, T.BackKerb, f.Forward); Edge(T.BackFrom, Back, T.BackFrom, T.BackKerb, -f.Right);
         // Sea wall and harbour.
         const float Sea = -2.6f;
         Vector4 none = default;

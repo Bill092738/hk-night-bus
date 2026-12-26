@@ -26,6 +26,8 @@ public sealed class Options
     public int? Taxi;
     /// <summary>A walk through the back lanes by itself.</summary>
     public bool Tour;
+    /// <summary>The same round the block behind the platforms.</summary>
+    public bool Block;
     /// <summary>Goes up the stairs next to the convenience store and down again by itself.</summary>
     public bool Stairs;
     /// <summary>Walks into this shop at the terminus by itself.</summary>
@@ -129,6 +131,7 @@ public sealed class Options
                     case "--bay": o.Bay = Next().ToUpperInvariant() is [>= 'A' and <= 'E'] b ? b[0] : throw new FormatException("--bay A to E"); o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--taxi": o.Taxi = int.Parse(Next()) is >= 1 and <= 3 and var cab ? cab : throw new FormatException("--taxi 1 to 3"); o.Platform = o.Direct = true; break;
                     case "--lanes": o.Tour = o.Hub = o.Board = o.Platform = o.Direct = true; break;
+                    case "--block": o.Block = o.Tour = o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--shop": o.Shop = Enum.TryParse<Core.ShopKind>(Next(), true, out var shop) && Enum.IsDefined(shop) ? shop : throw new FormatException($"no shop {a[i]}"); o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--stairs": o.Stairs = o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--transfer": o.Transfer = o.Direct = true; break;

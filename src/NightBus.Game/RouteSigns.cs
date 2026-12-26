@@ -213,6 +213,10 @@ public static class RouteSigns
             Color ground = new(42, 52, 68), kerb = new(112, 120, 130);
             Area(-31, -42, 9, 105, ground); Area(9, -42, 13, 97, kerb); Area(13, -42, 22, 97, new(20, 62, 92)); Area(Terminus.EntryX - 3.6f, -50, Terminus.EntryX + 3.6f, -42, ground);
             foreach (var p in StreetLayout.Passages.Where(p => p.X1 == StreetLayout.TerminusLeft)) Area(-35, p.Y0, -31, p.Y1, kerb);
+            // The block behind the platforms: pavement, then its houses, cut into slices for the slanting side.
+            for (float x = -15.7f; x < 4.9f; x += .5f) Area(x, -36.7f, x + .5f, Math.Min(9.5f, -16.4f + (x + 15.7f) * 4 / 3), kerb);
+            for (float x = Terminus.BlockAt.X; x < Terminus.BlockWalls[2].X; x += .5f) Area(x, Terminus.BlockAt.Y, x + .5f, Terminus.BlockWalls[1].Y + (x - Terminus.BlockAt.X) * 4 / 3, new(74, 70, 72));
+            foreach (var p in StreetLayout.Passages.Where(p => p.X0 >= Terminus.BlockAt.X && p.Y1 < 0)) Area(p.X0, p.Y0, p.X1, p.Y1, kerb);
             for (float s = Terminus.To(Terminus.Bays - 1); s < Terminus.Front; s++) Area(-31, s, Terminus.Forecourt(s), s + 1, kerb);
             for (int i = 0; i < Terminus.Bays; i++)
             {

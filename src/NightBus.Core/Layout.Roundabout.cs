@@ -6,7 +6,7 @@ namespace NightBus.Core;
 public sealed partial class StreetLayout
 {
     /// <summary>A line on the ground between two points: across, and out towards the wide road. dash: so much paint and so much gap, 0 for a solid line.</summary>
-    private void Slant(Frame f, int way, Vector2 a, Vector2 b, float w, float dash = 0, float gap = 0)
+    private void Slant(Frame f, int way, Vector2 a, Vector2 b, float w, float dash = 0, float gap = 0, bool yellow = false)
     {
         Vector3 p = f.At(a.X, 0, a.Y * way), d = f.At(b.X, 0, b.Y * way) - p;
         float l = d.Length(); d /= l;
@@ -14,7 +14,7 @@ public sealed partial class StreetLayout
         for (float s = 0; s < l - .1f; s += dash + gap)
         {
             float n = dash == 0 ? l : Math.Min(dash, l - s);
-            Markings.Add(new(Mark.Solid, s + n / 2, 0, w, n, false) { On = on });
+            Markings.Add(new(Mark.Solid, s + n / 2, 0, w, n, yellow) { On = on });
             if (dash == 0) break;
         }
     }

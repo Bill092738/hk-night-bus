@@ -13,6 +13,8 @@ public sealed class Yard
     private readonly record struct Block(float X0, float X1, float Y0, float Y1);
     private readonly List<Block> _blocks = [];
     private readonly List<(Vector2 At, float R)> _round = [];
+    /// <summary>Walls that run at a slant.</summary>
+    private readonly List<(Vector2 A, Vector2 B, float R)> _slants = [];
 
     public Frame Origin { get; }
 
@@ -30,6 +32,7 @@ public sealed class Yard
             foreach (var s in HomeShop.All.Where(s => b.X1 == Left && s.At > b.Y0 && s.At < b.Y1)) { Wall(s.At - s.Half); _blocks.Add(new(b.X0, Left - s.Deep + .05f, s.At - s.Half, s.At + s.Half)); from = s.At + s.Half; }
             Wall(b.Y1 + .30f);
         }
+        _slants.Add((Terminus.BlockWalls[1], Terminus.BlockWalls[2], .53f));
         // The stairs are cut out of the houses.
         foreach (var m in l.Modules.Where(m => m.Module == Stairway.Module))
         {
@@ -206,11 +209,14 @@ public sealed class Yard
         bool Hit(Block b) => Vector2.DistanceSquared(p, Nearest(b, p)) < (wide - .001f) * (wide - .001f);
         foreach (var b in _blocks) if (Hit(b)) return false;
         if (Door != null) foreach (var b in _leaves) if (Hit(b)) return false;
+        foreach (var (a, b, r) in _slants) if (Vector2.DistanceSquared(p, Nearest(a, b, p)) < (r + wide - .001f) * (r + wide - .001f)) return false;
         foreach (var (at, r) in _round) if (Vector2.DistanceSquared(p, at) < (r + wide - .001f) * (r + wide - .001f)) return false;
         return true;
     }
 
     private static Vector2 Nearest(Block b, Vector2 p) => new(Math.Clamp(p.X, b.X0, b.X1), Math.Clamp(p.Y, b.Y0, b.Y1));
+
+    private static Vector2 Nearest(Vector2 a, Vector2 b, Vector2 p) => Vector2.Lerp(a, b, Math.Clamp(Vector2.Dot(p - a, b - a) / Vector2.DistanceSquared(a, b), 0, 1));
 
     /// <summary>Where a step takes somebody who slides along whatever is in the way.</summary>
     public Vector2 Step(Vector2 from, Vector2 step)
@@ -224,6 +230,7 @@ public sealed class Yard
             {
                 foreach (var b in _blocks) p = Push(p, Nearest(b, p), Wide(p));
                 if (Door != null) foreach (var b in _leaves) p = Push(p, Nearest(b, p), Wide(p));
+                foreach (var (a, b, r) in _slants) p = Push(p, Nearest(a, b, p), r + Wide(p));
                 foreach (var (at, r) in _round) p = Push(p, at, r + Wide(p));
             }
             if (!Free(p)) break;

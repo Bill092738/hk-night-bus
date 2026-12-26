@@ -32,6 +32,10 @@ Roughly in this order. Nothing here is promised, and the order may change.
   at one: a bed with trees and a tall lamp in the middle, a rim of stone setts,
   give-way lines, zebras and signs, and houses that stand back round it. The bus
   bears left, goes round and comes out in its lane.
+- A block of houses behind the platforms of the terminus, where there was empty
+  tarmac. Its long side runs at a slant, like the platforms, with shops that look
+  at the buses. A road leads round it, and a lane leads through it, past a small
+  yard, to the promenade: Suen Mei Lane.
 - Above the second storey the stairs go on, behind a locked folding gate.
 
 ### Changed
@@ -43,6 +47,7 @@ Roughly in this order. Nothing here is promised, and the order may change.
   lamps instead of two blank walls, round kerbs, and lines that lead from the one
   into the other. Routes with a roundabout are new; all others stay as they were.
 - Cars keep enough distance to stop when the one ahead does.
+- The two spare buses at the terminus stand further forward, beside the lanes.
 - The ceiling of a stairway follows the stairs up at the height of a room.
 - The game needs about half as much memory while it loads.
 

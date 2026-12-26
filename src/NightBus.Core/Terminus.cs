@@ -21,8 +21,9 @@ public static class Terminus
     public const float Merged = 99;
     /// <summary>The way in, from a street behind the yard.</summary>
     public const float EntryX = -19.1f, EntryHalf = 6, EntryTo = -81;
-    /// <summary>Where a spare bus stands, by the promenade.</summary>
+    /// <summary>Where a spare bus stands, by the promenade, and the middles of the two places for one.</summary>
     public const float LayoverX = 6.4f;
+    public static readonly float[] Layover = [27, 41];
     /// <summary>Middle of the crossing in front of a bus, ahead of the bus's own middle, and half its width.</summary>
     public const float CrossingAt = 10, CrossingHalf = 1.5f;
 
@@ -51,10 +52,35 @@ public static class Terminus
         return Way(Bays - 1, s) - Lane / 2 - 1.1f * MathF.Sin(MathF.PI * t);
     }
 
+    /// <summary>
+    /// The block of houses behind the platforms. They are set back one behind the other, and what that leaves free is a triangle: its long
+    /// side looks at the buses across the way in, a road leads round the other two. Walls: a straight side of 18 m beside the way in, 30 m
+    /// at a slant, 42 m along the promenade, 18 m to the street behind; three, four and five, so that every wall is a whole number of shopfronts.
+    /// </summary>
+    public static readonly Vector2 BlockAt = new(-14.4f, -35.4f);
+    public static readonly Vector2[] BlockWalls = [BlockAt, BlockAt + new Vector2(0, 18), BlockAt + new Vector2(18, 42), BlockAt + new Vector2(18, 0)];
+    /// <summary>The long side: along it towards the harbour, and out from it.</summary>
+    public static readonly Vector2 Slant = new(.6f, .8f), SlantOut = new(-.8f, .6f);
+    /// <summary>The kerb round it, in the same order, with a blunt nose at the sharp corner.</summary>
+    public static readonly Vector2[] BlockKerb = [new(-15.7f, -36.7f), new(-15.7f, -16.45f), new(3.7f, 9.42f), new(4.4f, 9.9f), new(4.9f, 9.4f), new(4.9f, -36.7f)];
+    /// <summary>The far pavement of the road behind it.</summary>
+    public const float BackKerb = -41, BackFrom = EntryX + 3.6f;
+
+    private static bool OnBlock(Vector2 p)
+    {
+        for (int i = 0; i < BlockKerb.Length; i++)
+        {
+            Vector2 a = BlockKerb[i], d = BlockKerb[(i + 1) % BlockKerb.Length] - a, q = p - a;
+            if (d.X * q.Y - d.Y * q.X > 0) return false;
+        }
+        return true;
+    }
+
     /// <summary>On a platform, the forecourt, the promenade or the pavement across the road, a kerb higher than the tarmac.</summary>
     public static bool Raised(Vector2 p)
     {
         if (p.X <= StreetLayout.TerminusLeft || p.X > StreetLayout.PromenadeFrom || p.Y > Route.SeafrontTo - 2.4f && Math.Abs(p.X) > 3.15f) return true;
+        if (p.Y < BackKerb && p.X > BackFrom || p.Y < 10 && OnBlock(p)) return true;
         if (p.Y >= To(Bays - 1) && p.Y < Front && p.X < Forecourt(p.Y)) return true;
         for (int i = 0; i < Bays; i++) if (p.X < Kerb(i) && p.X > Rear(i) && p.Y > From(i) && p.Y < To(i)) return true;
         return false;
