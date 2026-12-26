@@ -1,0 +1,18 @@
+{
+  "id": "dt_timetable",
+  "size": [
+    0.54,
+    1.72,
+    0.2
+  ],
+  "triangles": 36,
+  "type": "prop",
+  "tags": [
+    "detail"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

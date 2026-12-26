@@ -100,6 +100,13 @@ public sealed partial class StreetLayout
                         Modules.Add(new("dt_tactile", at, f.Right * -side, Vector3.One, 0, 100, 0));
                     }
         }
+
+        // Terminus corners: an inspector's bicycle and a timetable beside the regulator's office, planters on the promenade.
+        var o = Path.At(0);
+        Modules.Add(new("dt_bicycle", o.At(TerminusLeft + 2.6f, KerbHeight, 63.75f), o.Forward, Vector3.One, 0, 100, 901));
+        Modules.Add(new("dt_timetable", o.At(TerminusLeft + 3.4f, KerbHeight, 59.8f), o.Right, Vector3.One, 0, 100, 902));
+        foreach (float s in (float[])[18, 46, 72])
+            Modules.Add(new("dt_planter", o.At(11.75f, KerbHeight, s), -o.Right, Vector3.One, 0, 100, 910 + (int)s));
     }
 
     private bool TryFacing(string module, float s, int side, float room, int seed)

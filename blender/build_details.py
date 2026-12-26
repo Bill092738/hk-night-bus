@@ -346,6 +346,33 @@ def tactile():
     return m
 
 
+def timetable():
+    """Framed night-bus timetable board on a post beside the regulator's office (+Z)."""
+    m = Mesh()
+    m.box(-.10, .10, 0, .06, -.10, .10, "concrete", "d")
+    m.tube((0, .05, -.025), (0, 1.72, -.025), .028, "metal_green", 6)
+    m.box(-.27, .27, 1.08, 1.72, 0, .020, "metal_green")
+    pic(m, [(-.24, 1.11, .034), (.24, 1.11, .034), (.24, 1.69, .034), (-.24, 1.69, .034)], "timetable")
+    return m
+
+
+def planter():
+    """Low concrete promenade planter box with leafy shrubs."""
+    m = Mesh()
+    m.box(-.70, .70, 0, .48, -.28, .28, "concrete", "d")
+    m.box(-.64, .64, .492, .515, -.22, .22, "rust", "d")
+    for ox in (-.42, 0, .42):
+        for k in range(5):
+            a = 2 * math.pi * k / 5 + ox
+            dx, dz = math.cos(a), math.sin(a)
+            px, pz = -dz * .09, dx * .09
+            base = (ox + dx * .04, .515, dz * .04)
+            mid = (ox + dx * .13, .76 + .05 * (k % 2), dz * .12)
+            tip = (ox + dx * .22, .66, dz * .20)
+            m.quad([base, (mid[0] + px, mid[1], mid[2] + pz), tip, (mid[0] - px, mid[1], mid[2] - pz)], "leaf_green")
+    return m
+
+
 LIGHTS = {
     "dt_phone": [[0, 1.85, .15, 0, -1, 0, .55, .45, .30, .35]],
 }
@@ -374,6 +401,8 @@ ALL = {
     "dt_fold_table": fold_table,
     "dt_bicycle": bicycle,
     "dt_tactile": tactile,
+    "dt_timetable": timetable,
+    "dt_planter": planter,
 }
 
 for name, fn in ALL.items():

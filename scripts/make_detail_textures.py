@@ -175,6 +175,18 @@ d.text((x + 64, y + 86), "代客裝修", font=font(18), fill=(34, 34, 38), ancho
 d.text((x + 64, y + 116), "油漆水電", font=font(18), fill=(34, 34, 38), anchor="mm")
 d.text((x + 64, y + 150), "街坊優惠", font=font(16), fill=(148, 42, 32), anchor="mm")
 
+# Terminus regulator's hut timetable board (fictional routes and night frequencies)
+x, y = cell("timetable", 192, 224, (234, 232, 222))
+d.rectangle([x + 4, y + 4, x + 187, y + 219], outline=(16, 78, 60), width=5)
+d.rectangle([x + 4, y + 4, x + 187, y + 50], fill=(16, 78, 60))
+d.text((x + 96, y + 22), "班次時間表", font=font(22), fill=(242, 240, 232), anchor="mm")
+d.text((x + 96, y + 41), "TIMETABLE", font=font(12), fill=(224, 224, 214), anchor="mm")
+for idx, (rt, freq) in enumerate([("N28  渡輪碼頭", "00:10-05:10  20分"), ("N14  舊墟", "00:15-04:45  30分"), ("N5   海旁道", "00:20-04:50  25分"), ("N9   石井里", "00:30-04:30  30分")]):
+    yy = y + 76 + idx * 34
+    d.text((x + 14, yy), rt, font=font(15), fill=(24, 28, 34), anchor="lm")
+    d.text((x + 178, yy + 14), freq, font=font(11), fill=(16, 78, 60), anchor="rm")
+    d.line([(x + 12, yy + 22), (x + 180, yy + 22)], fill=(192, 192, 184), width=1)
+
 im.save(A / "textures/details.png", optimize=True)
 (A / "textures/details.json").write_text(json.dumps(cells, indent=1) + "\n")
 print(f"details.png: {len(cells) - 1} cells, used down to y={at[1] + at[2]}")
