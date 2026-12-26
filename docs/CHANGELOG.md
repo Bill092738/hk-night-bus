@@ -19,6 +19,45 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-25 · Street details and taxi
+
+### Added
+
+- **Kerbside street furniture** (`dt_*`): red fresh-water pillar hydrants and
+  yellow seawater hydrants near the harbour, short galvanized steel bollards
+  (H2246A) and precast concrete bollards (H2247), deep purple cylindrical FEHD
+  litter bins of the 2001–2005 era, green post-1997 cast-iron pillar post boxes
+  with collection-times plates (no logos or ciphers), hand-painted green minibus
+  stop signs welded onto recycled wheel rims, a dark-green taxi stand pole sign,
+  and rare street telephone booths with softly lit headers.
+- **Road traffic signs** facing oncoming traffic before junctions: pedestrian
+  crossing ahead, no stopping, one-way road, mandatory turn left (when the route
+  turns left), and a no-entry asset in the module library.
+- **Shutter-side clutter**: layered old flyers, 「招租 TO LET」 notices,
+  handwritten price boards, terracotta potted plants, wooden stools, a bucket
+  and leaning broom, folded tables, and parked steel city bicycles, placed
+  against closed rolling shutters so shop windows and display boxes stay clear.
+- **Tactile paving** tiles along the kerb at both crossings of signalised
+  junctions.
+- **Terminus corner details**: an inspector's bicycle and a freestanding
+  night-bus timetable beside the regulator's office, plus three concrete
+  planters along the harbour promenade, all registered in `Yard.cs` collision.
+- **Fabric and painted metal textures** (CC0 from ambientCG: `Fabric032` and
+  `PaintedMetal001`), desaturated and toned to match `concrete.jpg`.
+
+### Changed
+
+- The left-hand yellow kerb line now stops across bus stop boxes instead of
+  crossing through them.
+- Rebuilt the **urban red taxi** in `blender/build_taxi.py` to long-wheelbase
+  Crown Comfort dimensions (4.695 × 1.695 m, 2.785 m wheelbase, tall
+  175/80R14 tyres), with separate bumpers, rubbing strips, chrome grille,
+  wrap-around lamps, wheel-arch cutouts, window frames, compact mirrors, roof
+  lightbox, exhaust tip and no badges (2,270 triangles).
+- Street name plates now have pointed arrow ends with fictional house-number
+  ranges (H2206D pattern), keeping white ground, black border and English above
+  Chinese.
+
 ## 2026-12-25 · An app for the Mac
 
 ### Added
