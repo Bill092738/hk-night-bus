@@ -129,7 +129,7 @@ public sealed class Renderer : IDisposable
     private static IEnumerable<Vtx> Vertices(string name, Part p)
     {
         bool small = name is not ("bus" or "bus_door"), outside = small || p.Material is "bus_paint" or "bus_trim" or "em_head" or "em_tail" or "dest" || p.Material.StartsWith("ext_");
-        float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, "mini_window" => 1.1f, "cab_dials" => 1.2f, _ => 0 };
+        float em = p.Material switch { "em_cabin" => 9, "em_head" => 14, "em_tail" => 3, "em_warm" => 4, "mini_window" => .22f, "cab_dials" => 1.2f, _ => 0 };
         bool textured = p.Material.StartsWith("cab_") || p.Material == "ext_sheet";
         var fx = new Microsoft.Xna.Framework.Graphics.PackedVector.HalfVector4(em, small ? 2 : outside ? 1 : 0, p.Material == "dest" ? 1 : p.Material == "led" ? 2 : p.Material.StartsWith("who") ? 3 : textured ? 4 : 0,
             p.Material switch { "bus_paint" => .55f, "bus_trim" => .56f, "ext_black" => .75f, "ext_chrome" => .95f, "ext_lens" or "ext_amber" => .8f, "ext_grey" => .35f, "ext_sheet" => .4f, "ext_tyre" => .08f, "cab_rail" => .6f, "metal_dark" => .6f, "shell" => .45f, "red_box" => .5f, "cab_floor" => .42f, "ledge" => .4f, "bus_black" => .4f, "cab_sheet" => .35f, "cabin_wall" => .3f, "cab_seat" => .22f, _ => 0 });

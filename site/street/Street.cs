@@ -30,13 +30,14 @@ public static partial class Street
     [JSExport]
     internal static string Make(int seed)
     {
-        var l = new StreetLayout((ulong)seed, RouteMaker.Make((ulong)seed, false));
+        var l = new StreetLayout((ulong)seed, RouteMaker.Make((ulong)seed));
         Faces.Clear(); Lights.Clear(); Way.Clear();
         var level = new Level(l);
         Ground(l);
         foreach (var m in l.Modules) Module(l, m, level.At(m.Pos));
         foreach (var m in l.Masses) Mass(m, level.At((m.A + m.B) / 2));
         foreach (var g in l.Signs) Sign(l, g, level.At(g.Centre));
+        if (l.Route.Highway is { } way) Expressway(l, way);
         foreach (var t in l.Towers) Tower(t);
         foreach (var p in l.Lamps.Where(p => p.Lit)) Light(p.Pos - Vector3.UnitY * level.At(p.Pos), 0, 1, 0);
         for (int s = 0; s <= l.Route.Length; s++)
@@ -50,7 +51,7 @@ public static partial class Street
     /// <summary>16 floats for each face: a corner, the two edges from it, a colour, the kind, and three numbers whose meaning depends on it.</summary>
     [JSExport] internal static byte[] GetFaces() => Bytes(Faces);
 
-    /// <summary>6 floats for each light: place, kind (0 lamp, 1 and 2 signs, 3 shop, 4 shelter), size, cell.</summary>
+    /// <summary>6 floats for each light: place, kind (0 lamp, 1 and 2 signs, 3 shop, 4 shelter, 5 tunnel), size, cell.</summary>
     [JSExport] internal static byte[] GetLights() => Bytes(Lights);
 
     /// <summary>The way of the bus, metre by metre: x, z and the direction.</summary>
@@ -91,6 +92,7 @@ public static partial class Street
         }
         for (int s = Route.SeafrontTo; s < l.Route.Length - 2; s += 2)
         {
+            if (l.Route.Highway?.Has(s + 1) == true) continue;
             Frame a = l.Path.At(s), b = l.Path.At(s + 2.05f);
             float h = l.Route.RoadHalf(s), wide = StreetLayout.FacadeX(l.Route.DistrictAt(s)) + .6f;
             bool lines = !l.Route.Junctions.Any(j => Math.Abs(s + 1 - j.S) < j.Extent + 4);
@@ -221,6 +223,7 @@ public static partial class Street
         j.Append(",\"destination\":"); Text(l.Route.Destination);
         j.Append(",\"length\":").Append(l.Route.Length).Append(",\"houses\":").Append(l.Plots.Count).Append(",\"signs\":").Append(l.Signs.Count).Append(",\"shops\":").Append(l.Shops.Count);
         j.Append(",\"turns\":").Append(l.Route.Junctions.Count(x => x.Turn != Turn.None)).Append(",\"print\":"); Text(l.Fingerprint().ToString());
+        if (l.Route.Highway is { HasTunnel: true } h) j.Append(",\"tunnel\":[").Append(h.TunnelFrom).Append(',').Append(h.TunnelTo).Append(']');
         j.Append(",\"stops\":[").AppendJoin(',', l.Route.Stops.Select(s => $"{{\"at\":{(int)s.S},\"name\":\"{s.Name}\",\"english\":\"{s.English}\"}}")).Append(']');
         j.Append(",\"events\":[").AppendJoin(',', l.Route.Happenings.Select(h => $"{{\"at\":{(int)h.S},\"kind\":\"{h.Kind}\"}}")).Append("]}");
         return j.ToString();

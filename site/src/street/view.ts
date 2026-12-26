@@ -9,6 +9,8 @@ export interface StreetData {
   lights: Float32Array<ArrayBuffer>;
   way: Float32Array<ArrayBuffer>;
   stops: number[];
+  /** From where to where the way is under a hill, if it is anywhere. */
+  tunnel?: [number, number];
 }
 export type Mode = "ride" | "plan";
 export interface SignLights {
@@ -337,6 +339,11 @@ export class StreetView {
         rgb = [1, 0.86, 0.66];
         power = 0.07;
         radius = 5;
+      } else if (kind === 5) {
+        // Tubes in a tunnel.
+        rgb = [0.92, 1, 0.86];
+        power = 0.16;
+        radius = 9;
       }
       spots.set([x, y, z, radius, rgb[0] * power, rgb[1] * power, rgb[2] * power], i * 7);
     }
@@ -571,7 +578,8 @@ export class StreetView {
     gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE);
     gl.bindVertexArray(this.spots.vao!);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.lamps);
-    if (k < 0.3) {
+    const [into, out] = this.data!.tunnel ?? [0, 0];
+    if (k < 0.3 && !(this.s > into && this.s < out)) {
       const r = this.shaders.rain;
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(r.program);

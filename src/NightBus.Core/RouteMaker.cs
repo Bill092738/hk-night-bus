@@ -3,22 +3,11 @@ namespace NightBus.Core;
 /// <summary>Lays out a route for the free ride: its turns, crossroads, side streets, stops and names. The same seed always gives the same route.</summary>
 public static class RouteMaker
 {
-    /// <summary>Fictional, like everything else. The voices say all of these, so a new name needs a recording.</summary>
-    public static readonly (string Name, string English)[] StopNames =
-    [
-        ("織網街", "Chik Mong Street"), ("白鷺街市", "Pak Lo Market"), ("舊塔街", "Kau Tap Street"), ("風鈴里", "Fung Ling Lane"), ("魚簍街", "Yu Lau Street"),
-        ("晚燈戲院", "Man Tang Theatre"), ("青磚學校", "Tsing Chuen School"), ("木屐街", "Muk Kek Street"), ("長渡橋", "Cheung To Bridge"), ("雨傘里", "Yu Shan Lane"),
-        ("鹽船涌", "Yim Shuen Creek"), ("竹棚街", "Chuk Pang Street"), ("平瀾街口", "Ping Lan Street"), ("曬米場", "Shai Mai Yard"),
-    ];
+    /// <summary>Every stop there can be in an old town.</summary>
+    public static readonly (string Name, string English)[] StopNames = [.. StreetNames.Themes.SelectMany(t => t.Stops)];
     /// <summary>In the walled block, where every route ends.</summary>
     public static readonly (string Name, string English)[] LastNames =
         [("石井里", "Shek Tseng Lane"), ("舊墟尾", "Kau Hui Mei"), ("天線里", "Tin Sin Lane"), ("水喉坊", "Shui Hau Fong"), ("暗渠尾", "Am Kui Mei"), ("鐵閘巷", "Tit Chap Alley")];
-    private static readonly (string Name, string English)[] Streets =
-    [
-        ("銅鈴街", "TUNG LING STREET"), ("燈塔里", "TANG TAP LANE"), ("平瀾街", "PING LAN STREET"), ("油燈巷", "YAU TANG LANE"), ("鹽船街", "YIM SHUEN STREET"), ("長渡街", "CHEUNG TO STREET"),
-        ("望月街", "MONG YUET STREET"), ("白鷺街", "PAK LO STREET"), ("青磚街", "TSING CHUEN STREET"), ("晚燈街", "MAN TANG STREET"), ("紙鳶里", "CHI YUEN LANE"), ("石墩街", "SHEK TUN STREET"),
-    ];
-
     /// <summary>Stops beside an expressway, by the tunnel of the same name or without one.</summary>
     public static readonly (string Name, string English, bool Tunnel)[] InterchangeNames =
         [("望月隧道轉車站", "Mong Yuet Tunnel Interchange", true), ("青磚隧道轉車站", "Tsing Chuen Tunnel Interchange", true), ("長坡轉車站", "Cheung Po Interchange", false), ("石澗轉車站", "Shek Kan Interchange", false)];
@@ -32,7 +21,7 @@ public static class RouteMaker
         for (int attempt = 0; attempt < 600; attempt++)
         {
             var route = Try(seed, attempt, fast && attempt < 250);
-            if (route.Problems().Count == 0 && Footprint.Clash(new StreetPath(seed, route), route) == null) return route;
+            if (route.Problems().Count == 0 && Footprint.Clash(new StreetPath(seed, route), route) == null) return StreetNames.Give(route, seed, b => b.S > Route.TerminusStop && b.S < (route.Highway?.From ?? route.WalledFrom));
         }
         return Route.Default;
     }
@@ -42,8 +31,6 @@ public static class RouteMaker
         var r = Rand.For(seed, Layer.Route, attempt);
         static float Bay(float s) => MathF.Round(s / 3) * 3;
         T[] Shuffled<T>(T[] from, ref Rand q) { var a = (T[])from.Clone(); for (int i = a.Length - 1; i > 0; i--) { int k = q.Int(0, i); (a[i], a[k]) = (a[k], a[i]); } return a; }
-        var streets = Shuffled(Streets, ref r);
-        var names = Shuffled(StopNames, ref r);
         var ends = Shuffled(LastNames, ref r);
 
         // What the bus meets in the old town, in order. Between two turns there is room for one other street at most.
@@ -51,9 +38,11 @@ public static class RouteMaker
         var way = r.Percent(55) ? Turn.Left : Turn.Right;
         var junctions = new List<Junction>();
         float s = Route.SeafrontTo + 39 + 3 * r.Int(0, 12);
-        void Add(Turn t, bool left, bool right, bool signals) { var (n, e) = streets[junctions.Count]; junctions.Add(new Junction(Bay(s), left, right, signals, n, e) { Turn = t }); }
+        void Add(Turn t, bool left, bool right, bool signals) => junctions.Add(new Junction(Bay(s), left, right, signals, "街", "Street") { Turn = t });
         if (r.Percent(65)) { bool lights = r.Percent(60), left = r.Percent(50); Add(Turn.None, lights || left, lights || !left, lights); s += 102 + 3 * r.Int(0, 12); }
         else s += 45;
+        // Some streets wind back towards the water whatever comes later: turn further inland.
+        if (attempt >= 300) s += 3 * r.Int(8, 34);
         // To the right lies the harbour; the route has to get past it first.
         if (way == Turn.Right) s = Math.Max(s, Footprint.HarbourTo + 60 + 3 * r.Int(0, 8));
         for (int i = 0; i < turns; i++)
@@ -89,7 +78,7 @@ public static class RouteMaker
             if (at is { } a)
             {
                 bool inside = a > walled;
-                var (n, e) = inside ? ends[ends.Length - 1 - stops.Count(b => b.S > walled)] : names[stops.Count];
+                var (n, e) = inside ? ends[ends.Length - 1 - stops.Count(b => b.S > walled)] : ($"站{stops.Count}", $"Stop {stops.Count}");        // named later
                 stops.Add(new(n, e, a, !inside && r.Percent(65)));
                 want = a;
             }

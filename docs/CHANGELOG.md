@@ -16,7 +16,8 @@ Roughly in this order. Nothing here is promised, and the order may change.
   a script says so. Riders are part of the baked bus model today.
 - **Getting off.** Leave the bus at a stop, walk into the shops, take the
   next bus.
-- **More city.** Other districts.
+- **More city.** Other districts, and city streets with two directions and
+  several lanes, with their lanes led through the junctions.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
@@ -39,6 +40,10 @@ Roughly in this order. Nothing here is promised, and the order may change.
   the road at the foot of the ramp, overtake, and make way for each other; the
   bus slows down behind them where everybody has to get into one lane.
 - A preset of its own for the look up there, `highway`, with a longer view.
+- The streets of one old town have names that belong together: the harbour, the
+  night, trees or trades. Stops are called after the street beside them.
+  Thirty more stops are announced in three languages.
+- The street on the web page has the expressway too.
 
 ### Changed
 

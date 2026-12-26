@@ -33,6 +33,31 @@ public class RouteTests
     }
 
     [Fact]
+    public void NamesOfOneNeighbourhoodBelongTogether()
+    {
+        foreach (var t in StreetNames.Themes)
+        {
+            Assert.All(t.Streets, n => Assert.EndsWith("街", n.Name));
+            Assert.All(t.Lanes, n => Assert.True(n.Name.EndsWith('里') || n.Name.EndsWith('巷')));
+        }
+        // One name, one place; and no two that sound alike in English.
+        var all = StreetNames.Themes.SelectMany(t => t.Streets.Concat(t.Lanes)).ToList();
+        Assert.Equal(all.Count, all.Select(n => n.Name[..2]).Distinct().Count());
+        Assert.Equal(all.Count, all.Select(n => n.English).Distinct().Count());
+        Assert.Equal(RouteMaker.StopNames.Length, RouteMaker.StopNames.Select(n => n.Name).Distinct().Count());
+        int beside = 0;
+        foreach (var r in Some.Where(r => !ReferenceEquals(r, Route.Default)))
+        {
+            var theme = StreetNames.Themes.Single(t => t.Streets.Concat(t.Lanes).Any(n => n.Name == r.Junctions[0].Name));
+            Assert.All(r.Junctions, j => Assert.Contains((j.Name, j.English), theme.Streets.Concat(theme.Lanes)));
+            Assert.All(r.Junctions.Where(j => j.Signals), j => Assert.EndsWith("街", j.Name));
+            Assert.Equal(r.Junctions.Count, r.Junctions.Select(j => j.Name).Distinct().Count());
+            beside += r.Stops.Count(b => r.Junctions.Any(j => j.Name[..2] == b.Name[..2] && Math.Abs(j.S - b.S) < StreetNames.Beside));
+        }
+        Assert.True(beside > 300, $"only {beside} stops are called after the street beside them");
+    }
+
+    [Fact]
     public void StreetsWithTurnsPassEveryCheck()
     {
         var bad = new System.Collections.Concurrent.ConcurrentBag<string>();

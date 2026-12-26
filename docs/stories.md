@@ -99,6 +99,18 @@ Distances are metres along the street. The names appear on stop flags, street pl
 - Side streets lie in the old town, 72 m apart, at multiples of 3 m. Traffic lights need a street on both sides.
 - `"turn": "left"` or `"right"` in a junction makes the bus turn there. It needs `left`, `right` and `signals` all true. Turns must be 120 m apart and alternate, and to the right lies the harbour: a first turn to the right needs `at` 310 or more.
 - `"happenings": [ { "kind": "taxi", "at": 425 } ]` puts something in the way: `crossing` (people run over the street), `taxi` (one has stalled; the bus waits nine seconds), `works` (a narrow place), `dark` (no power for 64 m). Keep them 25 m or more from stops and junctions.
+- `"highway"` puts an expressway between the old town and the walled block:
+
+  ```json
+  "length": 1860, "walledFrom": 1596,
+  "highway": { "from": 360, "to": 1596, "lanes": 2, "number": 12, "name": "望月", "english": "Mong Yuet",
+               "interchange": 840, "tunnelFrom": 981, "tunnelTo": 1161 },
+  "stops": [ …, { "at": 840, "name": "望月隧道轉車站", "english": "Mong Yuet Tunnel Interchange", "shelter": true }, … ]
+  ```
+
+  `to` is the same as `walledFrom`. Leave out `interchange`, or both ends of the tunnel, for a road without them. The
+  checker says what does not fit; the ramps alone take 171 m at each end, and the ground needs 60 m to rise to the hill. Keep
+  `from` at 350 or more, or the wide road runs into the harbour.
 
 The checker explains any rule a route breaks.
 

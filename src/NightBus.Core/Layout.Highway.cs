@@ -261,7 +261,7 @@ public sealed partial class StreetLayout
     }
 
     /// <summary>Another place an expressway could lead to. Fictional.</summary>
-    private static readonly (string Name, string English)[] Faraway = [("北環", "Pak Wan"), ("長渡橋", "Cheung To Bridge"), ("新塘", "San Tong"), ("望洋角", "Mong Yeung Kok"), ("白沙灣", "Pak Sha Wan East")];
+    private static readonly (string Name, string English)[] Faraway = [("北汀", "Pak Ting"), ("長渡橋", "Cheung To Bridge"), ("霧塘", "Mo Tong"), ("望洋角", "Mong Yeung Kok"), ("白鹿灣", "Pak Luk Wan")];
 
     private void Overhead(Highway h)
     {

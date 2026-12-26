@@ -344,7 +344,7 @@ public sealed partial class Street
         void Part(List<Vtx> l, float cx, float y0, float y1, float z, float hx, float hz, Vector3 tint, Vector4 fx) => Box(l, f.At(x + cx, (y0 + y1) / 2, z), f.Right, Vector3.UnitY, f.Forward, new(hx, (y1 - y0) / 2, hz), tint, fx, near);
         Part(stone, 0, -.05f, .20f, 0, .95f, 7.5f, Cast_ * 1.1f, Dull);
         Part(steel, 0, .20f, 1.05f, 0, .62f, 1.25f, new(.30f, .06f, .05f), Dull);
-        Part(steel, 0, 1.06f, 2.05f, 0, .58f, 1.21f, new(.62f, .74f, .62f), new(.85f, 0, 0, 0));
+        Part(steel, 0, 1.06f, 2.05f, 0, .58f, 1.21f, new(.60f, .70f, .56f), new(.30f, 0, 0, 0));
         foreach (float z in (float[])[-1.22f, 0, 1.22f]) foreach (int e in (int[])[-1, 1]) Part(steel, e * .60f, 1.05f, 2.06f, z, .035f, .035f, DarkSteel, Dull);
         Part(steel, 0, 2.06f, 2.30f, 0, .72f, 1.36f, new(.50f, .50f, .47f), Dull);
         foreach (int e in (int[])[-1, 1])

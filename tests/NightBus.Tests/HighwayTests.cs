@@ -73,6 +73,24 @@ public class HighwayTests
         Assert.True(passed > 0, "nobody ever overtakes the bus");
     }
 
+    [Fact]
+    public void AStoryCanHaveOneToo()
+    {
+        const string Written = """
+            { "length": 1860, "walledFrom": 1596, "junctions": [],
+              "highway": { "from": 360, "to": 1596, "lanes": 2, "number": 12, "name": "望月", "english": "Mong Yuet", "interchange": 840, "tunnelFrom": 981, "tunnelTo": 1161 },
+              "stops": [ { "at": 46, "name": "甲", "english": "A", "shelter": true }, { "at": 200, "name": "乙", "english": "B", "shelter": true },
+                         { "at": 840, "name": "丙", "english": "C", "shelter": true }, { "at": 1750, "name": "丁", "english": "D", "shelter": false } ] }
+            """;
+        var route = System.Text.Json.JsonSerializer.Deserialize<Route>(Written, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) { UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow })!;
+        Assert.Empty(route.Problems());
+        Assert.Empty(LayoutCheck.Run(new StreetLayout(5, route)));
+        Assert.True(route.Highway!.HasToll);
+        Assert.Contains((route with { WalledFrom = 1560 }).Problems(), e => e.Contains("must end where the walled block begins"));
+        Assert.Contains((route with { Highway = route.Highway with { TunnelFrom = 861, TunnelTo = 1161 } }).Problems(), e => e.Contains("must not lie in the tunnel"));
+        Assert.Contains((route with { Highway = route.Highway with { Interchange = 600 } }).Problems(), e => e.Contains("between the ramps"));
+    }
+
     /// <summary>Do two boxes on the road overlap? Along a car's own direction and across it.</summary>
     private static bool Touch(Vector3 p, Vector3 d, float l, Vector3 q, Vector3 e, float m, float wide)
     {

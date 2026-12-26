@@ -16,6 +16,7 @@ export interface Facts {
   signs: number;
   shops: number;
   turns: number;
+  tunnel?: [number, number];
   stops: { at: number; name: string; english: string }[];
   events: { at: number; kind: "Crossing" | "Taxi" | "Works" | "Dark" }[];
 }
@@ -82,7 +83,7 @@ export async function ride(canvas: HTMLCanvasElement, seed: number, onStops: Str
   await new Promise((done) => setTimeout(done, 30));
   const facts = JSON.parse(make.Make(seed)) as Facts;
   const numbers = (b: Uint8Array<ArrayBuffer>) => new Float32Array(b.slice().buffer);
-  shown = { faces: numbers(make.GetFaces()), lights: numbers(make.GetLights()), way: numbers(make.GetWay()), stops: facts.stops.map((s) => s.at) };
+  shown = { faces: numbers(make.GetFaces()), lights: numbers(make.GetLights()), way: numbers(make.GetWay()), stops: facts.stops.map((s) => s.at), tunnel: facts.tunnel };
   view.show(shown);
   return facts;
 }
