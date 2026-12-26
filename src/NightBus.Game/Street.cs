@@ -71,6 +71,8 @@ public sealed class Street : IDisposable
         "wall" => ("Surface", "plaster"),
         "tile" => ("Surface", "tiles"),
         "shutter" => ("Surface", "shutter"),
+        "awning" or "awning_red" or "cloth_a" or "cloth_b" or "cloth_c" => ("Surface", "fabric"),
+        "metal" or "metal_green" or "metal_dark" or "steel" or "rust" => ("Surface", "metal"),
         _ when mat.StartsWith("who") => ("Person", mat),
         "pane" => ("Pane", "plaster"),
         _ when mat.StartsWith("in") => ("Interior", "shops"),

@@ -2,6 +2,8 @@ file,source,author,license,downloaded,notes
 textures/asphalt.jpg;asphalt_n.jpg,https://ambientcg.com/view?id=Asphalt031,ambientCG,CC0-1.0,2026-12-25,toned and recompressed; slope and height packed into _n by scripts/import_textures.py
 textures/paving.jpg;paving_n.jpg,https://ambientcg.com/view?id=PavingStones092,ambientCG,CC0-1.0,2026-12-25,toned and recompressed; slope and height packed into _n by scripts/import_textures.py
 textures/concrete.jpg,https://ambientcg.com/view?id=Concrete034,ambientCG,CC0-1.0,2026-12-25,resized and recompressed
+textures/fabric.jpg,https://ambientcg.com/view?id=Fabric032,ambientCG,CC0-1.0,2026-12-25,desaturated, toned to concrete brightness, JPEG quality 88
+textures/metal.jpg,https://ambientcg.com/view?id=PaintedMetal001,ambientCG,CC0-1.0,2026-12-25,desaturated, toned to concrete brightness, JPEG quality 88
 textures/plaster.jpg,https://ambientcg.com/view?id=Plaster001,ambientCG,CC0-1.0,2026-12-25,resized and recompressed
 textures/shutter.jpg,https://ambientcg.com/view?id=CorrugatedSteel005,ambientCG,CC0-1.0,2026-12-25,resized and recompressed
 fonts/LXGWWenKaiTC-Bold.ttf,https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc,LXGW,OFL-1.1,2026-12-25,license text in fonts/OFL.txt
