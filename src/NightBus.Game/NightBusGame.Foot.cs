@@ -73,7 +73,7 @@ public sealed partial class NightBusGame
     private void StrollOn(float dt)
     {
         var k = Keyboard.GetState();
-        bool on = IsActive && !_panel && !_o.Unattended;
+        bool on = IsActive && !_panel && !_bag.Open && !_o.Unattended;
         float ahead = 0, aside = 0;
         if (on)
         {

@@ -1,0 +1,18 @@
+{
+  "id": "item_keys",
+  "size": [
+    0.035,
+    0.078,
+    0.023
+  ],
+  "triangles": 5714,
+  "type": "item",
+  "tags": [
+    "bag"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

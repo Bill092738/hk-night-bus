@@ -25,7 +25,7 @@ public sealed partial class NightBusGame
         {
             Seat = _seat.Id, Weather = _weather.Mode, Rain = _weather.Fixed, Preset = _hold, Outside = _outside, Street = _eye,
             LookRight = MathF.Round((_turn?.ToYaw ?? _yaw) * Deg, 1), LookUp = MathF.Round((_turn?.ToPitch ?? _pitch) * Deg, 1), Dark = _shownTo < .5f,
-            Riders = _riders == Riders.All ? null : _riders, Vanished = _vanished.Count == 0 ? null : [.. _vanished],
+            Riders = _riders == Riders.All ? null : _riders, Vanished = _vanished.Count == 0 ? null : [.. _vanished], Bag = _bag.Extra is { Count: > 0 } extra ? extra : null,
         };
     }
 
@@ -72,6 +72,7 @@ public sealed partial class NightBusGame
         LeaveFoot();
         _riders = g.Riders ?? Riders.All;
         _vanished.UnionWith(g.Vanished ?? []);
+        foreach (var (thing, page) in g.Bag ?? []) _bag.Have(thing, page);
         _hold = g.Preset != null && _presets.ContainsKey(g.Preset) ? g.Preset : null;
         const float Rad = MathF.PI / 180;
         (_outside, _eye, _yaw, _pitch) = (g.Outside, g.Street, g.LookRight * Rad, Math.Clamp(g.LookUp, -69, 69) * Rad);

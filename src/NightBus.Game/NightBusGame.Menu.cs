@@ -59,6 +59,7 @@ public sealed partial class NightBusGame
         KeepRide();
         _sound.Hush();
         _trail.Clear();
+        _bag.Reset();
         LeaveFoot();
         _walk = null;
         (_story, _log, _panel, _atTitle, _starting, _titleAge, _hold, _outside, _eye, _turn, _shown, _shownTo) = (null, false, false, true, 0, 0, _o.Preset, false, null, null, 1, 1);
@@ -293,12 +294,14 @@ public sealed partial class NightBusGame
             return menu;
         }
         if (_log) return [("↑↓", L("翻看", "Scroll")), ("L", L("返回", "Back"))];
-        if (_cab != null) return [("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, _cabWalk != null ? L("略過", "Skip") : L("下車", "Get out")), ("M", L("選單", "Menu"))];
-        if (_changing && _stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("上車", "Get on")), (space, L("直接上前面的車", "Straight onto the next bus")), ("M", L("選單", "Menu"))];
-        if (_stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, L("上最近的車", "Nearest bus")), ("N", L("換街", "New street")), ("M", L("選單", "Menu"))];
-        if (_stand != null) return [("", L("轉頭", "Look")), ("E", L("坐下／上下樓", "Sit / stairs")), ("1-5", L("座位", "Seats")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];
-        if (_gettingOff) return [("", L("轉頭", "Look")), (space, L("略過", "Skip")), ("M", L("選單", "Menu"))];
-        if (_walk != null) return [("", L("轉頭", "Look")), (space, L("直接坐下", "Sit down now")), ("M", L("選單", "Menu"))];
+        if (_bag.Open) return BagHints();
+        (string, string)[] bag = BagAllowed ? [("Q", L("背包", "Bag"))] : [];
+        if (_cab != null) return [("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, _cabWalk != null ? L("略過", "Skip") : L("下車", "Get out")), .. bag, ("M", L("選單", "Menu"))];
+        if (_changing && _stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("上車", "Get on")), (space, L("直接上前面的車", "Straight onto the next bus")), .. bag, ("M", L("選單", "Menu"))];
+        if (_stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, L("上最近的車", "Nearest bus")), ("N", L("換街", "New street")), .. bag, ("M", L("選單", "Menu"))];
+        if (_stand != null) return [("", L("轉頭", "Look")), ("E", L("坐下／上下樓", "Sit / stairs")), ("1-5", L("座位", "Seats")), (space, L("直接坐下", "Sit down now")), .. bag, ("M", L("選單", "Menu"))];
+        if (_gettingOff) return [("", L("轉頭", "Look")), (space, L("略過", "Skip")), .. bag, ("M", L("選單", "Menu"))];
+        if (_walk != null) return [("", L("轉頭", "Look")), (space, L("直接坐下", "Sit down now")), .. bag, ("M", L("選單", "Menu"))];
         (string, string)[] seat = [("1-5", L("座位", "Seats")), ("E", L("坐下", "Sit"))];
         if (_story is { } s)
         {
@@ -306,13 +309,13 @@ public sealed partial class NightBusGame
             if (s.Choice != null) keys.AddRange([("↑↓", L("選擇", "Choose")), (space, L("確定", "OK"))]);
             else if (s.Line != null) keys.Add((space, L("繼續", "Go on")));
             else if (_scene.Roam) keys.AddRange([.. seat, ("R", L("天氣", "Weather"))]);
-            return [.. keys, ("A", s.Auto ? L("停止自動", "Stop auto") : L("自動播放", "Auto")), ("L", L("對話記錄", "Log")), ("H", L("隱藏", "Hide")), ("M", L("選單", "Menu"))];
+            return [.. keys, ("A", s.Auto ? L("停止自動", "Stop auto") : L("自動播放", "Auto")), ("L", L("對話記錄", "Log")), ("H", L("隱藏", "Hide")), .. bag, ("M", L("選單", "Menu"))];
         }
         return
         [
             ("", L("轉頭", "Look")), .. _outside || _eye != null ? [] : seat, .. CanGetOff ? [("F", L("下車轉車", "Get off and change"))] : Array.Empty<(string, string)>(), ("C", _outside ? L("回車內", "Get in") : L("車外", "Outside")),
             (space, _ride.Paused ? L("開車", "Drive") : L("停車", "Stop")), ("R", L("天氣", "Weather")), ("N", L("換街", "New street")),
-            ("Tab", L("調參", "Tuning")), ("F12", L("截圖", "Picture")), ("H", L("隱藏", "Hide")), ("M", L("選單", "Menu")),
+            ("Tab", L("調參", "Tuning")), ("H", L("隱藏", "Hide")), .. bag, ("M", L("選單", "Menu")),
         ];
     }
 
@@ -321,7 +324,7 @@ public sealed partial class NightBusGame
     {
         const int Tall = 18, Space = 8, Gap = 4;
         int w = _pixels.Width, room = w - 24;
-        float a = _page != Page.None || _log ? .75f * (_atTitle ? TitleFade : 1) : float.Lerp(.85f, .5f, Math.Clamp((_ride.Clock - 10) / 4, 0, 1));
+        float a = _page != Page.None || _log || _bag.Open ? .75f * (_atTitle ? TitleFade : 1) : float.Lerp(.85f, .5f, Math.Clamp((_ride.Clock - 10) / 4, 0, 1));
         var lines = new List<List<(string Key, string What, int Wide)>> { new() };
         int used = 0;
         foreach (var (key, what) in Hints())

@@ -132,6 +132,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private void Open(Scene scene, Save? from = null)
     {
         _putBack = from;
+        if (_story == null) _bag.Reset(); else _bag.Shut(elsewhere: true);
         (_scene, _seed) = (scene, scene.Seed);
         _street?.Dispose();
         _street = null!;
@@ -418,8 +419,9 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if ((_o.Board || _o.Transfer) && _boarding?.Story == null && _stand is { } aisle && _walk == null) GoFrom(aisle, _seats.Find(x => x.Id == (_o.Walk ?? _scene.Seat)));
         if (_story == null && _ride.Ended > Ride.FadeSeconds) FreeRide();
         if (_loader == null) StoryUpdate(dt);
+        BagOn(dt);
         KeepNow(dt);
-        if (_o.Dot && _loader == null) Aim(true);
+        if (_o.Dot && _loader == null && !_bag.Open) Aim(true);
         if (!_o.Unattended && _loader == null) Input();
     }
 
@@ -434,6 +436,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         bool roam = _story == null || _scene.Roam && _story.Line == null && _story.Choice == null, inStory = _story != null;
         if (Hit(Keys.F11)) Change((s, v) => s.Fullscreen = v, !_gdm.IsFullScreen);
         if (Hit(Keys.F12)) Screenshot(Path.Combine(Pictures, $"shot_{_seed}_{_ride.S:F0}_{_seat.Id}_{DateTime.Now:HHmmss}.png"));
+        if (_page == Page.None && BagInput(click, wheel, mouse)) { _mouse = mouse; return; }
         if (MenuInput(Hit, click, wheel, mouse) || StoryInput(Hit, click, wheel) || _loader != null) { (_mouse, _focused) = (mouse, false); IsMouseVisible = true; return; }
         _mouse = mouse;
         if (Hit(Keys.Tab)) { _panel = !_panel; _focused = false; _imgui!.Release(); }
@@ -452,21 +455,28 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         Aim(roam);
         if (_use is { } use && (Hit(Keys.E) || click)) use.Do();
 
+        if (Turned() is not var (x, y) || _turn != null) return;
+        float limit = _cab != null ? Cab.YawLimit : _seat.YawLimit * MathF.PI / 180, turned = _yaw + x * LookSpeed;
+        _yaw = TurnsRound ? MathF.IEEERemainder(turned, 2 * MathF.PI) : Math.Clamp(turned, -limit, limit);
+        _pitch = Math.Clamp(_pitch - y * LookSpeed, -1.2f, 1.2f);
+    }
+
+    /// <summary>How far the mouse has moved since the last look, in pixels. It is kept in the middle of the window and out of sight.</summary>
+    private (int X, int Y)? Turned()
+    {
+        var pp = GraphicsDevice.PresentationParameters;
         bool capture = IsActive && !_panel;
         IsMouseVisible = !capture;
-        int cx = pp.BackBufferWidth / 2, cy = pp.BackBufferHeight / 2;
+        (int, int)? moved = null;
         if (capture)
         {
+            int cx = pp.BackBufferWidth / 2, cy = pp.BackBufferHeight / 2;
             var m = Mouse.GetState();
-            if (_focused && _turn == null)
-            {
-                float limit = _cab != null ? Cab.YawLimit : _seat.YawLimit * MathF.PI / 180, turned = _yaw + (m.X - cx) * LookSpeed;
-                _yaw = TurnsRound ? MathF.IEEERemainder(turned, 2 * MathF.PI) : Math.Clamp(turned, -limit, limit);
-                _pitch = Math.Clamp(_pitch - (m.Y - cy) * LookSpeed, -1.2f, 1.2f);
-            }
+            if (_focused) moved = (m.X - cx, m.Y - cy);
             Mouse.SetPosition(cx, cy);
         }
         _focused = capture;
+        return moved;
     }
 
     private void BrightnessInput(float dt)
@@ -565,6 +575,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _renderer.Covered = _scene.Route.Highway?.Covered(Here) ?? 0;
         (_renderer.Gamma, _renderer.Shadows, _renderer.Drops) = (_settings.Gamma, _settings.Shadows, _settings.Rain switch { 0 => .25f, 1 => .5f, _ => 1 });
         _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders, LiveryOf(_lane), _lane == _home ? "dest" : $"dest_{_lane}", InCab, _stroll != null && !_changing && Yard.InRamen(_stroll.At)), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
+        if (!_atTitle) _renderer.DrawBag(_bag, _time, _settings.English);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);
         if (_brightness) BrightnessPage(output.Width, output.Height);
@@ -579,10 +590,11 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             if (menu || _log || _hud && _settings.Hints != HintPlace.Off && _story?.Title == null) DrawHints(!menu && !_log && _settings.Hints == HintPlace.Top);
             if (!menu && !_log)
             {
-                if (_hud && !boxed) Hud(_pixels.Width, _pixels.Height);
-                if (_story != null) DrawStory(_story);
+                if (_bag.Shown > 0) DrawBagWords();
+                if (_hud && !boxed && !_bag.Open) Hud(_pixels.Width, _pixels.Height);
+                if (_story != null && !_bag.Open) DrawStory(_story);
             }
-            if (_now < _messageUntil && !boxed) _pixels.Centred(_message, _floor - 18, Quiet);
+            if (_now < _messageUntil && !boxed && !_bag.Open) _pixels.Centred(_message, _floor - 18, Quiet);
             _pixels.End(output);
             DrawDot(output.Width, output.Height, (float)gt.ElapsedGameTime.TotalSeconds);
         }
@@ -608,7 +620,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private void DrawDot(int w, int h, float dt)
     {
         bool boxed = _story != null && (_story.Line != null || _story.Choice != null || _story.Title != null);
-        if (!_settings.Dot || !_hud || _page != Page.None || _log || _panel || boxed || _story != null && (_eye != null || _outside) || _o.Unattended && !_o.Dot) return;
+        if (!_settings.Dot || !_hud || _page != Page.None || _log || _panel || _bag.Open || boxed || _story != null && (_eye != null || _outside) || _o.Unattended && !_o.Dot) return;
         _aim += Math.Clamp((_use != null ? 1 : 0) - _aim, -dt * 9, dt * 9);
         Texture2D Round(Func<float, float> white, Func<float, float> dark)
         {

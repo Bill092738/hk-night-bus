@@ -48,13 +48,14 @@ A line holds up to 96 Chinese characters or about 170 Latin letters, a choice 18
 | `@fade out 2`, `@fade in 2` | To black and back; words stay readable on black | yes |
 | `@riders glass` | The passengers of the upper deck: `all`, `glass` (their seats are empty, but the windows still mirror them) or `gone`. Every scene begins with `all`. | |
 | `@vanish fa05` | Take away somebody of the scene's `people` who has `"loose": true` | |
+| `@have board`, `@have board 7`, `@lose board` | Puts a thing into the player's bag (key Q), turns it to one of its pages, or takes it away. It stays from scene to scene. Things and pages are in `src/NightBus.Core/Bag.cs`; put the direction before the line that speaks of it. Everybody has the music player anyway. | |
 | `@weather storm`, `@rain 0.4` | auto, clear, light, moderate, heavy, storm; or a strength from 0 to 1 | |
 | `@preset walled`, `@preset auto` | Hold one look (`assets/presets`), or blend by district again. `glass` turns up the lights of the cabin and makes its windows mirrors; it works best on a `dark` stretch. | |
 | `@set trust 1`, `@add trust 1` | Counters, whole numbers starting at 0 | |
 | `@if trust >= 2 -> knew` | Jump if true: `==` `!=` `>` `<` `>=` `<=` | |
 | `@goto door`, `@end` | Jump; finish | |
 
-The bus keeps driving while people talk. It calls at each stop for 16 seconds, so use `@bus hold` where a conversation must not be interrupted. At the last stop it waits.
+The bus keeps driving while people talk, and while the player looks into the bag. It calls at each stop for 16 seconds, so use `@bus hold` where a conversation must not be interrupted. At the last stop it waits.
 
 ## story.json
 

@@ -2,6 +2,7 @@
 # 人物、地方、對白都是新寫的。上層真的坐着七個乘客；左右車窗又各映出一遍。
 
 @scene night
+@have board
 @bus hold
 @title N73 尾班車｜上層十四人
 凌晨一點五十分。尾班車還有兩分鐘開出。
@@ -30,16 +31,19 @@
 * 十四個 -> all
 
 == seven ==
+@have board 7
 七個。你寫在板上。
 @goto counted
 
 == eight ==
 @set self 1
+@have board 8-7
 你寫了八，想一想，又劃掉。稽查不算乘客。
 七個。
 @goto counted
 
 == all ==
+@have board 7
 你再數一次。七個。十四，是司機的數。
 
 == counted ==
@@ -109,6 +113,12 @@
 人下了車，倒影沒有下。
 @look 0 0 2
 七加七，十四。司機沒有寫錯。
+@if self >= 1 -> struck
+@have board 7-14
+@goto written
+== struck ==
+@have board 8-7-14
+== written ==
 你把「十四」寫在板上。數得出來的東西，就沒有甚麼好怕。
 草帽客：寫少了一個。
 @look -78 0 2
@@ -137,10 +147,12 @@
 == fourteen ==
 司機：十四。跟昨晚一樣。
 司機：你也跟昨晚一樣。
+@have board all
 你低頭看記錄板。今晚這一頁下面，還有一頁，也寫着十四。再下面一頁，也是。
 每一頁，都是你的字。
 @fade out 2.5
 @scene night
+@have board
 @bus hold
 @title 第二晚｜上層十四人
 凌晨一點五十分。尾班車還有兩分鐘開出。
@@ -167,6 +179,7 @@
 司機：對數了。下車吧。
 @fade out 2.5
 @scene next
+@lose board
 @riders gone
 @bus hold
 @title 第二晚｜上層零人

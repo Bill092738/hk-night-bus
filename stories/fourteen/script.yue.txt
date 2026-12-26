@@ -1,6 +1,7 @@
 # 粵語配音稿：照口語寫，字幕仍然用 script.txt。順序、指令、人名都要跟 script.txt 一樣。
 
 @scene night
+@have board
 @bus hold
 @title N73 尾班車｜上層十四人
 凌晨一點五十分。尾班車仲有兩分鐘就開。
@@ -29,16 +30,19 @@
 * 十四個 -> all
 
 == seven ==
+@have board 7
 有七個人。你喺塊板上面寫低咗。
 @goto counted
 
 == eight ==
 @set self 1
+@have board 8-7
 你寫咗個八字，諗咗一諗，又劃走咗。稽查唔計係乘客。
 總共七個人。
 @goto counted
 
 == all ==
+@have board 7
 你再數多次。七個。十四，係司機條數。
 
 == counted ==
@@ -108,6 +112,12 @@
 人落咗車，個倒影冇落到。
 @look 0 0 2
 七加七，十四。司機冇寫錯。
+@if self >= 1 -> struck
+@have board 7-14
+@goto written
+== struck ==
+@have board 8-7-14
+== written ==
 你將「十四」寫咗喺塊板度。數得出嚟嘅嘢，就冇乜好驚。
 草帽客：你寫少咗一個。
 @look -78 0 2
@@ -136,10 +146,12 @@
 == fourteen ==
 司機：十四。同琴晚一樣。
 司機：你都同琴晚一樣。
+@have board all
 你低頭睇吓塊記錄板。今晚呢一頁下面，仲有一頁，又係寫住十四。再下面嗰頁，都係。
 每一頁，都係你自己寫嘅字。
 @fade out 2.5
 @scene night
+@have board
 @bus hold
 @title 第二晚｜上層十四人
 凌晨一點五十分。尾班車仲有兩分鐘就開。
@@ -166,6 +178,7 @@
 司機：啱數喇。落車啦。
 @fade out 2.5
 @scene next
+@lose board
 @riders gone
 @bus hold
 @title 第二晚｜上層零人

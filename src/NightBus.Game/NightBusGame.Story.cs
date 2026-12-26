@@ -43,6 +43,8 @@ public sealed partial class NightBusGame : IStage
 
     void IStage.Show(Riders riders) => _riders = riders;
     void IStage.Vanish(string who) => _vanished.Add(who);
+    void IStage.Have(string thing, string page) => _bag.Have(thing, page);
+    void IStage.Lose(string thing) => _bag.Lose(thing);
 
     /// <summary>The scene's people who are not part of the street.</summary>
     private void StandLoose()
@@ -80,6 +82,7 @@ public sealed partial class NightBusGame : IStage
             _story = new(story, this) { Auto = _o.Unattended };
             (_page, _atTitle, _log, _panel, _hold) = (Page.None, false, false, false, null);
             _sound.Hush();
+            _bag.Reset();
             _sound.StoryVoices = Path.Combine(_story.Story.Folder, "voice");
             if (save?.Find(story) is { } mark)
             {
@@ -120,7 +123,8 @@ public sealed partial class NightBusGame : IStage
             (_yaw, _pitch) = (t.Yaw + (t.ToYaw - t.Yaw) * e, t.Pitch + (t.ToPitch - t.Pitch) * e);
             _turn = k < 1 ? t with { T = k } : null;
         }
-        if (_story == null || _log) return;
+        // Whoever looks into the bag while a line stands there takes their time over it.
+        if (_story == null || _log || _bag.Open && Spoken) return;
         try { _story.Update(dt); }
         catch (StoryException e) when (!_o.Unattended) { Broken(e); return; }
         if (_o.Unattended && _story.Choice != null && (_choiceAge += dt) > 2.4f) { _choiceAge = 0; _story.Pick(0); }

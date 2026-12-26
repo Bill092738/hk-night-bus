@@ -102,6 +102,11 @@ public sealed class Sound : IDisposable
 
     public void CarDoor(Settings s, bool open) => Once(open ? "car_open" : "car_shut", Loudness(s.SoundVolume) * (open ? .35f : .55f));
 
+    public void Zip(Settings s, bool open) => Once(open ? "zip_open" : "zip_shut", Loudness(s.SoundVolume) * .28f);
+
+    /// <summary>Something moves in the bag, or the bag itself.</summary>
+    public void Rustle(Settings s) => Once("rustle", Loudness(s.SoundVolume) * .16f);
+
     /// <summary>The card reader by the driver.</summary>
     public void Tap(Settings s) => Once("tap", Loudness(s.SoundVolume) * .5f);
 

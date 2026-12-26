@@ -2,6 +2,7 @@
 # People, places and words are new.
 
 @scene night
+@have board
 @bus hold
 @title N73, last bus｜Fourteen Upstairs
 Ten to two in the morning. The last bus leaves in two minutes.
@@ -30,16 +31,19 @@ How many are there upstairs?
 * Fourteen -> all
 
 == seven ==
+@have board 7
 Seven. You write it on the board.
 @goto counted
 
 == eight ==
 @set self 1
+@have board 8-7
 You write eight, think again, and cross it out. An inspector is not a passenger.
 Seven.
 @goto counted
 
 == all ==
+@have board 7
 You count again. Seven. Fourteen is the driver's number.
 
 == counted ==
@@ -109,6 +113,12 @@ In the windows on the left, seven more.
 The people got off. Their reflections did not.
 @look 0 0 2
 Seven and seven is fourteen. The driver had it right.
+@if self >= 1 -> struck
+@have board 7-14
+@goto written
+== struck ==
+@have board 8-7-14
+== written ==
 You write fourteen on the board. A thing that can be counted is nothing to be afraid of.
 Straw Hat: You missed one.
 @look -78 0 2
@@ -137,10 +147,12 @@ Driver: Finished? How many upstairs?
 == fourteen ==
 Driver: Fourteen. Same as last night.
 Driver: And so are you.
+@have board all
 You look down at the board. Under tonight's page there is another, and it says fourteen. So does the one under that.
 Every page is in your handwriting.
 @fade out 2.5
 @scene night
+@have board
 @bus hold
 @title The second night｜Fourteen Upstairs
 Ten to two in the morning. The last bus leaves in two minutes.
@@ -167,6 +179,7 @@ He writes fifteen on his sheet and draws a line under it.
 Driver: That adds up. Off you go.
 @fade out 2.5
 @scene next
+@lose board
 @riders gone
 @bus hold
 @title The second night｜Nobody Upstairs

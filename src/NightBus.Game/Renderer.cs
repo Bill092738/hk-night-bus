@@ -15,7 +15,7 @@ public readonly record struct BusState(float Doors, int LedRow, float[] Signals,
 public readonly record struct BusPose(Vector3 Pos, Vector3 Right, Vector3 Up, Vector3 Forward, float S, float Speed);
 
 /// <summary>Frame order: street, fog, halos, rain, then (inside) cabin and wet glass, then bloom and grading.</summary>
-public sealed class Renderer : IDisposable
+public sealed partial class Renderer : IDisposable
 {
     private const int MaxRoadLights = 32, BloomLevels = 6;
 
@@ -206,6 +206,7 @@ public sealed class Renderer : IDisposable
         Size = (w, h, scale, mirrors);
         scale = Math.Min(scale, 8192f / Math.Max(w, h));
         foreach (var t in Targets()) t?.Dispose();
+        _things = null;
         int rw = (int)(w * scale), rh = (int)(h * scale);
         RenderTarget2D Hdr(int x, int y, DepthFormat d = DepthFormat.None) => new(_gd, Math.Max(x, 1), Math.Max(y, 1), false, SurfaceFormat.HalfVector4, d);
         _scene = Hdr(rw, rh, DepthFormat.Depth24);
@@ -220,7 +221,7 @@ public sealed class Renderer : IDisposable
         Output = new(_gd, w, h, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);     // the words are laid over it later
     }
 
-    private IEnumerable<RenderTarget2D?> Targets() => [_scene, _depth, _fogged, _cabin, .. _mirrors, .. _down, .. _up, Output];
+    private IEnumerable<RenderTarget2D?> Targets() => [_scene, _depth, _fogged, _cabin, .. _mirrors, .. _down, .. _up, _things, Output];
 
     // MonoGame drops uniforms the compiler optimised away, so a missing name is not an error here.
     private static void Set(Effect e, string n, float v) => e.Parameters[n]?.SetValue(v);

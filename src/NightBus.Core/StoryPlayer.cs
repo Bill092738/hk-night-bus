@@ -24,6 +24,9 @@ public interface IStage
     void Show(Riders riders) { }
     /// <summary>Take a loose bystander of the scene away.</summary>
     void Vanish(string who) { }
+    /// <summary>Something in the player's bag, turned to one of its pages.</summary>
+    void Have(string thing, string page) { }
+    void Lose(string thing) { }
     /// <summary>Say a line of the script aloud, counting from 0. Returns how many seconds it takes, 0 if it is not to be heard.</summary>
     float Speak(int line) => 0;
     /// <summary>The story could be taken up again from here: the stage as it is now, and this step next.</summary>
@@ -215,6 +218,8 @@ public sealed class StoryPlayer(Story story, IStage stage)
                 break;
             case "riders": stage.Show(Enum.Parse<Riders>(first, true)); break;
             case "vanish": stage.Vanish(first); break;
+            case "have": stage.Have(first, d.Args.Length > 1 ? d.Args[1] : ""); break;
+            case "lose": stage.Lose(first); break;
             case "fade":
                 _wait = d.Number(1, DefaultFade);
                 stage.Fade(first == "in", _wait);

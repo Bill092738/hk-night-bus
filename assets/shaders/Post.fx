@@ -79,6 +79,19 @@ float4 FinalPS(VOut i) : COLOR0
     return float4(pow(saturate(c), 1 / Gamma) * Fade, 1);
 }
 
+// While the bag is open: the picture blurs and darkens, and a little warm light stays in the middle. Laid over the sharp
+// one, whose share is the alpha.
+float Blurred; float Darker; float Warm;
+float4 DimPS(VOut i) : COLOR0
+{
+    float3 c = tex2D(TexS, i.uv).rgb * Blurred * Darker;
+    float2 q = (i.uv - float2(0.5, 0.45)) * float2(Texel.y / Texel.x, 1);
+    c += float3(0.105, 0.075, 0.045) * Warm * exp(-dot(q, q) * 9);
+    c += (hash2(i.uv * float2(1913, 1077) + frac(Time * 7.13) * 91) - 0.5) * 0.012 * Blurred;      // or the dark would show steps
+    return float4(max(c, 0), (1 - Blurred) * Darker);
+}
+
+technique Dim { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 DimPS(); } }
 technique Night { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 NightPS(); } }
 technique Copy { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 CopyPS(); } }
 technique Fog { pass P0 { VertexShader = compile vs_3_0 VS(); PixelShader = compile ps_3_0 FogPS(); } }

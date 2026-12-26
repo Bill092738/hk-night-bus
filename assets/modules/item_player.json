@@ -1,0 +1,18 @@
+{
+  "id": "item_player",
+  "size": [
+    0.111,
+    0.153,
+    0.026
+  ],
+  "triangles": 11402,
+  "type": "item",
+  "tags": [
+    "bag"
+  ],
+  "tier": "A",
+  "faces": [
+    "all"
+  ],
+  "weight": 1.0
+}

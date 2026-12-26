@@ -21,6 +21,27 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-26 · In the bag
+
+### Added
+
+- A bag with five places. Q opens it: the picture blurs and darkens, and what is
+  in it floats in front of the eyes. The wheel goes from one to the next, Space
+  takes a thing out to turn it about with the mouse. The bus drives on meanwhile.
+  It works on the bus, on foot, in a taxi and in stories, where a line that is
+  on the screen waits until one looks up again.
+- Everybody carries a music player of about 2005, with earphones on a cord. Its
+  screen is lit, but it does not play anything yet.
+- Everybody also has two keys on a ring, one of brass and one of nickel.
+- In "Fourteen Upstairs" the inspector has the clipboard on which the passengers
+  are counted. What is written on it follows the story and the answers given.
+- For authors: `@have board 7` and `@lose board` in a script.
+
+### Changed
+
+- The key for pictures, F12, is no longer among the hints during a ride. It
+  still works.
+
 ## 2026-12-26 · Change here
 
 ### Added

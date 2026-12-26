@@ -92,6 +92,7 @@ The keys that work are listed along the bottom of the picture; the settings can 
 | W A S D | Walk, at the terminus; Shift hurries, Space takes the nearest bus |
 | E / click | Use what the dot is on: a bus door, the door of a taxi and its driver, the board, the stairs, a seat. Space while walking sits down at once |
 | F | Get off at an interchange, to change to the bus in front |
+| Q | The bag: the wheel, ← → or 1–5 choose, Space or a click takes a thing out, the mouse turns it, Q puts it back |
 | C | Watch from the street |
 | Space | Stop or start the bus |
 | R | Weather: automatic, clear, light, moderate, heavy, storm |
@@ -109,6 +110,7 @@ In a story:
 | Space, Enter, click | Go on |
 | ↑ ↓, wheel, 1–4 | Choose |
 | A / L | Go on by itself / what has been said |
+| Q | The bag; the line waits |
 | Esc | Menu |
 
 ## Command line

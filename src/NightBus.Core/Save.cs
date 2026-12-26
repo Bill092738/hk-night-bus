@@ -23,6 +23,8 @@ public sealed record StageState
     public Riders? Riders { get; init; }
     /// <summary>Bystanders the script has taken away.</summary>
     public List<string>? Vanished { get; init; }
+    /// <summary>What a script has put into the bag, and the page it shows.</summary>
+    public Dictionary<string, string>? Bag { get; init; }
     /// <summary>The script has faded the picture to black.</summary>
     public bool Dark { get; init; }
 }

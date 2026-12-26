@@ -109,6 +109,9 @@ public sealed class Script
                 "wait" => a.Length == 1 && Num(0, 0, 600) || One("drive") || a.Length == 2 && (a[0] == "stop" || a[0] == "at" && Num(1, 0)) ? null : "@wait seconds, @wait stop name, @wait at metres, or @wait drive",
                 "riders" => a.Length == 1 && Enum.GetNames<Riders>().Any(x => x.Equals(a[0], StringComparison.OrdinalIgnoreCase)) ? null : "@riders all, glass or gone",
                 "vanish" => a.Length == 1 && scenes.Values.Any(x => x.People.Any(p => p.Loose && p.Who == a[0])) ? null : "@vanish takes somebody of a scene's people who has \"loose\": true",
+                "have" => a.Length is 1 or 2 && Thing.Find(a[0]) is { } t && t.PageOf(a.Length > 1 ? a[1] : "") >= 0 ? null
+                    : $"@have takes a thing and one of its pages: {string.Join(", ", Thing.All.SelectMany(t => t.Pages.Select(p => $"{t.Id} {p.Key}".Trim())))}",
+                "lose" => a.Length == 1 && Thing.Find(a[0]) != null ? null : $"@lose takes a thing: {string.Join(", ", Thing.All.Select(t => t.Id))}",
                 "end" => a.Length == 0 ? null : "@end stands alone",
                 _ => $"there is no @{w[0]}",
             };

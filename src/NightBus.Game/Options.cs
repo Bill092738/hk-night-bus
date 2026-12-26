@@ -28,6 +28,8 @@ public sealed class Options
     public bool Tour, Ramen;
     /// <summary>Changes buses at the interchange by itself.</summary>
     public bool Transfer;
+    /// <summary>The bag: open, held, tour, or a thing in the hand with its page, board:7.</summary>
+    public string? Bag;
     /// <summary>Asked for a place to be, so the main menu is skipped.</summary>
     public bool Direct;
     /// <summary>For the player's screen; null takes the saved value, or 1 without a window.</summary>
@@ -64,6 +66,7 @@ public sealed class Options
           --lanes             begin on foot and walk through the back lanes by itself
           --ramen             begin on foot and walk into the ramen shop by itself
           --transfer          get off at the interchange and change buses by itself; needs --km shortly before it
+          --bag HOW           open, held (the first thing), tour (a clip of all of it), or a thing and its page: board:7-14
           --walk ID           walk from --seat to this seat; --glide does it without view bobbing
           --hints PLACE       key hints at the bottom, top or off (off without a window); --dot shows the dot in the middle
           --brightness        start on the brightness page; --gamma X sets it for this run (default 1, or as saved)
@@ -123,6 +126,7 @@ public sealed class Options
                     case "--lanes": o.Tour = o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--ramen": o.Ramen = o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--transfer": o.Transfer = o.Direct = true; break;
+                    case "--bag": o.Bag = Next() is var how && (how is "open" or "held" or "tour" || Core.Thing.Find(how.Split(':')[0]) is { } thing && thing.PageOf(how.Contains(':') ? how.Split(':', 2)[1] : "") >= 0) ? how : throw new FormatException("--bag open, held, tour, or a thing: " + string.Join(", ", Core.Thing.All.SelectMany(t => t.Pages.Select(p => p.Key == "" ? t.Id : $"{t.Id}:{p.Key}")))); break;
                     case "--n28": o.Fixed = true; break;
                     case "--dot": o.Dot = true; break;
                     case "--glide": o.Glide = true; break;

@@ -11,7 +11,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/"
 SOURCES = {"car_open": "dev/86229", "car_shut": "dev/50698", "heavy_rain": "dev/380153", "patter": "eval/238016", "car_roof": "dev/369492", "bus_inside": "dev/379379", "bus_outside": "dev/379383", "door_open": "dev/379372",
-           "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "step1": "dev/32635", "step2": "dev/32642", "step3": "dev/32643", "step4": "dev/32644", "city": "eval/344573"}
+           "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "zip_open": "eval/334984", "zip_shut": "eval/334983", "rustle": "dev/180686", "step1": "dev/32635", "step2": "dev/32642", "step3": "dev/32643", "step4": "dev/32644", "city": "eval/344573"}
 RATE = 44100
 rng = np.random.default_rng(28)
 
@@ -101,6 +101,7 @@ def main(d):
         k = shape(x(f"step{i}"), [(50, -18), (110, 0), (3500, 0), (9000, -14)]); k = k[max(0, np.argmax(np.abs(k) > .08 * np.abs(k).max()) - 150):][:int(.42 * RATE)]
         save(f"step{i}", ends(k, .002, .12), peak=.7)
     car(d)
+    bag(d)
     made()
 
 
@@ -109,6 +110,17 @@ def car(d):
     for name, long in (("car_open", .9), ("car_shut", .8)):
         y = shape(load(d, name), [(40, -18), (80, 0), (6000, 0), (14000, -10)]); at = int(np.argmax(np.abs(y))); a = max(0, at - int((.35 if name == "car_open" else .12) * RATE))
         save(name, ends(y[a:a + int(long * RATE)], .01, .25), peak=.7)
+
+
+def bag(d):
+    """The bag: its zip, and something moving in it."""
+    for name in ("zip_open", "zip_shut"):
+        y = shape(load(d, name), [(60, -24), (200, 0), (7000, 0), (15000, -8)]); on = np.flatnonzero(np.abs(y) > .08 * np.abs(y).max())
+        y = y[max(0, on[0] - 400):on[-1] + 2000]; save(name, ends(y[:int(.75 * RATE)], .01, .12), peak=.6)
+    # The liveliest third of a second that is not the loudest: cloth, not something knocking about.
+    y = shape(load(d, "rustle"), [(80, -24), (300, 0), (7000, 0), (15000, -8)]); n = int(.34 * RATE)
+    parts = [y[i:i + n] for i in range(0, len(y) - n, n // 3)]; loud = np.array([np.sqrt((p ** 2).mean()) for p in parts]); peaky = np.array([np.abs(p).max() for p in parts]) / np.maximum(loud, 1e-9)
+    save("rustle", ends(parts[int(np.argmin(np.where(loud > np.median(loud), peaky, 1e9)))], .04, .20), peak=.6)
 
 
 def made():
