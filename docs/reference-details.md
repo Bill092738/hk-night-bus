@@ -124,6 +124,52 @@ the "this is Hong Kong" signal from the top deck.
   laundry poles (晾衫竹) outside windows, metal grille doors, shoes and
   potted plants in the corridor, green litter bins.
 
+## Seasonal: a Christmas night, 2005
+
+Added 2026-12-25. If the game ever gets a December variant, this is
+what the harbourfront actually looked like that month — and the traps.
+
+- [ ] **Tsim Sha Tsui East facade lights** (尖東聖誕燈飾): running since
+  the early 1980s, organised by the Tsim Sha Tsui East Property
+  Developers Association. The 2005 look is individual tungsten bulbs
+  strung on a wire grid across curtain-glass facades, forming static
+  motifs — Christmas trees, angels, snowmen, reindeer — in warm
+  incandescent colours. Not an LED video wall and not projection
+  mapping: the shift to LED came from the late 2000s, motion graphics
+  much later. Individual bulbs should stay visible as points.
+  Sources: https://zolimacitymag.com/hong-kongs-skyline-icon-faded-glory-tsim-sha-tsui-east/
+  and https://sc.isd.gov.hk/gb/www.info.gov.hk/gia/general/201311/07/P201311070460.htm
+- [ ] **A Symphony of Lights** (幻彩詠香江): launched 17 January 2004,
+  nightly at 20:00. Trap: through most of 2005 it was Hong Kong Island
+  only — 18 buildings on the north shore (Central/Admiralty/Wan Chai),
+  watched from the Tsim Sha Tsui promenade, with music and Cantonese
+  narration played on the TST waterfront near the Cultural Centre in
+  its first month. The Kowloon side (including Tsim Sha Tsui Centre)
+  only joined on 23 December 2005. So a 2005 night bus sees lasers and
+  searchlights across the harbour, not on its own side — except in the
+  last week of the year.
+  Sources: http://www.tourism.gov.hk/resources/tc_chi/paperreport_doc/press/2004-01-15/ASL-Launch-press_c.pdf
+  and https://zh.wikipedia.org/wiki/%E5%B9%BB%E5%BD%A9%E8%A9%A0%E9%A6%99%E6%B1%9F
+- [ ] **WinterFest Santa's Town** (香港繽紛冬日節): in 2005 it ran
+  25 November–2 January, with a Santa's Town set up in Statue Square
+  Gardens and Chater Garden, Central — decorative lighting on the
+  structures and trees, a tall outdoor Christmas tree, and a wishing
+  corridor hung with wish cards in Chater Garden. A cross-harbour
+  backdrop detail, not a TST one.
+  Source: https://www.info.gov.hk/gia/general/200602/15/P200602150185.htm
+- [ ] **Park Lane Shopper's Boulevard** (栢麗購物大道, Nathan Road):
+  the 2005 Christmas lighting theme was "Season's Greetings at Park
+  Lane" — about 1,100 feet of festive decoration along the arcade with
+  a 3 m castle, bubbles, Christmas characters and gift motifs, switched
+  on 29 November 2005. The arcade has done this every year since it
+  was completed in 1986, so a decorated Nathan Road arcade frontage is
+  correct for any December scene.
+  Source: https://www.urban.com.hk/eng/news/2005-11-29.pdf
+- [ ] **Season rhythm**: facade displays go up in November, stay until
+  early January, then are replaced by Chinese New Year decorations.
+  A December street and a February street wear different lights on the
+  same buildings.
+
 ## Period guardrails (2005)
 
 - No smartphones, QR codes, LED video walls (already in CLAUDE.md).
