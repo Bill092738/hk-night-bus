@@ -24,6 +24,8 @@ public sealed class Options
     public char? Bay;
     /// <summary>The taxi to sit in, 1 to 3.</summary>
     public int? Taxi;
+    /// <summary>A walk through the back lanes by itself.</summary>
+    public bool Tour;
     /// <summary>Asked for a place to be, so the main menu is skipped.</summary>
     public bool Direct;
     /// <summary>For the player's screen; null takes the saved value, or 1 without a window.</summary>
@@ -57,6 +59,7 @@ public sealed class Options
           --platform          begin on foot at the terminus; --board also gets on by itself and takes the seat of --walk or --seat
           --hub               begin on foot by the board; --bay A to E also walks to that bay and gets on
           --taxi N            begin in the back of a taxi, 1 to 3; with --board get in first
+          --lanes             begin on foot and walk through the back lanes by itself
           --walk ID           walk from --seat to this seat; --glide does it without view bobbing
           --hints PLACE       key hints at the bottom, top or off (off without a window); --dot shows the dot in the middle
           --brightness        start on the brightness page; --gamma X sets it for this run (default 1, or as saved)
@@ -113,6 +116,7 @@ public sealed class Options
                     case "--hub": o.Hub = o.Platform = o.Direct = true; break;
                     case "--bay": o.Bay = Next().ToUpperInvariant() is [>= 'A' and <= 'E'] b ? b[0] : throw new FormatException("--bay A to E"); o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--taxi": o.Taxi = int.Parse(Next()) is >= 1 and <= 3 and var cab ? cab : throw new FormatException("--taxi 1 to 3"); o.Platform = o.Direct = true; break;
+                    case "--lanes": o.Tour = o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--n28": o.Fixed = true; break;
                     case "--dot": o.Dot = true; break;
                     case "--glide": o.Glide = true; break;

@@ -97,8 +97,9 @@ public sealed partial class NightBusGame
     {
         var at = _stroll!.At;
         float door = Terminus.Stop(Goal) + BusStop.FrontDoor, kerb = Terminus.Kerb(Goal);
-        Vector2[] Trail = [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
-        if (_ledTo < Trail.Length && Vector2.Distance(at, Trail[_ledTo]) < .3f) _ledTo++;
+        Vector2[] Trail = _o.Tour ? StreetLayout.LaneTour : [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
+        if (_ledTo < Trail.Length && Vector2.Distance(at, Trail[_ledTo]) < (_o.Tour ? .6f : .3f)) _ledTo++;
+        if (_o.Tour && _ledTo == Trail.Length) return 0;
         // At the end of it, face the door.
         var to = _ledTo < Trail.Length ? Trail[_ledTo] - at : new(1, -.15f);
         float turn = MathF.IEEERemainder(MathF.Atan2(to.X, to.Y) - _yaw, 2 * MathF.PI);

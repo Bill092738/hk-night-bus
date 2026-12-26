@@ -23,6 +23,7 @@ An invented place. Its order comes from Hong Kong's older open-air termini, its 
 | People and buses | Newer interchanges are laid out to keep them apart | Railings behind every platform; one zebra in front of each bus, where the driver sees it |
 | Several routes, one place | Bays named by letters (A1 to I) or numbers (1 to 14, counted from the entrance) | A to E, counted from where people arrive |
 | Signs | Shinjuku: four areas by letter and colour, a board with time, destination and bay | Letter and colour on the lightbox, along the kerb and on lines on the ground; a board with a map |
+| Around it | Shops along the pavement, back lanes with fire doors, air conditioners and shrines, planters faced with small white mosaic from the 1970s to the 1990s | Three shops with an inside, two lanes of 3 m that meet behind a block, flower beds of 25 mm mosaic; the plan is invented |
 | Changing | Taxi stand, ferry and railway next to the buses | Signs overhead to the taxi rank, the ferry, the railway and the old street; one can sit in the taxis, the others cannot be used yet |
 
 What the sources do not say, and is made up: the lines on the ground, the size of the signs, where exactly the crossings are.

@@ -68,7 +68,7 @@ public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int 
 /// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
 public sealed partial class StreetLayout
 {
-    public const int GeneratorVersion = 12;
+    public const int GeneratorVersion = 13;
     public const float FlankDepth = 12;
     // The edges of the terminus, metres from the way of the bus. Water starts beyond the quay.
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
@@ -822,7 +822,7 @@ public sealed partial class StreetLayout
         float x0 = FacadeX(District.OldTown) + FlankDepth, in0 = Terminus.EntryX - Terminus.EntryHalf, in1 = Terminus.EntryX + Terminus.EntryHalf;
         Row(P(x0, 0, SeafrontTo), o.Right, -o.Forward, 18, 9001, 5, 10);
         Row(P(-x0, 0, SeafrontTo), -o.Right, -o.Forward, 5, 9002, 5, 10);
-        Row(P(TerminusLeft, 0, SeafrontTo), -o.Forward, o.Right, 50, 9003, 5, 9);
+        BuildLanes();
         Row(P(in0 - 6, 0, TerminusBack), o.Right, o.Forward, 2, 9004, 4, 8);
         Row(P(in1, 0, TerminusBack), o.Right, o.Forward, 8, 9005, 4, 8);
         Row(P(in0, 0, TerminusBack - 9), -o.Forward, o.Right, 10, 9006, 4, 8);
@@ -969,7 +969,7 @@ public sealed partial class StreetLayout
         for (int i = 0; i < 12; i++)
         {
             var r = Rand.For(Seed, Layer.Skyline, 3000 + i);
-            Towers.Add(new(o.At(TerminusLeft - r.Int(24, 50), -3, -40 + i * 13), r.Int(14, 20), r.Int(11, 13), r.Int(45, 110), r.Int(0, 9999)));
+            Towers.Add(new(o.At(TerminusLeft - r.Int(54, 80), -3, -40 + i * 13), r.Int(14, 20), r.Int(11, 13), r.Int(45, 110), r.Int(0, 9999)));
         }
         // Beyond the last bend, so the street never ends in empty sky.
         var e = Path.At(Length);

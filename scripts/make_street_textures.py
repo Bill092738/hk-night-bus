@@ -103,3 +103,11 @@ im = Image.open(PICTURES / "plate_white.jpg").convert("L").resize((1024, 512), I
 Y, X = np.mgrid[0:512, 0:1024]; rnd = np.random.default_rng(3); n = np.asarray(Image.fromarray((rnd.random((6, 64)) * 255).astype(np.uint8)).resize((1024, 512), Image.BICUBIC)) / 255.
 dark = np.clip((low - g) / 60, 0, .5) + .30 * np.clip((Y - 400) / 112, 0, 1) ** 1.5 * (.5 + n) + .16 * np.clip(1 - np.minimum(X, 1023 - X) / 90, 0, 1) ** 1.5 + .14 * np.clip(1 - Y / 60, 0, 1) + .07 * n
 Image.fromarray(np.dstack([np.full((512, 1024), 10), np.full((512, 1024), 9), np.full((512, 1024), 7), np.clip(dark * 255, 0, 200)]).astype(np.uint8), "RGBA").save(A / "textures/sign_wear.png", optimize=True)
+
+# --- small square mosaic, 25 mm, for the flower beds: one metre of it. Glazed white, no two quite alike, dark in the joints, some gone -----
+n = 40; px = 1024; rnd = np.random.default_rng(12); Y, X = np.mgrid[0:px, 0:px]; cx, cy = X * n // px, Y * n // px; u, v = X * n / px % 1, Y * n / px % 1
+tone = (rnd.normal(.90, .035, (n, n)) - .30 * (rnd.random((n, n)) < .012))[cy, cx] - .10 * (rnd.random((n, n)) < .05)[cy, cx]
+edge = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)); tile = np.clip((edge - .035) / .05, 0, 1); shine = .05 * np.clip(1 - np.hypot(u - .3, v - .3) * 2.6, 0, 1)
+stain = np.asarray(Image.fromarray((rnd.random((7, 7)) * 255).astype(np.uint8)).resize((px, px), Image.BICUBIC)) / 255.; stain = (stain + stain[::-1] + stain[:, ::-1] + stain[::-1, ::-1]) / 4
+a = (tone + shine) * tile + .46 * (1 - tile); a *= .90 + .16 * stain
+Image.fromarray((np.clip(a, 0, 1)[..., None] * [255, 254, 248]).astype(np.uint8)).save(A / "textures/mosaic.jpg", quality=88)

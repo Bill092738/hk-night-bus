@@ -32,6 +32,7 @@ MATERIALS = {
     "dt_paint": (1, 1, 1), "dt_lit": (1, 1, 1),        # cells of details.png: painted, or lit from inside
     "bin_purple": (.20, .09, .24), "post_green": (.05, .26, .14),
     "leaf_green": (.11, .26, .10), "leaf_dark": (.055, .14, .05), "pot_clay": (.46, .22, .14), "wood_old": (.32, .20, .11),
+    "mosaic": (.80, .80, .76), "mosaic_green": (.10, .30, .24), "soil": (.055, .038, .024), "petal": (.62, .10, .22), "shrine_red": (.46, .035, .025), "shrine_gold": (.62, .42, .08), "fruit": (.70, .28, .02),
     "plastic_blue": (.14, .28, .50), "plastic_red": (.52, .12, .10), "sign_blue": (.06, .22, .56),
     "van_white": (.52, .52, .49), "lorry_box": (.40, .43, .44), "lorry_blue": (.05, .13, .30), "mini_cream": (.60, .55, .40), "mini_red": (.46, .03, .025), "mini_window": (.55, .60, .50),
     "taxi_red": (.50, .025, .02), "taxi_silver": (.50, .51, .52),

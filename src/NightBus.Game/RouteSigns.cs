@@ -145,9 +145,10 @@ public static class RouteSigns
                 Wear(x + 4, 4, 248, 504, .8f);
             }
         }));
-        Keep("plates", Sheet(512, 128 * Math.Max(1, route.Junctions.Count), () =>
+        (string Name, string English)[] plates = [.. route.Junctions.Select(j => (j.Name, j.English)), .. StreetLayout.LaneNames];
+        Keep("plates", Sheet(512, 128 * plates.Length, () =>
         {
-            for (int i = 0; i < route.Junctions.Count; i++)
+            for (int i = 0; i < plates.Length; i++)
             {
                 int y0 = i * 128, yc = y0 + 64;
                 // Pointed arrow ends (H2206D pattern) with black border, white ground, fictional house numbers.
@@ -167,7 +168,7 @@ public static class RouteSigns
                 int lo = 1 + i * 20;
                 Text($"{lo}", 26, 76, yc - 20, 48, Ink); Text($"{lo + 17}", 26, 76, yc + 20, 48, Ink);
                 Text($"{lo + 19}", 26, 436, yc - 20, 48, Ink); Text($"{lo + 39}", 26, 436, yc + 20, 48, Ink);
-                Text(route.Junctions[i].English.ToUpperInvariant(), 38, 256, y0 + 38, 290, Ink); Text(route.Junctions[i].Name, 56, 256, y0 + 86, 290, Ink);
+                Text(plates[i].English.ToUpperInvariant(), 38, 256, y0 + 38, 290, Ink); Text(plates[i].Name, 56, 256, y0 + 86, 290, Ink);
             }
         }));
 
@@ -211,6 +212,7 @@ public static class RouteSigns
             void Area(float x, float s0, float x1, float s1, Color c) => Fill(MX(x), MY(s1), (x1 - x) * KX + 1, (s1 - s0) * KY + 1, c);
             Color ground = new(42, 52, 68), kerb = new(112, 120, 130);
             Area(-31, -42, 9, 105, ground); Area(9, -42, 13, 97, kerb); Area(13, -42, 22, 97, new(20, 62, 92)); Area(Terminus.EntryX - 3.6f, -50, Terminus.EntryX + 3.6f, -42, ground);
+            foreach (var p in StreetLayout.Passages.Where(p => p.X1 == StreetLayout.TerminusLeft)) Area(-35, p.Y0, -31, p.Y1, kerb);
             for (float s = Terminus.To(Terminus.Bays - 1); s < Terminus.Front; s++) Area(-31, s, Terminus.Forecourt(s), s + 1, kerb);
             for (int i = 0; i < Terminus.Bays; i++)
             {

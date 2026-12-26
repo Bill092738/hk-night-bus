@@ -122,6 +122,7 @@ public static partial class Street
         Area(-60, 80, StreetLayout.QuayS + 4, Route.SeafrontTo, .002f, road, Kind.Road);
         for (int i = 0; i < Terminus.Bays; i++) Area(Terminus.Rear(i), Terminus.Kerb(i), Terminus.From(i), Terminus.To(i), StreetLayout.KerbHeight, pave, Kind.Pavement);
         for (float s = Terminus.To(Terminus.Bays - 1); s < Terminus.Front; s += 2) Area(StreetLayout.TerminusLeft, Terminus.Forecourt(s), s, s + 2, StreetLayout.KerbHeight, pave, Kind.Pavement);
+        foreach (var p in StreetLayout.Passages) Area(p.X0, p.X1, p.Y0, p.Y1, StreetLayout.KerbHeight, pave, Kind.Pavement);
         Area(StreetLayout.PromenadeFrom, StreetLayout.QuayX, StreetLayout.TerminusBack, StreetLayout.QuayS + 4, StreetLayout.KerbHeight, pave, Kind.Pavement);
         Area(StreetLayout.QuayX, 300, -260, StreetLayout.QuayS, -.4f, new(.02f, .03f, .045f), Kind.Water);
     }
@@ -173,6 +174,15 @@ public static partial class Street
             Face(at - across * 2.7f - m.Facing * .52f + Vector3.UnitY * 2.44f, across * 5.4f, m.Facing * .08f, new(1, .86f, .66f), Kind.Glow, 5);
             Face(at - across * 2.28f - m.Facing * .9f + Vector3.UnitY * .4f, across * 1.2f, Vector3.UnitY * 1.8f, m.Seed / 6 % 2 == 0 ? new(.06f, .42f, .36f) : new(.18f, .16f, .52f), Kind.Glow, .8f);
             Light(at - m.Facing * .4f + Vector3.UnitY * 2.3f, 4, 1, 0);
+        }
+        else if (n.StartsWith("bed_"))
+        {
+            // The white wall of a flower bed, and what grows in it.
+            var (hx, hz) = n switch { "bed_long" => (3.2f, 1.15f), "bed_round" => (1.45f, 1.45f), _ => (1.2f, .75f) };
+            Box(at + Vector3.UnitY * .23f, hx * m.Scale.X, .23f, hz * m.Scale.X, new(.36f, .36f, .34f)); Box(at + Vector3.UnitY * .6f, (hx - .35f) * m.Scale.X, .16f, (hz - .35f) * m.Scale.X, new(.022f, .045f, .022f));
+            foreach (float x in n == "bed_long" ? (float[])[-1.6f, 1.7f] : [0])
+                foreach (var d in (Vector3[])[across, m.Facing, Vector3.Normalize(across + m.Facing), Vector3.Normalize(across - m.Facing)])
+                    Face(at + across * x + Vector3.UnitY * 2.6f, d * 1.2f + Vector3.UnitY * 1.3f, -d * 1.2f + Vector3.UnitY * 1.3f, new(.022f, .050f, .022f), Kind.Plain);
         }
         else if (n == "st_tree")
         {

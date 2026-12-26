@@ -75,6 +75,7 @@ public sealed partial class Street : IDisposable
         "shop" => ("Shop", "shopfronts"),
         "wall" => ("Surface", "plaster"),
         "tile" => ("Surface", "tiles"),
+        "mosaic" or "mosaic_green" => ("Surface", "mosaic"),
         "shutter" => ("Surface", "shutter"),
         "awning" or "awning_red" or "cloth_a" or "cloth_b" or "cloth_c" => ("Surface", "fabric"),
         "metal" or "metal_green" or "metal_dark" or "steel" or "rust" => ("Surface", "metal"),
@@ -109,6 +110,8 @@ public sealed partial class Street : IDisposable
                 foreach (int side in (int[])[-1, 1])
                     if (j.Opens(side)) jobs.Add(o => SideStreet(o, j, side, Near(j.S)));
         jobs.Add(o => Terminus(o, Near));
+        foreach (var p in StreetLayout.Passages) jobs.Add(o => LaneGround(o, p, Near((p.Y0 + p.Y1) / 2)));
+        foreach (var b in _l.Bulbs) jobs.Add(o => WallLamp(o, b, Near(SectionOf(b.Pos))));
         if (_l.Route.Highway is { } way) Highway(jobs, way, Near);
         Bridges(jobs, Near);
         foreach (var m in _l.Markings) jobs.Add(o => Paint(o, m, Near(m.On is { } f ? SectionOf(f.At(m.X, 0, m.S)) : m.S)));
@@ -176,6 +179,7 @@ public sealed partial class Street : IDisposable
         foreach (var l in _l.Lamps.Where(l => l.Lit))
             Emitters.Add(new(l.Pos, -Vector3.UnitY, Vector3.Zero, 20 * l.Power, 0.22f, l.S));
         BridgeLights();
+        foreach (var b in _l.Bulbs) Emitters.Add(new(b.Pos + b.Out * .08f - Vector3.UnitY * .1f, Vector3.Zero, b.Cold ? new Vector3(.62f, 1, .84f) * 3.4f : new Vector3(1, .56f, .22f) * 3.6f, 0, .15f, SectionOf(b.Pos)));
         foreach (var c in _l.Canopy) Emitters.Add(new(_l.Path.At(c.S).At(c.X, StreetLayout.CanopyLow - .1f), -Vector3.UnitY, Glow * 16, 0, .5f, c.S) { Shine = .4f });
         foreach (var t in _l.Tubes) Emitters.Add(new(_l.Path.At(t.S).At(t.X, StreetLayout.TunnelHigh - .3f), -Vector3.UnitY, Glow * 38, 0, .5f, t.S) { Shine = .14f });
         foreach (var g in _l.Signs.Where(g => !_l.Route.Dark(g.S)))
@@ -332,7 +336,7 @@ public sealed partial class Street : IDisposable
                 "bay" => new((u.X + m.Palette) / T.Bays, u.Y),
                 "wayf" => new(u.X, (u.Y + m.Palette) / 8),
                 "wayb" => new(u.X, (u.Y + m.Seed) / 8),
-                "plate" => new(u.X, (u.Y + m.Seed) / _l.Route.Junctions.Count),
+                "plate" => new(u.X, (u.Y + m.Seed) / (_l.Route.Junctions.Count + StreetLayout.LaneNames.Length)),
                 _ when part.Material.StartsWith("in_") || part.Material.StartsWith("ine_") => new(2016 / 2048f),   // the atlas's white cell
                 _ when part.Material.StartsWith("tex_") => u * 2,          // the surface shader halves metre UVs
                 _ => u,
@@ -598,6 +602,30 @@ public sealed partial class Street : IDisposable
         var water = List(o, "Water", "concrete");
         Quad(water, f.At(Quay, Sea, -400), f.At(420, Sea, -400), f.At(420, Sea, QuayS), f.At(Quay, Sea, QuayS), default, default, default, default, Vector3.UnitY, Vector3.One, new(1, 0, 0, 0), []);
         Quad(water, f.At(End, Sea, QuayS), f.At(420, Sea, QuayS), f.At(420, Sea, Footprint.HarbourTo), f.At(End, Sea, Footprint.HarbourTo), default, default, default, default, Vector3.UnitY, Vector3.One, new(1, 0, 0, 0), []);
+    }
+
+    /// <summary>The ground of the back lanes: worn concrete, always wet, with a gutter down the middle.</summary>
+    private void LaneGround(Dictionary<(string, string), List<Vtx>> o, StreetLayout.Passage p, Emitter[] near)
+    {
+        var list = List(o, "Road", "concrete"); var f = _l.Path.At(0);
+        const float K = StreetLayout.KerbHeight;
+        int nx = (int)MathF.Ceiling((p.X1 - p.X0) / 1.2f), ny = (int)MathF.Ceiling((p.Y1 - p.Y0) / 1.2f);
+        for (int i = 0; i < nx; i++)
+            for (int k = 0; k < ny; k++)
+            {
+                float a = p.X0 + (p.X1 - p.X0) * i / nx, b = p.X0 + (p.X1 - p.X0) * (i + 1) / nx, c = p.Y0 + (p.Y1 - p.Y0) * k / ny, d = p.Y0 + (p.Y1 - p.Y0) * (k + 1) / ny;
+                Quad(list, f.At(a, K, c), f.At(b, K, c), f.At(b, K, d), f.At(a, K, d), new(a, c), new(b, c), new(b, d), new(a, d), Vector3.UnitY, new(.30f), new(.9f, 99, 0, 0), near);
+            }
+        bool along = p.X1 - p.X0 > p.Y1 - p.Y0; float x = (p.X0 + p.X1) / 2, y = (p.Y0 + p.Y1) / 2, l = MathF.Max(p.X1 - p.X0, p.Y1 - p.Y0) / 2;
+        for (float d = -l; d < l; d += 1) Box(List(o, "Surface", "metal"), f.At(along ? x + d + .5f : x, K - .004f, along ? y : y + d + .5f), f.Right, Vector3.UnitY, f.Forward, along ? new(.47f, .016f, .07f) : new(.07f, .016f, .47f), new(.17f, .17f, .16f), Dull, near);
+    }
+
+    private void WallLamp(Dictionary<(string, string), List<Vtx>> o, Bulb b, Emitter[] near)
+    {
+        var steel = List(o, "Surface", "metal"); var across = Vector3.Cross(Vector3.UnitY, b.Out);
+        Box(steel, b.Pos - b.Out * .17f + Vector3.UnitY * .1f, across, Vector3.UnitY, b.Out, new(.02f, .02f, .17f), DarkSteel, Dull, near);
+        if (b.Cold) { Box(steel, b.Pos + Vector3.UnitY * .05f, across, Vector3.UnitY, b.Out, new(.34f, .035f, .05f), Galvanised, Dull, near); Box(steel, b.Pos, across, Vector3.UnitY, b.Out, new(.30f, .018f, .018f), Glow, new(5, 0, 0, 0), near); }
+        else { Box(steel, b.Pos + Vector3.UnitY * .07f, across, Vector3.UnitY, b.Out, new(.11f, .025f, .11f), DarkSteel, Dull, near); Box(steel, b.Pos, across, Vector3.UnitY, b.Out, new(.045f, .06f, .045f), new(1, .56f, .22f), new(6, 0, 0, 0), near); }
     }
 
     private void Paint(Dictionary<(string, string), List<Vtx>> o, Marking m, Emitter[] near)

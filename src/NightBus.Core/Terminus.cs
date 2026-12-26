@@ -54,7 +54,7 @@ public static class Terminus
     /// <summary>On a platform, the forecourt, the promenade or the pavement across the road, a kerb higher than the tarmac.</summary>
     public static bool Raised(Vector2 p)
     {
-        if (p.X > StreetLayout.PromenadeFrom || p.Y > Route.SeafrontTo - 2.4f && Math.Abs(p.X) > 3.15f) return true;
+        if (p.X <= StreetLayout.TerminusLeft || p.X > StreetLayout.PromenadeFrom || p.Y > Route.SeafrontTo - 2.4f && Math.Abs(p.X) > 3.15f) return true;
         if (p.Y >= To(Bays - 1) && p.Y < Front && p.X < Forecourt(p.Y)) return true;
         for (int i = 0; i < Bays; i++) if (p.X < Kerb(i) && p.X > Rear(i) && p.Y > From(i) && p.Y < To(i)) return true;
         return false;

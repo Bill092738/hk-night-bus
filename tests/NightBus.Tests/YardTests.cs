@@ -84,6 +84,56 @@ public class YardTests
     }
 
     [Fact]
+    public void TheLanesLeadRoundTheBlockAndNowhereElse()
+    {
+        // Their walls close: nowhere two houses overlap a lane, and no lane ends in the open.
+        foreach (var p in StreetLayout.Passages) foreach (var b in StreetLayout.Blocks) Assert.False(p.X0 < b.X1 - .01f && p.X1 > b.X0 + .01f && p.Y0 < b.Y1 - .01f && p.Y1 > b.Y0 + .01f, $"{p} runs into {b}");
+        Parallel.For(1, 20, i =>
+        {
+            var yard = new Yard(new StreetLayout((ulong)i), All);
+            const float D = .1f;
+            Vector2 At((int X, int Y) c) => new Vector2(-29, 50) + new Vector2(c.X, c.Y) * D;
+            HashSet<(int, int)> Flood(Func<Vector2, bool> open)
+            {
+                var seen = new HashSet<(int, int)> { (0, 0) }; var todo = new Queue<(int X, int Y)>([(0, 0)]);
+                while (todo.TryDequeue(out var c))
+                    foreach (var (dx, dy) in ((int, int)[])[(1, 0), (-1, 0), (0, 1), (0, -1)])
+                    {
+                        var n = (c.X + dx, c.Y + dy); var p = At(n);
+                        if (p.X < -27.5f && open(p) && yard.Free(p) && seen.Add(n)) todo.Enqueue(n);
+                    }
+                return seen;
+            }
+            bool Reaches(HashSet<(int, int)> seen, float x, float y) => seen.Any(c => Vector2.Distance(At(c), new(x, y)) < .3f);
+            Assert.True(yard.Free(At((0, 0))));
+            var walker = Terminus.Arrival;
+            foreach (var to in StreetLayout.LaneTour)
+                for (int k = 0; Vector2.Distance(walker, to) > .3f; k++) { Assert.True(k < 1500, $"seed {i}: stuck at {walker} on the way to {to}"); walker = yard.Step(walker, Vector2.Normalize(to - walker) * .05f); }
+            // Without the pavement in front: in on the left, all the way round, and out on the right.
+            var inside = Flood(p => p.X < -31.2f || p.Y < 52);
+            foreach (var (x, y) in ((float, float)[])[(-59.2f, 49.5f), (-41.5f, 60), (-53.5f, 60), (-53.4f, 72), (-47, 73.4f), (-33, 79.5f)]) Assert.True(Reaches(inside, x, y), $"seed {i}: no way to {x}, {y}");
+            // The block in the middle can be walked round: shut either side of it and the other still leads to the yard.
+            Assert.True(Reaches(Flood(p => !(p.X < -52 && p.Y is > 58 and < 60)), -53.4f, 72) && Reaches(Flood(p => !(p.X is > -43 and < -40 && p.Y is > 58 and < 59) && p.Y < 79), -47, 73.4f), $"seed {i}: not a ring");
+            Assert.All(inside.Select(At).Where(p => p.X < StreetLayout.TerminusLeft), p => Assert.Contains(StreetLayout.Passages, q => p.X > q.X0 - .01f && p.X < q.X1 + .01f && p.Y > q.Y0 - .01f && p.Y < q.Y1 + .01f));
+        });
+    }
+
+    [Fact]
+    public void TheThreeShopsAreAtHomeAtTheTerminus()
+    {
+        foreach (ulong seed in (ulong[])[1, 28, 1234])
+        {
+            var l = new StreetLayout(seed); var o = l.Path.At(0);
+            foreach (string shop in (string[])["shop_conv", "shop_ramen", "shop_iza"])
+                Assert.Contains(l.Modules, m => m.Module == shop && MathF.Abs(Vector3.Dot(m.Pos - o.Pos, o.Right) - StreetLayout.TerminusLeft) < .1f && Vector3.Dot(m.Pos - o.Pos, o.Forward) is > 40 and < 95);
+            // The same every evening.
+            var first = new StreetLayout(2); var f = first.Path.At(0);
+            string[] Side(StreetLayout q) => [.. q.Modules.Where(m => (m.Module.StartsWith("tl_") || m.Module.StartsWith("wl_")) && Vector3.Dot(m.Pos - q.Path.At(0).Pos, q.Path.At(0).Right) < StreetLayout.TerminusLeft + .5f && Vector3.Dot(m.Pos - q.Path.At(0).Pos, q.Path.At(0).Forward) is > -40 and < 100).Select(m => $"{m.Module} {m.Pos} {m.Seed}")];
+            Assert.Equal(Side(first), Side(l));
+        }
+    }
+
+    [Fact]
     public void OneGetsIntoATaxiThroughItsDoorAndOutAgain()
     {
         foreach (var from in (Vector3[])[new(-2.6f, 1.76f, -.4f), new(-1.6f, 1.76f, -1.9f), new(-2.0f, 1.76f, .9f)])

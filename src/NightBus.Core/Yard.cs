@@ -21,6 +21,9 @@ public sealed class Yard
     {
         Origin = l.Path.At(0);
         void Around(float x, float y, float halfX, float halfY) => _blocks.Add(new(x - halfX, x + halfX, y - halfY, y + halfY));
+        // The houses along the lanes, with what sticks out of their shopfronts; more of that on the side of the buses.
+        foreach (var b in StreetLayout.Blocks) _blocks.Add(new(b.X0, b.X1 + (b.X1 == StreetLayout.TerminusLeft ? .53f : .30f), b.Y0 - .30f, b.Y1 + .30f));
+        foreach (var (x, y, halfX, halfY) in StreetLayout.Beds) Around(x, y, halfX, halfY);
         foreach (int i in lanes) Around(Terminus.X(i), Terminus.Stop(i), 1.27f, 6.15f);
         foreach (var (what, x, y, across) in StreetLayout.Waiting)
         {
@@ -55,6 +58,13 @@ public sealed class Yard
                 case "way_sign": foreach (float a in (float[])[-1.35f, 1.35f]) _round.Add((Local(a, 0), .07f)); break;
                 case "info_board": Box(-1.7f, 1.7f, -.12f, .12f); break;
                 case "kiosk": Box(-1.35f, 1.35f, -1.05f, 1.05f); break;
+                case "dt_bollard" or "dt_minibus": _round.Add((new(x, y), .08f)); break;
+                case "dt_bin" or "dt_postbox" or "dt_hydrant_y" or "dt_plant" or "dt_stool" or "dt_bucket_broom": _round.Add((new(x, y), .24f)); break;
+                case "ph_trashbag" or "ph_plastic_crate_02" or "ph_cardboard_box_01" or "ph_metal_trash_can" or "ph_hand_truck" or "ph_plastic_monobloc_chair_01": _round.Add((new(x, y), .27f)); break;
+                case "dt_phone": Box(-.48f, .48f, -.45f, .45f); break;
+                case "dt_fold_table": Box(-.42f, .42f, -.05f, .14f); break;
+                case "ph_utility_box_02": Box(-.46f, .46f, -.22f, .22f); break;
+                case "shrine": Box(-.42f, .42f, 0, .52f); break;
                 case "dt_taxi_stand": _round.Add((new(x, y), .06f)); break;
                 case "dt_bicycle": Box(-.88f, .88f, -.22f, .22f); break;
                 case "dt_timetable": Box(-.28f, .28f, -.10f, .10f); break;
@@ -70,6 +80,8 @@ public sealed class Yard
 
     public static float Height(Vector2 p) => Terminus.Raised(p) ? StreetLayout.KerbHeight : 0;
 
+    // Between these the houses on the left are blocks to walk round, not the end of the world.
+    private const float LanesFrom = 47, LanesTo = 82;
     private const float Edge = Terminus.Front - .8f;
     /// <summary>In front of the taxi stand one may step off the kerb and walk round the taxis, as far as the pavement across the road; not where the buses come out.</summary>
     public const float StandFrom = StreetLayout.TerminusLeft + .75f, StandTo = -5.6f, StandFar = Route.SeafrontTo - 2.8f;
@@ -77,7 +89,7 @@ public sealed class Yard
     /// <param name="off">Beyond the edge of the forecourt already.</param>
     private static Vector2 Within(Vector2 p, bool off) => off || p.Y > Edge && p.X is >= StandFrom and <= StandTo
         ? new(Math.Clamp(p.X, StandFrom, StandTo), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, StandFar))
-        : new(Math.Clamp(p.X, StreetLayout.TerminusLeft + .75f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, Edge));
+        : new(Math.Clamp(p.X, p.Y is > LanesFrom and < LanesTo ? -61 : StreetLayout.TerminusLeft + .75f, StreetLayout.QuayX - .65f), Math.Clamp(p.Y, StreetLayout.TerminusBack + 2, Edge));
 
     public bool Free(Vector2 p) => Within(p, p.Y > Edge) == p && !_blocks.Any(b => Vector2.Distance(p, Nearest(b, p)) < Shoulder - .001f) && !_round.Any(r => Vector2.Distance(p, r.At) < r.R + Shoulder - .001f);
 

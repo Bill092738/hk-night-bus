@@ -21,6 +21,20 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-26 · Behind the terminus
+
+### Added
+
+- The left side of the terminus is a street like any other now: a convenience
+  store, a ramen shop and an izakaya with their insides, signs over the other
+  shops, a post box, a telephone, bins, plants and a minibus stop.
+- Flower beds with rounded walls of small white mosaic tiles, and trees in them.
+- Two lanes between the houses, for people on foot only. They meet behind: one
+  can walk all the way round a block of houses in there, past a yard with a
+  flower bed, an earth god's shrine at the dead end, wires, bare lamps and what
+  people have put outside. The lanes are the same every evening.
+- `--lanes` walks through them by itself, for a clip.
+
 ## 2026-12-26 · Under bridges
 
 ### Added
