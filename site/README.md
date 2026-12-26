@@ -27,6 +27,7 @@ npm run build      # dist/, as deployed
 | `src/strings.ts` | The Chinese text, by the `data-i18n` keys in `index.html` |
 | `street/Street.cs` | Runs `NightBus.Core` and hands every surface, light and fact of a street to the page |
 | `src/street/view.ts`, `shaders.ts` | Draw it with plain WebGL 2 |
+| `scripts/build-street.sh` | Compiles it, into a folder of its own for every build, so that caches cannot mix two |
 | `scripts/release-info.ts` | Asks GitHub for the newest release |
 | `public/ride.mp4` | Recorded from the game: `--n28 --km 0.115 --seat U01A --yaw 8 --level 3 --record F.mp4` |
 

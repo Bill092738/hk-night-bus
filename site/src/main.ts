@@ -175,6 +175,13 @@ function placeNames(places: { x: number; y: number }[]): void {
   });
 }
 
+/** Whether a newer page has been put online since this one was loaded; its files are gone then. Asks past the cache, and renews it. */
+async function outdated(): Promise<boolean> {
+  const mine = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src.split("/").pop();
+  const now = await fetch(location.href.split("#")[0], { cache: "reload" }).then((r) => (r.ok ? r.text() : ""), () => "");
+  return !!mine && now.includes("</html>") && !now.includes(mine);
+}
+
 async function build(): Promise<void> {
   const mine = ++asked;
   const n = Math.min(2147483647, Math.max(1, Number(seed.value.replace(/\D/g, "")) || 1));
@@ -213,6 +220,11 @@ async function build(): Promise<void> {
     }
   } catch (error) {
     console.error(error);
+    if (sessionStorage.getItem("reloaded") !== location.href && (await outdated())) {
+      sessionStorage.setItem("reloaded", location.href);     // once, whatever happens
+      location.reload();
+      return;
+    }
     stage.dataset.state = "failed";
     note = "failed";
     showNote();

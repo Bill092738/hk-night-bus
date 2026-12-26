@@ -20,6 +20,15 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-26 · A street that is always there
+
+### Fixed
+
+- On the web page, "Try a street" stayed black for some minutes after an
+  update, when the browser put old files from its cache together with new ones.
+  A page that has been replaced now loads itself again, and a download that
+  fails says so.
+
 ## 0.1.1 · 2026-12-26 · Street details and a new taxi
 
 ### Added

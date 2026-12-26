@@ -41,7 +41,7 @@ function moreLicenses(): Plugin {
     name: "more-licenses",
     apply: "build",
     buildStart() {
-      if (!existsSync(new URL("./public/street/_framework/dotnet.js", import.meta.url))) {
+      if (!existsSync(new URL("./src/generated/street.json", import.meta.url))) {
         this.error("public/street is missing: run npm run street first");
       }
     },

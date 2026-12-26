@@ -68,6 +68,7 @@ export class StreetView {
   private last = 0;
   private frame = 0;
   private visible = false;
+  private readonly end = new AbortController();
 
   constructor(canvas: HTMLCanvasElement, signs: SignLights, sheets: { blades: string; wides: string }) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
@@ -97,12 +98,25 @@ export class StreetView {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.drops.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from({ length: rain * 4 }, () => Math.random()), gl.STATIC_DRAW);
     this.look();
-    new IntersectionObserver(([entry]) => {
+    const seen = new IntersectionObserver(([entry]) => {
       this.visible = entry.isIntersecting;
       this.wake();
-    }).observe(canvas);
-    new ResizeObserver(() => this.wake()).observe(canvas);
-    document.addEventListener("visibilitychange", () => this.wake());
+    });
+    const sized = new ResizeObserver(() => this.wake());
+    seen.observe(canvas);
+    sized.observe(canvas);
+    const signal = this.end.signal;
+    document.addEventListener("visibilitychange", () => this.wake(), { signal });
+    signal.addEventListener("abort", () => {
+      seen.disconnect();
+      sized.disconnect();
+      cancelAnimationFrame(this.frame);
+    });
+  }
+
+  /** Stops drawing and listening. */
+  close(): void {
+    this.end.abort();
   }
 
   show(data: StreetData): void {
@@ -257,10 +271,11 @@ export class StreetView {
   /** Drag to look round. */
   private look(): void {
     let from: { x: number; y: number } | undefined;
+    const until = { signal: this.end.signal };
     this.canvas.addEventListener("pointerdown", (e) => {
       from = { x: e.clientX, y: e.clientY };
       this.canvas.setPointerCapture(e.pointerId);
-    });
+    }, until);
     this.canvas.addEventListener("pointermove", (e) => {
       if (!from) {
         return;
@@ -269,14 +284,14 @@ export class StreetView {
       this.lift = Math.min(0.9, Math.max(-0.35, this.lift + (e.clientY - from.y) * 0.004));
       from = { x: e.clientX, y: e.clientY };
       this.wake();
-    });
+    }, until);
     for (const end of ["pointerup", "pointercancel"]) {
-      this.canvas.addEventListener(end, () => (from = undefined));
+      this.canvas.addEventListener(end, () => (from = undefined), until);
     }
     this.canvas.addEventListener("dblclick", () => {
       this.turn = this.lift = 0;
       this.wake();
-    });
+    }, until);
   }
 
   // --- light ----------------------------------------------------------------
@@ -425,7 +440,7 @@ export class StreetView {
 
   private tick(now: number): void {
     this.frame = 0;
-    if (!this.visible || document.hidden || !this.data) {
+    if (!this.visible || document.hidden || !this.data || this.end.signal.aborted || this.gl.isContextLost()) {
       this.last = 0;
       return;
     }
