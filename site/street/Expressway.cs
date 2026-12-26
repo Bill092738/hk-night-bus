@@ -21,6 +21,12 @@ public static partial class Street
             var f = l.Path.At(s); Vector3 c = f.At(x, 0) with { Y = y0 }, i = f.Right * r, j = (f.Forward * r) with { Y = 0 };
             Face(c - i - j, 2 * i, up * (y1 - y0), rgb, Kind.Plain); Face(c - i, 2 * j, up * (y1 - y0), rgb, Kind.Plain); Face(c + i, 2 * j, up * (y1 - y0), rgb, Kind.Plain);
         }
+        // The lane of the bus once more, as the streets have it: seen from above this is the line of the route.
+        for (float s = h.From; s < h.To; s += 2)
+        {
+            Vector3 p = At(s, -1.8f, .014f);
+            Face(p, At(s, 1.8f, .014f) - p, At(Math.Min(s + 2.05f, h.To), -1.8f, .014f) - p, road, Kind.Road, 99, -1, 1);      // -1: only on the map
+        }
         // Level ground at both ends, with the road that crosses there.
         foreach (float s in (float[])[h.From, h.To - Highway.Apron])
         {

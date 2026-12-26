@@ -29,6 +29,7 @@ void main() {
   bool sign = info.x > 6.5 && info.x < 8.5 || info.x < .5 && info.y > .5;
   if (plan < .5 ? sign && distance(origin + (edgeU + edgeV) * .5, eye) < 10. : info.x > 9.5 && info.x < 10.5) { gl_Position = vec4(2, 2, 2, 1); return; }
   gl_Position = viewProj * vec4(p - eye, 1);
+  if (plan < .5 && info.x > 4.5 && info.x < 5.5 && info.z < -.5) gl_Position = vec4(2, 2, 2, 1);      // drawn on the map only
   if (plan > .5 && info.x > 4.5 && info.x < 5.5 && info.w > .5) gl_Position.z = -.99 * gl_Position.w;    // the route on top of everything
 }`;
 

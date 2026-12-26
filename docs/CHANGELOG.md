@@ -21,6 +21,13 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
+## 2026-12-26 · The whole line
+
+### Fixed
+
+- On the web page, "Whole route" left out the line of the bus on trunk roads,
+  expressways and in tunnels.
+
 ## 0.1.2 · 2026-12-26 · More city
 
 Since 0.1.1, in short; the updates below have the details:
