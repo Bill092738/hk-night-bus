@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\NightBus.Core\NightBus.Core.csproj" />
+    <ProjectReference Include="..\..\src\NightBus.Workbench\NightBus.Workbench.csproj" />
   </ItemGroup>
 
 </Project>

@@ -7,7 +7,10 @@ public abstract record Step(int Line);
 public sealed record Say(int Line, string? Speaker, string Text) : Step(Line);
 public sealed record Choose(int Line, IReadOnlyList<(string Text, string? Label)> Options) : Step(Line);
 public sealed record Goto(int Line, string Label) : Step(Line);
-public sealed record If(int Line, string Name, string Op, int Value, string Label) : Step(Line);
+public sealed record If(int Line, string Name, string Op, int Value, string Label) : Step(Line)
+{
+    public bool Holds(int v) => Op switch { "==" => v == Value, "!=" => v != Value, ">" => v > Value, "<" => v < Value, ">=" => v >= Value, _ => v <= Value };
+}
 public sealed record Assign(int Line, string Name, int Value, bool Add) : Step(Line);
 /// <summary>A direction to the stage. The arguments have been checked.</summary>
 public sealed record Direct(int Line, string Name, string[] Args) : Step(Line)
@@ -171,6 +174,42 @@ public sealed class Script
             if (i >= x.Count) return $"line {y[i].Line}: {y[i].What} is not in script.txt";
             if (i >= y.Count) return $"{x[i].What} from line {x[i].Line} of script.txt is missing at the end";
             if (x[i].What != y[i].What) return $"line {y[i].Line}: {y[i].What}, where script.txt has {x[i].What} (line {x[i].Line})";
+        }
+        return null;
+    }
+
+    /// <summary>The first step at a line or after it; every option of a choice is that choice.</summary>
+    public int StepAt(int line)
+    {
+        for (int i = 0; i < Steps.Count; i++)
+            if (Steps[i].Line >= line || Steps[i] is Choose c && line < Steps[i].Line + c.Options.Count) return i;
+        return Steps.Count - 1;
+    }
+
+    /// <summary>Which options lead to a step the soonest, and how many scenes begin on the way. Null if none do.</summary>
+    public static (IReadOnlyList<int> Picks, int Scenes)? Way(Script s, int target)
+    {
+        var todo = new Queue<(int Next, Dictionary<string, int> Counters, int[] Picks, int Scenes)>([(0, [], [], 0)]);
+        var seen = new HashSet<string>();
+        while (todo.TryDequeue(out var at) && seen.Count < 20000)
+        {
+            var (next, counters, picks, scenes) = at;
+            for (int spent = 0; next < s.Steps.Count && spent < 10000; spent++)
+            {
+                if (next == target) return (picks, scenes);
+                var step = s.Steps[next++];
+                if (step is Goto g) next = s.Labels[g.Label];
+                else if (step is Assign a) counters = new(counters) { [a.Name] = a.Value + (a.Add ? counters.GetValueOrDefault(a.Name) : 0) };
+                else if (step is If f) { if (f.Holds(counters.GetValueOrDefault(f.Name))) next = s.Labels[f.Label]; }
+                else if (step is Direct { Name: "scene" }) scenes++;
+                else if (step is Direct { Name: "end" }) break;
+                else if (step is Choose c)
+                {
+                    if (!seen.Add($"{next}|{string.Join(',', counters.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}={k.Value}"))}")) break;
+                    for (int i = 0; i < c.Options.Count; i++) todo.Enqueue((c.Options[i].Label is { } l ? s.Labels[l] : next, counters, [.. picks, i], scenes));
+                    break;
+                }
+            }
         }
         return null;
     }

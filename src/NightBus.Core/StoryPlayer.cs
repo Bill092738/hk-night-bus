@@ -29,6 +29,8 @@ public interface IStage
     void Lose(string thing) { }
     /// <summary>Say a line of the script aloud, counting from 0. Returns how many seconds it takes, 0 if it is not to be heard.</summary>
     float Speak(int line) => 0;
+    /// <summary>Be in a seat without the walk.</summary>
+    void Place(string seat) => Sit(seat);
     /// <summary>The story could be taken up again from here: the stage as it is now, and this step next.</summary>
     void Mark(Bookmark mark) { }
     bool Speaking => false;
@@ -95,7 +97,57 @@ public sealed class StoryPlayer(Story story, IStage stage)
         }
     }
 
-    private void Mark(int step) => stage.Mark(new(_scene, step, new Dictionary<string, int>(_counters), [.. _history]));
+    // ---- beginning in the middle, for whoever writes the story
+
+    private int _rushTo = -1, _rushScenes;
+    private readonly Queue<int> _picks = new();
+
+    /// <summary>
+    /// Begin at a step instead of the first. Everything before it on the shortest way there is done without waiting: counters, things in
+    /// the bag, and in its own scene also the weather, the seat and how far the bus has come.
+    /// </summary>
+    public void StartAt(int target)
+    {
+        if (target <= 0) return;
+        var (picks, scenes) = Script.Way(story.Script, target) ?? throw new StoryException($"{story.Id}/script.txt: line {story.Original.Steps[target].Line}: nothing leads there");
+        (_rushTo, _rushScenes) = (target, scenes);
+        foreach (int p in picks) _picks.Enqueue(p);
+    }
+
+    /// <summary>A direction on the way to where the story is to begin. True when it has to wait for the scene.</summary>
+    private bool Skim(Direct d)
+    {
+        string first = d.Args.Length > 0 ? d.Args[0] : "";
+        if (d.Name == "scene")
+        {
+            _scene = first;
+            if (--_rushScenes > 0) return false;
+            stage.Load(story.Scenes[first]);
+            return true;
+        }
+        if (d.Name is "have" or "lose") { Do(d); return false; }
+        // Of the scenes before nothing is left.
+        if (_rushScenes > 0) return false;
+        switch (d.Name)
+        {
+            case "title": break;
+            case "seat": stage.Place(first); break;
+            case "look": stage.Look(d.Number(0), d.Number(1), 0); break;
+            case "fade": stage.Fade(first == "in", .01f); break;
+            case "wait" when first == "drive": if (stage.Ride.Phase == RidePhase.DoorsOpen) stage.Ride.Start(stage.Ride.S + 20); break;
+            case "wait" when first == "at": if (stage.Ride.S < d.Number(1)) stage.Ride.Start(d.Number(1)); break;
+            case "wait" when first == "stop":
+                int stop = Script.StopIndex(stage.Scene.Route, d.Args[1]);
+                if (stop > 0 && stage.Ride.S < stage.Scene.Route.Stops[stop].S) stage.Ride.Start(stage.Scene.Route.Stops[stop].S);
+                break;
+            case "wait": break;
+            default: Do(d); break;
+        }
+        return false;
+    }
+
+    private void Mark(int step) { if (_rushTo < 0) Tell(step); }
+    private void Tell(int step) => stage.Mark(new(_scene, step, new Dictionary<string, int>(_counters), [.. _history]));
 
     public void Update(float dt)
     {
@@ -168,8 +220,25 @@ public sealed class StoryPlayer(Story story, IStage stage)
         for (int spent = 0; ; spent++)
         {
             if (spent > 10000) throw new StoryException($"{story.Id}/script.txt: line {At}: goes round and round without anything happening");
+            if (_next == _rushTo) _rushTo = -1;
             if (_next >= story.Script.Steps.Count) { Finished = true; return; }
             var step = story.Script.Steps[_next];
+            if (_rushTo >= 0)
+            {
+                bool said = true;
+                switch (step)
+                {
+                    case Say s: Log.Add((s.Speaker, s.Text)); _history.Add(new(_next)); _seen.Add(_next++); break;
+                    case Direct d: _seen.Add(_next++); if (Skim(d)) return; break;
+                    case Choose q:
+                        int option = _picks.Dequeue(); var (text, label) = q.Options[option];
+                        Log.Add((null, "▶ " + text)); _history.Add(new(_next, option)); _seen.Add(_next++);
+                        if (label != null) _next = story.Script.Labels[label];
+                        break;
+                    default: said = false; break;
+                }
+                if (said) continue;
+            }
             if (step is Choose c) { Mark(_next); Offer(c); return; }
             _seen.Add(_next++);
             switch (step)
@@ -186,8 +255,7 @@ public sealed class StoryPlayer(Story story, IStage stage)
                 case Goto g: _next = story.Script.Labels[g.Label]; break;
                 case Assign a: _counters[a.Name] = a.Value + (a.Add ? _counters.GetValueOrDefault(a.Name) : 0); break;
                 case If f:
-                    int v = _counters.GetValueOrDefault(f.Name);
-                    if (f.Op switch { "==" => v == f.Value, "!=" => v != f.Value, ">" => v > f.Value, "<" => v < f.Value, ">=" => v >= f.Value, _ => v <= f.Value }) _next = story.Script.Labels[f.Label];
+                    if (f.Holds(_counters.GetValueOrDefault(f.Name))) _next = story.Script.Labels[f.Label];
                     break;
                 case Direct d: if (Do(d)) return; break;
             }

@@ -3,6 +3,7 @@
     <Project Path="src/NightBus.Core/NightBus.Core.csproj" />
     <Project Path="src/NightBus.Game/NightBus.Game.csproj" />
     <Project Path="src/NightBus.Tools/NightBus.Tools.csproj" />
+    <Project Path="src/NightBus.Workbench/NightBus.Workbench.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/NightBus.Tests/NightBus.Tests.csproj" />

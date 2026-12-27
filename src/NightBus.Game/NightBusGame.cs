@@ -100,14 +100,15 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         foreach (string f in Directory.GetFiles(Path.Combine(root, "presets"), "*.json")) _presets[Path.GetFileNameWithoutExtension(f)] = Preset.Load(f);
         if (_hold != null && !_presets.ContainsKey(_hold)) throw new ArgumentException($"no preset {_hold}");
         FindStories();
-        if (!_o.Unattended) _saves = new(Path.Combine(Settings.Folder, "saves"));
+        if (!_o.Unattended && !_o.Remote) _saves = new(Path.Combine(Settings.Folder, "saves"));
         _eye = _o.Eye;
         // Without a window there is no menu, unless its picture is wanted.
         _atTitle = _o.Page is "title" or "stories" or "settings" or "picture" || _o.Page == null && !_o.Direct && !_o.Unattended;
         _page = _o.Page switch { "stories" => Page.Stories, "settings" => Page.Settings, "picture" => Page.Picture, "pause" => Page.Pause, _ => _atTitle ? Page.Title : Page.None };
         if (_atTitle && _page != Page.Title) _trail.Push((Page.Title, 0));
         _sound = new(Path.Combine(root, "sounds"), Path.Combine(root, "voice"), silent: _o.Unattended);
-        if (_o.Story != null) Tell(_o.Story);
+        if (_o.Remote) { if (Listen() is { } order) Follow(order); else Exit(); }
+        else if (_o.Story != null) Tell(_o.Story);
         else Open(new Scene { Seed = _o.Seed, Route = Way(_o.Seed), At = _o.S ?? (_o.Unattended && !_atTitle && !_o.Platform ? 150 : null), Seat = _o.Seat, Weather = _o.Weather, Rain = _o.Rain, Preset = _hold, Roam = true });
     }
 
@@ -406,7 +407,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         // An unattended run advances exactly one step per drawn frame, so recordings are repeatable.
         if (_brightness && !_o.Unattended) BrightnessInput(dt);
         if (_loader != null) { LoadUpdate(dt); return; }
-        if (BuildPicked()) return;
+        if (TakeOrder() || BuildPicked()) return;
         if (_brightness && !_o.Unattended) return;
         // An open menu stops everything behind it; the main menu only keeps the bus at its stop.
         if (_atTitle) TitleUpdate(dt);

@@ -26,6 +26,8 @@ public sealed class Options
     public int? Taxi;
     /// <summary>A walk through the back lanes by itself.</summary>
     public bool Tour;
+    /// <summary>Shows what the workbench asks for on standard input.</summary>
+    public bool Remote;
     /// <summary>The same round the block behind the platforms.</summary>
     public bool Block;
     /// <summary>Goes up the stairs next to the convenience store and down again by itself.</summary>
@@ -78,6 +80,7 @@ public sealed class Options
           --hints PLACE       key hints at the bottom, top or off (off without a window); --dot shows the dot in the middle
           --brightness        start on the brightness page; --gamma X sets it for this run (default 1, or as saved)
           --panel --no-hud --fullscreen --exit
+          --remote            for the workbench: takes orders on standard input, saves nothing
         """;
 
     public static Options? Parse(string[] a)
@@ -137,6 +140,7 @@ public sealed class Options
                     case "--transfer": o.Transfer = o.Direct = true; break;
                     case "--bag": o.Bag = Next() is var how && (how is "open" or "held" or "tour" || Core.Thing.Find(how.Split(':')[0]) is { } thing && thing.PageOf(how.Contains(':') ? how.Split(':', 2)[1] : "") >= 0) ? how : throw new FormatException("--bag open, held, tour, or a thing: " + string.Join(", ", Core.Thing.All.SelectMany(t => t.Pages.Select(p => p.Key == "" ? t.Id : $"{t.Id}:{p.Key}")))); break;
                     case "--n28": o.Fixed = true; break;
+                    case "--remote": o.Remote = o.Direct = true; break;
                     case "--dot": o.Dot = true; break;
                     case "--glide": o.Glide = true; break;
                     case "--level": o.Level = Math.Clamp(int.Parse(Next()), 0, 3); break;

@@ -30,6 +30,7 @@ public sealed partial class NightBusGame : IStage
     void IStage.SetWeather(WeatherMode mode) => _weather.Mode = mode;
     void IStage.SetRain(float strength) => _weather.Fixed = strength;
     void IStage.Sit(string seat) => Sit(_seats.Find(s => s.Id == seat)!);
+    void IStage.Place(string seat) => (_seat, _walk, _scene) = (_seats.Find(s => s.Id == seat)!, null, _scene with { Seat = seat });
     bool IStage.Moving => _walk != null;
     void IStage.Look(float right, float up, float seconds)
     {
@@ -71,7 +72,7 @@ public sealed partial class NightBusGame : IStage
 
     /// <summary>Read afresh every time, so a story can be edited while the game is open.</summary>
     /// <param name="save">Go on from this save instead of beginning.</param>
-    private void Tell(string id, Save? save = null)
+    private void Tell(string id, Save? save = null, int line = 0)
     {
         try
         {
@@ -90,7 +91,7 @@ public sealed partial class NightBusGame : IStage
                 // A save from an older script knows the place, but not what the picture looked like there.
                 Open(story.Scenes[mark.Scene], save.Progress!.Script == story.Original.Fingerprint || mark.Step == save.Progress.Step ? save : save with { Stage = save.Stage! with { Dark = false } });
             }
-            else _story.Update(0);
+            else { if (line > 1) _story.StartAt(story.Original.StepAt(line)); _story.Update(0); }
         }
         catch (StoryException e) when (!_o.Unattended) { Broken(e); }
     }
