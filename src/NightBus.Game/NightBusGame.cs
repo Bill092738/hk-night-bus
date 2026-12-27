@@ -135,6 +135,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _putBack = from;
         if (_story == null) _bag.Reset(); else _bag.Shut(elsewhere: true);
         (_scene, _seed) = (scene, scene.Seed);
+        _opening = null;
         _street?.Dispose();
         _street = null!;
         (_loadAge, _leaving, _longestGap) = (0, 0, 0);
@@ -163,6 +164,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private void Opened()
     {
         _loader = null; Loader.Tidy();
+        if (_o.WhichFlat > 0 && _o.Eye != null) new Loader(l => _street.Unlock(l, GraphicsDevice)).Finish();      // to look at the room from anywhere
         _lane = _home;
         _ride = NewRide();
         _ride.WaitAtEnd = _story != null;
@@ -396,7 +398,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         float dt = _o.Unattended ? _frames > 0 || _loader != null ? 1f / _o.Fps : 0 : (float)gt.ElapsedGameTime.TotalSeconds;
         bool there = _loader == null && _street != null, inside = !_atTitle && !_outside && _eye == null && _stroll == null && EyeInBus().X > -1.2f, taxi = InCab >= 0, shop = Roof != null;
         float eyes = _atTitle ? 14 : _outside ? 17 : _eye != null ? Math.Abs(_eye[0] - _ride.S) : _changing && _stroll != null ? Vector2.Distance(_stroll.At, new(0, Math.Clamp(_stroll.At.Y, -6, 5))) : _stroll != null ? Vector2.Distance(_stroll.At, new(Terminus.X(_lane), Math.Clamp(_stroll.At.Y, Terminus.Stop(_lane) - 6, Terminus.Stop(_lane) + 5))) : 0, at = _eye != null && !_atTitle ? _eye[0] : _stroll != null ? _stroll.At.Y + (_changing ? _ride.S : 0) : _ride.S;
-        _sound.Update(_settings, dt, !there ? null : taxi ? new(true, false, _weather.Rain, _weather.Wet, 0, _cabDoors[_cab!.Value], _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Taxi = true } : shop && _yard!.InFlat(_stroll!.At) ? new(true, false, _weather.Rain, _weather.Wet, 0, _yard.FlatDoor!.Open, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Room = true } : shop ? new(true, false, _weather.Rain, _weather.Wet, 0, .55f, false) { Taxi = true } : new(inside, inside && EyeInBus().Y > 2.4f, _weather.Rain * (1 - (_scene.Route.Highway?.Covered(_ride.S) ?? 0)), _weather.Wet, _ride.Speed, _ride.Doors, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f),
+        _sound.Update(_settings, dt, !there ? null : taxi ? new(true, false, _weather.Rain, _weather.Wet, 0, _cabDoors[_cab!.Value], _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Taxi = true } : shop && _yard!.Homes.FirstOrDefault(h => h.Holds(_stroll!.At)) is { } home ? new(true, false, _weather.Rain, _weather.Wet, 0, home.Door.Open, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Room = true } : shop ? new(true, false, _weather.Rain, _weather.Wet, 0, .55f, false) { Taxi = true } : new(inside, inside && EyeInBus().Y > 2.4f, _weather.Rain * (1 - (_scene.Route.Highway?.Covered(_ride.S) ?? 0)), _weather.Wet, _ride.Speed, _ride.Doors, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f),
             _ride, _scene.Route, _seed, eyes, at, _page != Page.None && !_atTitle || _brightness, _story is { } y && (y.Line != null || y.Choice != null), _atTitle ? TitleFade : _story != null ? .25f + .75f * _shown : 1);
     }
 
@@ -575,7 +577,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         DriveOthers();
         _renderer.Covered = _scene.Route.Highway?.Covered(Here) ?? 0;
         (_renderer.Gamma, _renderer.Shadows, _renderer.Drops) = (_settings.Gamma, _settings.Shadows, _settings.Rain switch { 0 => .25f, 1 => .5f, _ => 1 });
-        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders, LiveryOf(_lane), _lane == _home ? "dest" : $"dest_{_lane}", InCab, Roof, _changing ? 0 : _yard?.Door?.Open ?? 0, _changing ? 0 : _yard?.FlatDoor?.Open ?? 0), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
+        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders, LiveryOf(_lane), _lane == _home ? "dest" : $"dest_{_lane}", InCab, Roof, _changing ? 0 : _yard?.Door?.Open ?? 0, _changing ? null : _yard?.Homes.Select(h => h.Door.Open).ToArray()), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
         if (!_atTitle) _renderer.DrawBag(_bag, _time, _settings.English);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);

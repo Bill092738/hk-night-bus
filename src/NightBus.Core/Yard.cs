@@ -39,15 +39,16 @@ public sealed class Yard
             Vector2 OnGround(Vector3 v) => new(Vector3.Dot(v, Origin.Right), Vector3.Dot(v, Origin.Forward));
             Vector2 at = OnGround(m.Pos - Origin.Pos), into = OnGround(-m.Facing), side = OnGround(Vector3.Cross(Vector3.UnitY, m.Facing));
             if (at.Y > Route.SeafrontTo || at.X > StreetLayout.TerminusLeft + .1f) continue;
-            _stairs.Add(new(at, into, side, m.Module == Stairway.Home));
+            var plan = l.Flats.Find(f => f.Stairs.Pos == m.Pos).Plan;
+            _stairs.Add(new(at, into, side, plan));
             void Room(float a0, float a1, float d0, float d1) { Vector2 a = at + side * a0 + into * d0, b = at + side * a1 + into * d1; Cut(new(Math.Min(a.X, b.X), Math.Max(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.Y, b.Y))); }
             Room(-Stairway.Half, Stairway.Half, -.60f, Stairway.Deep); Room(Stairway.Left, Stairway.Half, Stairway.Turn, Stairway.Deep); Room(Stairway.Left, Stairway.Spine, Stairway.End, Stairway.Deep);
-            if (m.Module != Stairway.Home) continue;
-            Room(Flat.Far, Flat.Near, Flat.Parapet, Flat.Back); Room(Flat.Near - .01f, Stairway.Left + .01f, Flat.Door - Flat.DoorHalf, Flat.Door + Flat.DoorHalf);
+            if (plan == null) continue;
+            Room(Flat.Far, Flat.Near, plan.Parapet, Flat.Back); Room(Flat.Near - .01f, Stairway.Left + .01f, Flat.Door - Flat.DoorHalf, Flat.Door + Flat.DoorHalf);
             Block Solid(float a0, float a1, float d0, float d1) { Vector2 a = at + side * a0 + into * d0, b = at + side * a1 + into * d1; return new(Math.Min(a.X, b.X), Math.Max(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.Y, b.Y)); }
             foreach (var (a0, a1, d0, d1) in Flat.Things) _blocks.Add(Solid(a0, a1, d0, d1));
             _round.Add((at + side * Flat.Lamp.A + into * Flat.Lamp.D, Flat.Lamp.R));
-            (Home, FlatDoor) = (_stairs[^1], new());
+            _homes.Add(new(_stairs[^1], plan));
         }
         foreach (var s in HomeShop.All) Furnish(s);
         Door = new();
@@ -72,43 +73,55 @@ public sealed class Yard
     private readonly Block? _platform;
 
     /// <summary>One of the stairs: the middle of its door, the way in, and along the front.</summary>
-    /// <param name="Flat">One can go on into the flat at the top.</param>
-    public readonly record struct Stair(Vector2 At, Vector2 Into, Vector2 Side, bool Flat = false)
+    /// <param name="Flat">The flat at the top, if one can go on into it.</param>
+    public readonly record struct Stair(Vector2 At, Vector2 Into, Vector2 Side, Flat? Flat = null)
     {
         public Vector2 Place(float aside, float depth) => At + Side * aside + Into * depth;
         public float? Level(Vector2 p)
         {
-            float aside = Vector2.Dot(p - At, Side), depth = Vector2.Dot(p - At, Into);
-            return Stairway.Level(aside, depth) ?? (Flat ? Core.Flat.Level(aside, depth) : null);
+            var (aside, depth) = Of(p);
+            return Stairway.Level(aside, depth) ?? Flat?.Level(aside, depth);
         }
+        /// <summary>The other way round: how far aside and how deep a place is.</summary>
+        public (float Aside, float Depth) Of(Vector2 p) => (Vector2.Dot(p - At, Side), Vector2.Dot(p - At, Into));
     }
     private readonly List<Stair> _stairs = [];
     public IReadOnlyList<Stair> Stairs => _stairs;
 
-    /// <summary>The stairs with the flat at the top, and its door; null on a platform out on the road.</summary>
-    public Stair? Home { get; }
-    public HingedDoor? FlatDoor { get; }
-    /// <summary>The door from its hinge to its other edge, as it stands now.</summary>
-    public (Vector2 Hinge, Vector2 Edge) FlatLeaf
+    /// <summary>The flats, each with the stairs that lead to it and its door.</summary>
+    public IReadOnlyList<Home> Homes => _homes;
+    private readonly List<Home> _homes = [];
+    public sealed record Home(Stair Stair, Flat Plan)
     {
-        get
+        public HingedDoor Door { get; } = new();
+        public bool Locked { get; set; } = Plan.Keyed;
+        /// <summary>The door from its hinge to its other edge, as it stands now.</summary>
+        public (Vector2 Hinge, Vector2 Edge) Leaf
         {
-            var h = Home!.Value; var (sin, cos) = MathF.SinCos(Flat.Swing * FlatDoor!.Open); var hinge = h.Place(Flat.Near + .02f, Flat.Door + Flat.DoorHalf);
-            return (hinge, hinge + (h.Into * -cos + h.Side * sin) * (Flat.DoorHalf * 2));
+            get
+            {
+                var (sin, cos) = MathF.SinCos(Flat.Swing * Door.Open); var hinge = Stair.Place(Flat.Near + .02f, Flat.Door + Flat.DoorHalf);
+                return (hinge, hinge + (Stair.Into * -cos + Stair.Side * sin) * (Flat.DoorHalf * 2));
+            }
         }
-    }
-    /// <summary>Close enough to the door, on its floor.</summary>
-    public bool AtFlatDoor(Vector2 p) => Home is { } h && h.Level(p) >= Stairway.Top - .4f && Vector2.Distance(p, h.Place(Flat.Near, Flat.Door)) < 1.9f;
-    /// <summary>In the flat itself, past its door.</summary>
-    public bool InFlat(Vector2 p) => Home is { } h && Vector2.Dot(p - h.At, h.Side) < Flat.Near && h.Level(p) != null && Stairway.Level(Vector2.Dot(p - h.At, h.Side), Vector2.Dot(p - h.At, h.Into)) == null;
-    /// <summary>So near that the door cannot shut.</summary>
-    private bool InDoorway(Vector2 p) => Home is { } h && Vector2.Dot(p - h.At, h.Side) is > Flat.Near - .15f and < Stairway.Left + .10f && MathF.Abs(Vector2.Dot(p - h.At, h.Into) - Flat.Door) < Flat.DoorHalf + .1f;
-    /// <summary>Opens or shuts it, but never on somebody who stands in the doorway.</summary>
-    public bool TurnFlatDoor(Vector2 p)
-    {
-        if (!AtFlatDoor(p) || FlatDoor!.Opening && InDoorway(p)) return false;
-        FlatDoor.Turn();
-        return true;
+        /// <summary>Close enough to the door, on its floor.</summary>
+        public bool Beside(Vector2 p) => Stair.Level(p) >= Stairway.Top - .4f && Vector2.Distance(p, Stair.Place(Flat.Near, Flat.Door)) < 1.9f;
+        /// <summary>In the flat itself, past its door.</summary>
+        public bool Holds(Vector2 p) { var (aside, depth) = Stair.Of(p); return aside < Flat.Near && Stair.Level(p) != null && Stairway.Level(aside, depth) == null; }
+        /// <summary>So near that the door cannot shut.</summary>
+        private bool InDoorway(Vector2 p) { var (aside, depth) = Stair.Of(p); return aside is > Flat.Near - .15f and < Stairway.Left + .10f && MathF.Abs(depth - Flat.Door) < Flat.DoorHalf + .1f; }
+        /// <summary>Opens or shuts it, but never on somebody who stands in the doorway.</summary>
+        public bool Turn(Vector2 p)
+        {
+            if (Locked || !Beside(p) || Door.Opening && InDoorway(p)) return false;
+            Door.Turn();
+            return true;
+        }
+        public void Update(float dt, Vector2 p)
+        {
+            if (Door is { Opening: false, Open: > 0 } && InDoorway(p)) Door.Turn();        // whoever hurries through while it shuts pushes it open again
+            Door.Update(dt);
+        }
     }
 
     /// <summary>How high somebody on one of the stairs, or in the flat, stands.</summary>
@@ -157,8 +170,7 @@ public sealed class Yard
     /// <summary>Time passes, with somebody at p.</summary>
     public void Update(float dt, Vector2 p)
     {
-        if (FlatDoor is { Opening: false, Open: > 0 } && InDoorway(p)) FlatDoor.Turn();        // whoever hurries through while it shuts pushes it open again
-        FlatDoor?.Update(dt);
+        foreach (var h in _homes) h.Update(dt, p);
         if (Door == null) return;
         Door.Update(dt, new(p.Y - Store.At, p.X - StreetLayout.TerminusLeft));
         Leaves();
@@ -254,13 +266,13 @@ public sealed class Yard
         bool Hit(Block b) => Vector2.DistanceSquared(p, Nearest(b, p)) < (wide - .001f) * (wide - .001f);
         foreach (var b in _blocks) if (Hit(b)) return false;
         if (Door != null) foreach (var b in _leaves) if (Hit(b)) return false;
-        if (FlatDoor != null) { var (a, b) = FlatLeaf; if (Vector2.DistanceSquared(p, Nearest(a, b, p)) < (Leafy + wide - .001f) * (Leafy + wide - .001f)) return false; }
+        foreach (var h in _homes) { var (a, b) = h.Leaf; if (Vector2.DistanceSquared(p, Nearest(a, b, p)) < (Leafy + wide - .001f) * (Leafy + wide - .001f)) return false; }
         foreach (var (a, b, r) in _slants) if (Vector2.DistanceSquared(p, Nearest(a, b, p)) < (r + wide - .001f) * (r + wide - .001f)) return false;
         foreach (var (at, r) in _round) if (Vector2.DistanceSquared(p, at) < (r + wide - .001f) * (r + wide - .001f)) return false;
         return true;
     }
 
-    /// <summary>Half as thick as the door of the flat.</summary>
+    /// <summary>Half as thick as the door of a flat.</summary>
     private const float Leafy = .02f;
 
     private static Vector2 Nearest(Block b, Vector2 p) => new(Math.Clamp(p.X, b.X0, b.X1), Math.Clamp(p.Y, b.Y0, b.Y1));
@@ -279,7 +291,7 @@ public sealed class Yard
             {
                 foreach (var b in _blocks) p = Push(p, Nearest(b, p), Wide(p));
                 if (Door != null) foreach (var b in _leaves) p = Push(p, Nearest(b, p), Wide(p));
-                if (FlatDoor != null) { var (a, b) = FlatLeaf; p = Push(p, Nearest(a, b, p), Leafy + Wide(p)); }
+                foreach (var h in _homes) { var (a, b) = h.Leaf; p = Push(p, Nearest(a, b, p), Leafy + Wide(p)); }
                 foreach (var (a, b, r) in _slants) p = Push(p, Nearest(a, b, p), r + Wide(p));
                 foreach (var (at, r) in _round) p = Push(p, at, r + Wide(p));
             }

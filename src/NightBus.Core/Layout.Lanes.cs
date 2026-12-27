@@ -82,19 +82,25 @@ public sealed partial class StreetLayout
         House(87, 2, 12, ShopKind.Ramen, 1); House(72, 2, 6, ShopKind.Bakery); House(63, 3, 5, ShopKind.Convenience, 1); House(57, 2, 14, ShopKind.Izakaya);
         // Next door to the convenience store one can walk up to the first floor.
         int door = Modules.FindIndex(m => m.Module == "tl_ground_stair" && Vector3.Distance(m.Pos, P(TerminusLeft, 64.5f)) < .1f);
-        Modules[door] = Modules[door] with { Module = Stairway.Home };
-        // The bay beside it has a flat behind its balcony; everything about it is in Flat.cs.
+        // Behind its blue door is a flat, in the bay beside it. It reaches a hand's breadth past the wall between the two houses.
+        OpenFlat(Modules[door].Pos, Flat.Balcony);
+        for (int i = 0; i < Masses.Count; i++)
+            if (Masses[i] is { Raised: true, Bottom: < 4 } m)
+            {
+                var gap = (Flat.Back, Stairway.Top - .02f, Stairway.Top + Flat.High); var wall = P(TerminusLeft, 63);
+                Masses[i] = m with { GapA = Vector3.Distance(m.A, wall with { Y = m.A.Y }) < .1f ? gap : default, GapB = Vector3.Distance(m.B, wall with { Y = m.B.Y }) < .1f ? gap : default };
+            }
+        void OpenFlat(Vector3 stairs, Flat plan)
         {
-            Vector3 Of(float aside, float depth, float up) => P(TerminusLeft - depth, 64.5f + aside, up);
-            int front = Modules.FindIndex(m => m.Module == "tl_floor_b" && Vector3.Distance(m.Pos, Of(Flat.Middle, 0, GroundHeight)) < .1f);
-            Modules[front] = Modules[front] with { Module = Flat.Glass };
-            Modules.Add(new(Flat.Module, Of(Flat.Middle, 0, Stairway.Top), east, Vector3.One, Modules[front].Palette, 100, 0));
-            FlatDoor = new(Flat.Leaf, Of(Flat.Near, Flat.Door + Flat.DoorHalf, Stairway.Top), north, Vector3.One, 0, 100, 0);
-            // It reaches a hand's breadth past the wall between the two houses.
-            var gap = (Flat.Back, Stairway.Top - .02f, Stairway.Top + Flat.High);
-            for (int i = 0; i < Masses.Count; i++)
-                if (Masses[i] is { Raised: true, Bottom: < 4 } m)
-                    Masses[i] = m with { GapA = Vector3.Distance(m.A, P(TerminusLeft, 63) with { Y = m.A.Y }) < .1f ? gap : default, GapB = Vector3.Distance(m.B, P(TerminusLeft, 63) with { Y = m.B.Y }) < .1f ? gap : default };
+            int up = Modules.FindIndex(m => (Stairway.Is(m.Module) || m.Module == "tl_ground_stair") && Vector3.Distance(m.Pos, stairs) < .1f);
+            Vector3 facing = Modules[up].Facing, side = Vector3.Cross(Vector3.UnitY, facing);
+            Vector3 Of(float aside, float depth, float high) => stairs + side * aside - facing * depth + Vector3.UnitY * high;
+            // Some floors stand out a little from the wall.
+            int front = Modules.FindIndex(m => m.Module == plan.Front && Vector3.Distance(m.Pos, Of(Flat.Middle, 0, GroundHeight)) < .35f);
+            Modules[up] = Modules[up] with { Module = Stairway.Home };
+            Placement shut = Modules[front], clear = shut with { Module = plan.Clear }, rooms = new(plan.Module, Of(Flat.Middle, 0, Stairway.Top), facing, Vector3.One, shut.Palette, 100, 0);
+            if (!plan.Keyed) { Modules[front] = clear; Modules.Add(rooms); }
+            Flats.Add((plan, Modules[up], new(Flat.Leaf, Of(Flat.Near, Flat.Door + Flat.DoorHalf, Stairway.Top), side, Vector3.One, 0, 100, 0), rooms, clear, shut));
         }
 
         // ---- the walls of the lanes. A letter for each ground floor: s shop, x shutter, d stairs, D stairs one can climb, w a wall with a pipe
@@ -122,6 +128,7 @@ public sealed partial class StreetLayout
         }
         // The lane on the left, the way straight on and its end.
         Wall(-40, 51, east, south, "wxd", 7, 0, 1); Wall(-61, 48, east, north, "wDsxxswSwx", 6, 6, 2); Wall(-61, 51, east, south, "xw", 5, 6, 3); Wall(-61, 48, north, east, "d", 8, 6, 4);
+        OpenFlat(P(-56.5f, 48), Flat.Lane);
         // The lane on the right.
         Wall(-40, 78, east, north, "DxS", 6, 0, 5); Wall(-43, 81, east, south, "wsxw", 6, 6, 6);
         // Behind the first houses, and both sides of the block.

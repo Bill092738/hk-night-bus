@@ -104,6 +104,7 @@ def main(d):
     bag(d)
     shop(d)
     made()
+    key()
 
 
 def car(d):
@@ -147,6 +148,18 @@ def made():
         y = np.zeros(seconds * RATE)
         for i in range(count): j = i * len(y) // count + 200; y[j:j + n] += knock
         save(name, y, peak=.6)
+
+
+def key():
+    """A bunch of keys, one of them pushed into a lock and turned twice. Made from nothing too."""
+    r = np.random.default_rng(7); y = np.zeros(int(1.75 * RATE))
+    def ring(at, parts, loud, noise=0, quick=900):
+        n = min(int(.35 * RATE), len(y) - int(at * RATE)); s = np.arange(n) / RATE
+        y[int(at * RATE):int(at * RATE) + n] += loud * np.minimum(1, s * 6000) * (sum(g * np.sin(2 * np.pi * f * s + r.uniform(0, 6)) * np.exp(-s * k) for f, g, k in parts) + noise * r.standard_normal(n) * np.exp(-s * quick))
+    for at in np.sort(np.concatenate([r.uniform(.02, .50, 13), r.uniform(1.0, 1.35, 5)])): ring(at, [(f, 1 / (i + 1), r.uniform(28, 70)) for i, f in enumerate(r.uniform(2900, 8800, 4))], r.uniform(.10, .30))
+    for i in range(6): ring(.60 + i * .032 + r.uniform(0, .006), [(r.uniform(2200, 3400), .4, 300)], .22, .8, 700)       # over the pins
+    for at, loud in ((1.02, .75), (1.36, 1)): ring(at, [(170, .9, 38), (410, .7, 60), (1150, .5, 110), (2300, .25, 160)], loud, .7, 260)
+    save("key_turn", ends(y, .003, .15), peak=.6)
 
 
 if __name__ == "__main__": main(sys.argv[1]) if len(sys.argv) == 2 else sys.exit(__doc__)

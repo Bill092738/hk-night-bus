@@ -151,7 +151,7 @@ public static partial class Street
             // Whoever is at home here is at home in the game: the same sum over the seed of the module.
             ulong h = Hash.Mix((ulong)m.Seed * 31 + 6);
             bool lit = !dark && (int)(h / 1000 % 100) < m.LitPercent;
-            float style = n switch { "tl_floor_b" or Flat.Glass or "wl_floor_b" => 1, "tl_floor_d" => 2, "tl_floor_e" => 3, "tl_floor_f" => 4, "tl_stair_tower" => 5, _ => 0 };
+            float style = n switch { "tl_floor_b" or "tl_floor_b_clear" or "wl_floor_b" or "wl_floor_b_clear" => 1, "tl_floor_d" => 2, "tl_floor_e" => 3, "tl_floor_f" => 4, "tl_stair_tower" => 5, _ => 0 };
             Front(Kind.Floor, 3.2f, Paints[m.Palette], style, lit ? 1 : 0, h % 1000 / 1000f);
         }
         else if (n is "tl_ground_shop" or "wl_ground_b" || n.StartsWith("shop_") && n != "shop_conv_door")

@@ -11,7 +11,7 @@ namespace NightBus.Game;
 
 public readonly record struct View(Vector3 Eye, Vector3 Forward, Vector3 Up, float Fov, bool Inside);
 /// <summary>What the bus and the street are doing this frame. Signals is in NightBus.Core.Lens order.</summary>
-public readonly record struct BusState(float Doors, int LedRow, float[] Signals, Riders Riders = Riders.All, Livery Livery = Livery.Red, string Blind = "dest", int Cab = -1, BusPose? Roof = null, float ShopDoor = 0, float FlatDoor = 0);
+public readonly record struct BusState(float Doors, int LedRow, float[] Signals, Riders Riders = Riders.All, Livery Livery = Livery.Red, string Blind = "dest", int Cab = -1, BusPose? Roof = null, float ShopDoor = 0, float[]? FlatDoors = null);
 public readonly record struct BusPose(Vector3 Pos, Vector3 Right, Vector3 Up, Vector3 Forward, float S, float Speed);
 
 /// <summary>Frame order: street, fog, halos, rain, then (inside) cabin and wet glass, then bloom and grading.</summary>
@@ -285,7 +285,7 @@ public sealed partial class Renderer : IDisposable
         Set(_road, "StreakLength", p.StreakLength); Set(_road, "SkyGlow", V(p.FogColor) + haze * .5f);
         Set(_road, "Relief", p.GroundRelief); Set(_road, "Gloss", p.GroundGloss);
         Set(_bus, "LedRow", state.LedRow); Set(_bus, "LedRows", street.Route.Stops.Count); Set(_bus, "LedTex", _a.Textures["led"]);
-        foreach (var b in street.Batches.Where(b => Shows(b.Centre, b.Radius)).OrderBy(b => b.Technique is "Pane" ? 2 : b.Technique is "Paint" ? 1 : 0))
+        foreach (var b in street.Batches.Where(b => (b.Unlocked ?? street.Unlocked) == street.Unlocked && Shows(b.Centre, b.Radius)).OrderBy(b => b.Technique is "Pane" ? 2 : b.Technique is "Paint" ? 1 : 0))
         {
             bool paint = b.Technique == "Paint";
             // Paint lies on the tarmac: nudge it towards the eye rather than trust 24-bit depth at range.
@@ -301,7 +301,7 @@ public sealed partial class Renderer : IDisposable
                 Set(_road, "TexScale", b.Texture == "paving" ? 1 / (1.5f * 1.55f) : 1 / 1.8f);
             }
             if (b.Slide != default) Set(_world, "World", XMatrix.CreateTranslation(X(b.Slide * state.ShopDoor)));
-            if (b.Hinge is { } hinge) Set(_world, "World", XMatrix.CreateTranslation(X(-hinge)) * XMatrix.CreateRotationY(Flat.Swing * state.FlatDoor) * XMatrix.CreateTranslation(X(hinge)));
+            if (b.Hinge is { } hinge) Set(_world, "World", XMatrix.CreateTranslation(X(-hinge)) * XMatrix.CreateRotationY(Flat.Swing * (b.Flat < state.FlatDoors?.Length ? state.FlatDoors[b.Flat] : 0)) * XMatrix.CreateTranslation(X(hinge)));
             DrawBuffer(e, b.Technique, b.Vb, b.Triangles);
             if (b.Slide != default || b.Hinge != null) Set(_world, "World", XMatrix.Identity);
         }

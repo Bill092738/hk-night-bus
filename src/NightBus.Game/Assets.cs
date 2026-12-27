@@ -35,6 +35,7 @@ public sealed class Assets
         foreach (string f in Directory.GetFiles(Path("modules"), "*.glb"))
         {
             string name = System.IO.Path.GetFileNameWithoutExtension(f);
+            if (name == NightBus.Core.Flat.Lane.Module) continue;         // read when its door is unlocked
             Modules[name] = LoadGlb(f);
             using var meta = JsonDocument.Parse(File.ReadAllText(System.IO.Path.ChangeExtension(f, ".json")));
             if (meta.RootElement.TryGetProperty("lights", out var lights))
@@ -53,6 +54,9 @@ public sealed class Assets
         Signs = JsonSerializer.Deserialize<Dictionary<string, SignInfo[]>>(File.ReadAllText(Path("textures/signs.json")),
             new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
     }
+
+    /// <summary>A model that is not read with the others. Any thread.</summary>
+    public List<Part> Read(string module) => LoadGlb(Path($"modules/{module}.glb"));
 
     public string Path(string relative) => System.IO.Path.Combine(Root, relative);
 

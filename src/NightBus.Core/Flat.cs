@@ -3,15 +3,25 @@ using System.Numerics;
 namespace NightBus.Core;
 
 /// <summary>
-/// The one flat that can be entered: behind the blue door at the top of the stairs beside the convenience store, over the shutter
-/// next to them, in the balcony of green glass above the regulator's office. The measures are those of its stairs, see Stairway,
-/// and follow flat() and flat_leaf() of build_shops.py: aside along the front, depth in from it, below 0 out on the balcony.
+/// The flats that can be entered, each behind the blue door at the top of some stairs at the terminus. The measures are those of the
+/// stairs, see Stairway, and follow flat() and flat_leaf() of build_shops.py: aside along the front, depth in from it, below 0 outside
+/// the wall of the street. All have the same rooms; what differs is the front.
 /// </summary>
-public static class Flat
+/// <param name="Module">The rooms.</param>
+/// <param name="Front">The floor of the facade that is there in any case, and Clear, the same with glass one sees through.</param>
+/// <param name="Parapet">How far towards the window one can walk.</param>
+/// <param name="Pane">Where the glass is, metres outside the wall.</param>
+/// <param name="Keyed">Locked until somebody uses the keys. Until then its rooms are not even read, and the front keeps its painted window.</param>
+public sealed record Flat(string Module, string Front, string Clear, float Parapet, float Pane, bool Keyed = false)
 {
-    public const string Module = "flat_home", Leaf = "flat_door_blue", Glass = "tl_floor_b_clear";
-    /// <summary>The walls: that of the stairs with the door in it, the one across, the one at the back, and the parapet of the balcony.</summary>
-    public const float Near = Stairway.Left - .08f, Far = -4.42f, Back = 5.50f, Parapet = -.45f;
+    /// <summary>Beside the convenience store: an enclosed balcony above the regulator's office.</summary>
+    public static readonly Flat Balcony = new("flat_home", "tl_floor_b", "tl_floor_b_clear", -.45f, .67f);
+    /// <summary>At the end of the back lane: a deep ledge in a box of sheet iron, looking down the lane round the block.</summary>
+    public static readonly Flat Lane = new("flat_lane", "wl_floor_b", "wl_floor_b_clear", .10f, 1.0f, true);
+
+    public const string Leaf = "flat_door_blue";
+    /// <summary>The walls: that of the stairs with the door in it, the one across, and the one at the back.</summary>
+    public const float Near = Stairway.Left - .08f, Far = -4.42f, Back = 5.50f;
     /// <summary>The middle of the bay, where the model stands.</summary>
     public const float Middle = -3.0f;
     public const float Door = 1.90f, DoorHalf = .31f, High = 2.86f;
@@ -19,13 +29,13 @@ public static class Flat
     public const float Swing = -176 * MathF.PI / 180;
 
     /// <summary>The floor there; null outside.</summary>
-    public static float? Level(float aside, float depth)
+    public float? Level(float aside, float depth)
         => aside > Far && aside <= Near && depth > Parapet && depth < Back || aside > Near && aside <= Stairway.Left && MathF.Abs(depth - Door) < DoorHalf ? Stairway.Top : null;
 
     /// <summary>What stands in it: aside from, to, depth from, to.</summary>
     public static readonly (float A0, float A1, float D0, float D1)[] Things =
     [
-        (-1.58f, Near, Parapet, .10f),                                                                     // what is left of the street wall
+        (-1.58f, Near, -.45f, .10f),                                                                       // what is left of the street wall
         (Far, Middle - .46f, 3.40f, 3.49f), (Middle + .26f, Near, 3.40f, 3.49f), (Middle + .42f, Near, 3.40f, Back),    // the partition, the bathroom
         (Far, Middle - .90f, 2.12f, 3.40f),                                                                // the kitchen bench
     ];

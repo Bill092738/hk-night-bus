@@ -45,6 +45,10 @@ public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, in
     public Vector3 Slide { get; init; }
     /// <summary>For a door that turns: where its hinge is.</summary>
     public Vector3? Hinge { get; init; }
+    /// <summary>Which of the flats it belongs to.</summary>
+    public int Flat { get; init; }
+    /// <summary>Drawn only while the room with the lock is there, or only while it is not.</summary>
+    public bool? Unlocked { get; init; }
 }
 
 /// <summary>Turns a layout into vertex buffers. Everything is static, so light is baked per vertex on the CPU.</summary>
@@ -91,7 +95,8 @@ public sealed partial class Street : IDisposable
 
         // Twice in parallel: once for the shapes, which then block the light of the second round. Merged in a fixed order.
         var jobs = new List<Action<Dictionary<(string, string), List<Vtx>>>>();
-        foreach (var m in _l.Modules) jobs.Add(o => Module(o, m, Near(SectionOf(m.Pos))));
+        // The front of the locked room can be taken away: it casts its shadow with the others, but is drawn by itself.
+        foreach (var m in _l.Modules) { bool apart = _l.Flats.Any(f => f.Plan.Keyed && f.Shut == m); jobs.Add(o => { if (!apart || _blockers == null) Module(o, m, Near(SectionOf(m.Pos))); }); }
         for (int s = Route.SeafrontTo; s < _l.Route.Length - 1; s += 4) { int s0 = s; jobs.Add(o => Ground(o, s0, Near(s0 + 2.5f))); }
         foreach (var j in _l.Route.Junctions)
             if (j.Turn != Turn.None) jobs.Add(o => Crossroads(o, j, Near(j.S)));
@@ -115,15 +120,12 @@ public sealed partial class Street : IDisposable
             .SelectMany(x => x.Value.Chunk(3)).Where(t => t[0].Fx.ToVector4().X <= 2).SelectMany(t => t).Select(v => v.Pos)]);
         Array.Clear(done); Loader.Tidy();        // the first pass was only for the shadows
         Parallel.For(0, jobs.Count, i => jobs[i](done[i] = []));
-        foreach (var (leaf, slide, hinge) in _l.Doors.Select(d => (d.Leaf, d.Slide, (Vector3?)null)).Append((_l.FlatDoor, default, _l.FlatDoor.Pos)))
+        foreach (var (leaf, slide) in _l.Doors) Apart(loader, gd, leaf, Near(SectionOf(leaf.Pos)), b => b with { Slide = slide });
+        for (int i = 0; i < _l.Flats.Count; i++)
         {
-            var parts = new Dictionary<(string, string), List<Vtx>>();
-            Module(parts, leaf, Near(SectionOf(leaf.Pos)));
-            foreach (var ((tech, tex), v) in parts)
-            {
-                var data = v.ToArray();
-                loader.Gpu(() => { var vb = new VertexBuffer(gd, Vtx.Declaration, data.Length, BufferUsage.WriteOnly); vb.SetData(data); Batches.Add(new(tech, tex, vb, data.Length / 3, leaf.Pos + Vector3.UnitY, 2.2f) { Slide = slide, Hinge = hinge }); });
-            }
+            var f = _l.Flats[i]; int flat = i; var near = Near(SectionOf(f.Door.Pos));
+            Apart(loader, gd, f.Door, near, b => b with { Hinge = f.Door.Pos, Flat = flat });
+            if (f.Plan.Keyed) { Apart(loader, gd, f.Shut, near, b => b with { Unlocked = false }); Apart(loader, gd, f.Clear, near, b => b with { Unlocked = true }); }
         }
         _blockers = null;
         for (int job = 0; job < done.Length; job++)
@@ -156,6 +158,30 @@ public sealed partial class Street : IDisposable
             });
         }
         _out.Clear();
+    }
+
+    /// <summary>Batches for one module alone.</summary>
+    private void Apart(Loader loader, GraphicsDevice gd, Placement m, Emitter[] near, Func<Batch, Batch> how, List<Part>? model = null)
+    {
+        var parts = new Dictionary<(string, string), List<Vtx>>();
+        Module(parts, m, near, model);
+        foreach (var ((tech, tex), v) in parts)
+        {
+            var data = v.ToArray();
+            Vector3 lo = v.Aggregate(new Vector3(float.MaxValue), (a, x) => Vector3.Min(a, x.Pos)), hi = v.Aggregate(new Vector3(float.MinValue), (a, x) => Vector3.Max(a, x.Pos));
+            // A door may stand anywhere round its hinge.
+            loader.Gpu(() => { var vb = new VertexBuffer(gd, Vtx.Declaration, data.Length, BufferUsage.WriteOnly); vb.SetData(data); Batches.Add(how(new(tech, tex, vb, data.Length / 3, (lo + hi) / 2, (hi - lo).Length() / 2 + 1.5f))); });
+        }
+    }
+
+    /// <summary>The room with the lock is there, and its window is one.</summary>
+    public bool Unlocked { get; private set; }
+
+    /// <summary>Read that room; any thread, while the street is being drawn. Its light is baked, so it needs nothing of the street.</summary>
+    public void Unlock(Loader loader, GraphicsDevice gd)
+    {
+        foreach (var f in _l.Flats.Where(f => f.Plan.Keyed)) Apart(loader, gd, f.Rooms, [], b => b with { Unlocked = true }, _a.Read(f.Plan.Module));
+        loader.Gpu(() => Unlocked = true);
     }
 
     /// <summary>Metres along the street nearest to a point, to a few centimetres.</summary>
@@ -300,12 +326,12 @@ public sealed partial class Street : IDisposable
     private static List<Vtx> List(Dictionary<(string, string), List<Vtx>> o, string tech, string tex)
         => CollectionsMarshal.GetValueRefOrAddDefault(o, (tech, tex), out _) ??= [];
 
-    private void Module(Dictionary<(string, string), List<Vtx>> o, Placement m, Emitter[] near)
+    private void Module(Dictionary<(string, string), List<Vtx>> o, Placement m, Emitter[] near, List<Part>? model = null)
     {
         var across = Vector3.Cross(Vector3.UnitY, m.Facing);
         // No current: nothing in this module shines, and what light was baked into a shop is gone.
         bool dark = _l.Route.Happenings.Count > 0 && m.LitPercent > 0 && _l.Route.Dark(SectionOf(m.Pos));
-        foreach (var part in _a.Modules[m.Module is "ped" or "ped_umbrella" ? $"{m.Module}_{m.Palette}" : m.Module])
+        foreach (var part in model ?? _a.Modules[m.Module is "ped" or "ped_umbrella" ? $"{m.Module}_{m.Palette}" : m.Module])
         {
             var (tech, tex) = Shade(part.Material);
             if (part.Light != null && tech == "Person") tech = "Interior";      // people in a shop are lit by its baked light

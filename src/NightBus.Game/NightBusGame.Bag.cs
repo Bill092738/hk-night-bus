@@ -38,6 +38,7 @@ public sealed partial class NightBusGame
             else BagTour(dt);
         }
         _bag.Update(dt);
+        KeyTurns(dt);
     }
 
     private void BagTour(float dt)
@@ -66,6 +67,7 @@ public sealed partial class NightBusGame
             OpenBag();
         }
         else if (Hit(Keys.Q) || Hit(Keys.Escape)) BagBack();
+        else if (_bag.Held && Hit(Keys.E) && KeyFits is { } home) UseKeys(home);
         else if (_bag.Held) { if (IsActive && mouse.RightButton == ButtonState.Pressed && _mouse.RightButton == ButtonState.Released) BagBack(); }
         else
         {
@@ -103,6 +105,6 @@ public sealed partial class NightBusGame
     }
 
     private List<(string Key, string What)> BagHints() => _bag.Held
-        ? [("", L("轉動", "Turn it")), ("Q", L("放回去", "Put it back"))]
+        ? [.. KeyFits != null ? [("E", L("試試開門", "Try the door"))] : Array.Empty<(string, string)>(), ("", L("轉動", "Turn it")), ("Q", L("放回去", "Put it back"))]
         : [("", L("滾輪選擇", "Wheel: choose")), .. _bag.Current != null ? [(L("空白", "Space"), L("拿出來", "Take it out"))] : Array.Empty<(string, string)>(), ("Q", L("收起", "Close"))];
 }

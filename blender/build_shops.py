@@ -626,22 +626,34 @@ def stairway(open_=False):
 LAMP = (-.86, 1.46, -.62)     # the bulb of the floor lamp, in the flat
 
 
-def flat():
+def flat(lane=False):
     """A flat of one bay above the shops, bare and unfinished: a room that runs out into an enclosed balcony, a bedroom just as long
     as a bed, a bathroom behind a shut door, and a bench for a kitchen. All there is in it is a floor lamp. The front with its glass
-    is tl_floor_b_clear. Origin is the floor at the middle of the bay in the street wall. Measures as in Flat.cs."""
+    is tl_floor_b_clear. lane: the other one, over a back lane. Its front is wl_floor_b_clear, a box of sheet iron hung on the wall, and
+    inside that is a deep window ledge instead of a balcony. Origin is the floor at the middle of the bay in the street wall. Measures as in Flat.cs."""
     m = Shop(); m.fine = .12; a, b, c, out, part, back = -1.42, 1.60, 2.86, .60, -3.40, -5.50; WALL, SLAB = "inp_plaster", "inp_concrete"
+    if lane: a = -1.33          # flush with the side of the ledge
     def flat_(x0, x1, z0, z1, y, up, mat): facing(m, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], mat, (0, up, 0))
     def long(x, z0, z1, y0, y1, way, mat=WALL): facing(m, [(x, y0, z0), (x, y0, z1), (x, y1, z1), (x, y1, z0)], mat, (way, 0, 0))
     def wide(x0, x1, y0, y1, z, way, mat=WALL): facing(m, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], mat, (0, 0, way))
-    flat_(a, b, 0, back, 0, 1, SLAB); flat_(a, b, 0, back, c, -1, WALL); flat_(a, -a, 0, out, 0, 1, SLAB); flat_(a, -a, 0, out, c, -1, WALL)
+    flat_(a, b, 0, back, 0, 1, SLAB); flat_(a, b, 0, back, c, -1, WALL)
+    if not lane: flat_(a, -a, 0, out, 0, 1, SLAB); flat_(a, -a, 0, out, c, -1, WALL)
     # The door is .62 wide at 1.90 from the street; what is left of the wall round it.
     # The frame fills the hole flush, so the plaster has to stop where it begins: two faces in one plane flicker.
     d0, d1 = -1.90 + .36, -1.90 - .36
-    long(a, out, back, 0, c, 1); long(b, -.10, d0, 0, c, -1); long(b, d0, d1, 2.05, c, -1); long(b, d1, back, 0, c, -1); wide(a, b, 0, c, back, 1)
-    # The old street wall is gone but for a pier on the right and a beam; beyond it the parapet of the balcony with a sill.
-    long(-a, out, -.10, 0, c, -1); wide(-a, b, 0, c, -.10, -1); m.box(a, -a, 2.50, c, -.14, .10, WALL, "ulr")
-    wide(a, -a, 0, .83, out, -1); flat_(a, -a, out - .03, .70, .835, 1, SLAB); wide(a, -a, .80, .835, out - .03, -1, SLAB)
+    long(a, -.10 if lane else out, back, 0, c, 1); long(b, -.10, d0, 0, c, -1); long(b, d0, d1, 2.05, c, -1); long(b, d1, back, 0, c, -1); wide(a, b, 0, c, back, 1)
+    if lane:
+        # A ledge to sit on, knee high, as deep as the box outside; the wall stands round it.
+        l, r, sit, top, f, g = a, 1.20, .46, 2.40, -.10, .92
+        wide(r, b, 0, c, f, -1); wide(l, r, top, c, f, -1); wide(l, r, 0, sit - .05, f, -1)
+        m.box(l, r + .02, sit - .05, sit, f - .03, f, SLAB, "f"); flat_(l, r, f, g, sit, 1, SLAB); flat_(l, r, f, g, top, -1, WALL)
+        long(l, f, g, sit, top, 1); long(r, f, g, sit, top, -1); wide(l, r, sit, .98, g, -1); wide(l, r, 2.33, top, g, -1); flat_(l, r, g - .02, g + .10, .985, 1, SLAB)
+        # Between this house and the next is a gap of two centimetres, and the walls in here have no backs.
+        for u, v in ((-1.53, l), (r, 1.56)): wide(u, v, -.17, c, -.02, 1, "in_charcoal")
+    else:
+        # The old street wall is gone but for a pier on the right and a beam; beyond it the parapet of the balcony with a sill.
+        long(-a, out, -.10, 0, c, -1); wide(-a, b, 0, c, -.10, -1); m.box(a, -a, 2.50, c, -.14, .10, WALL, "ulr")
+        wide(a, -a, 0, .83, out, -1); flat_(a, -a, out - .03, .70, .835, 1, SLAB); wide(a, -a, .80, .835, out - .03, -1, SLAB)
     # The partition: a way through to the bedroom, and a wall across to the back that makes the bathroom.
     way = (-.46, .26, 2.05); t = .09; q = part - t
     for z, s in ((part, 1), (q, -1)): wide(a, way[0], 0, c, z, s); wide(*way[:2], way[2], c, z, s); wide(way[1], b if s > 0 else .42, 0, c, z, s)
@@ -712,7 +724,7 @@ def crate(m, x, y, z, mat):
     m.box(x - .185, x + .185, y + .05, y + .16, z - .13, z + .13, "in_dark", "ud")
 
 
-ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_door_blue": flat_leaf}
+ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_lane": lambda: flat(True), "flat_door_blue": flat_leaf}
 for name in ARGS[1:] or ALL:
     mesh, info = ALL[name]()
     assert mesh.tris() <= BUDGET, f"{name}: {mesh.tris()} triangles, over the interior budget"

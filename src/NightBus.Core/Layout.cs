@@ -109,8 +109,9 @@ public sealed partial class StreetLayout
     public List<Shop> Shops { get; } = [];
     /// <summary>The leaves of the door at the terminus that opens, shut, and the way each of them slides.</summary>
     public List<(Placement Leaf, Vector3 Slide)> Doors { get; } = [];
-    /// <summary>The door of the flat above the terminus. It stands where its hinge is.</summary>
-    public Placement FlatDoor { get; private set; }
+    /// <summary>The flats at the terminus: the stairs that lead to each, and its door, which stands where its hinge is. For one with a lock also
+    /// what appears once it is open, and the front it takes the place of; those of the others are among the modules.</summary>
+    public List<(Flat Plan, Placement Stairs, Placement Door, Placement Rooms, Placement Clear, Placement Shut)> Flats { get; } = [];
     public float SignalOffset { get; }
 
     public static float FacadeX(District d) => d switch { District.Walled => 3.5f, District.Highway => 10, _ => 4.75f };

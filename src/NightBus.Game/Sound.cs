@@ -111,6 +111,8 @@ public sealed class Sound : IDisposable
         if (Effect(open ? "car_open" : "car_shut") is { } c) _mixer.Play(new Track { Clip = c, Gain = Loudness(s.SoundVolume) * (open ? .26f : .34f), Speed = open ? .82f : .74f, Cut = 2600 });
     }
 
+    public void Key(Settings s) => Once("key_turn", Loudness(s.SoundVolume) * .34f);
+
     public void Zip(Settings s, bool open) => Once(open ? "zip_open" : "zip_shut", Loudness(s.SoundVolume) * .28f);
 
     /// <summary>Something moves in the bag, or the bag itself.</summary>
