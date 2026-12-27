@@ -75,3 +75,4 @@ sounds/foil.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,Anthousai,CC0-1.0
 sounds/window_open.ogg;window_shut.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,thegoose09,CC0-1.0,2026-12-27,freesound 125394 Slider door.wav; the end of the second is made; cut and equalised by scripts/make_sounds.py
 sounds/knob.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,beetleyourstrulynever,CC0-1.0,2026-12-27,freesound 232763 knob_1.wav; cut and equalised by scripts/make_sounds.py
 textures/room_plush.jpg;room_plush_n.jpg,https://polyhaven.com/a/curly_teddy_natural,Poly Haven,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+modules/flat_lane.glb;textures/room_p_potted_plant_04.jpg,https://polyhaven.com/a/potted_plant_04,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py

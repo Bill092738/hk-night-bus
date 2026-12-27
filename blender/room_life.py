@@ -71,10 +71,10 @@ def front_door(B):
     for a, c in ((z0, z0 + stile), (z1 - stile, z1)): b(x0, x1, H0, H1, a, c)
     for a, c in ((H0, .215), (.86, .985), (1.875, H1)): b(x0, x1, a, c, z0 + stile, z1 - stile, g="z")
     for y0, y1 in ((.215, .86), (.985, 1.875)):               # panels: a thin sheet, a field raised on it, mouldings round both sides
-        u0, u1 = z0 + stile, z1 - stile; m = (x0 + x1) / 2; b(m - .005, m + .005, y0 - .002, y1 + .002, u0 - .002, u1 + .002, r=0)
+        u0, u1 = z0 + stile, z1 - stile; m = (x0 + x1) / 2; b(m - .004, m + .004, y0 + .034, y1 - .034, u0 + .034, u1 - .034, r=0)      # no corner inside the frame: it would bake black
         for s in (-1, 1):
             face = m + s * .005; top = m + s * .0135; rim = lambda e, x: [(x, y0 + e, u0 + e), (x, y0 + e, u1 - e), (x, y1 - e, u1 - e), (x, y1 - e, u0 + e)]
-            leaf.append(outward(loft([rim(.034, face), rim(.060, top)], "paint", (False, True)), (s, 0, 0))); prof = [(0, .0175), (.006, .0175), (.010, .0135), (.015, .0125), (.021, .0075), (.026, .005)]
+            leaf.append(outward(loft([rim(.034, face), rim(.060, top)], "paint", (False, True)), (s, 0, 0))); prof = [(.0015, .0172), (.006, .0175), (.010, .0135), (.015, .0125), (.021, .0075), (.026, .005), (.034, .005)]
             leaf.append(outward(loft([rim(e, m + s * d) for e, d in prof], "paint", (False, False)), (s, 0, 0)))
     leaf.append(box(x0 - .0015, x0, .03, .175, z0 + .02, z1 - .02, "brass", .0005))                  # a plate against shoes, inside
     for s, x in ((-1, x0), (1, x1)):
@@ -189,6 +189,8 @@ def walls(A, B, PART):
     # Three pictures over the stools, a shelf under them with a plant that hangs down.
     framed(0, "x", A, -1.27, 1.93, .30, .40, 1, "teak"); framed(1, "x", A, -.86, 2.03, .22, .29, 1); framed(2, "x", A, -.86, 1.67, .22, .29, 1, "teak")
     box(A, A + .13, 1.500, 1.522, -1.43, -.72, "teak", .003, "z", skip="l"); [box(A, A + .10, 1.44, 1.500, z, z + .010, "black", .001) for z in (-1.36, -.80)]
+    b = __import__("build_room").borrow if "build_room" in __import__("sys").modules else __import__("__main__").borrow
+    b("potted_plant_04", (A + .066, 1.522, -1.18), (0, 40, 0), .55); k.books(-1.40, -1.26, 1.522, A + .115, .09, "z", 1, 21, (.12, .16)); lathe([(0, 0), (.020, 0), (.026, .014), (.022, .040), (.010, .058), (.012, .070), (.009, .070), (0, .055)], (A + .066, 1.522, -1.04), "sage", 28)
     # By the front door: a rail with a coat, a bag and an umbrella; a calendar; the clock between the doors at the back.
     x = B; box(x - .018, x, 1.70, 1.775, -3.28, -2.50, "teak", .003, "z", skip="r")
     for z in (-3.18, -2.99, -2.80, -2.61): tube(curve([(x - .018, 1.735, z), (x - .050, 1.728, z), (x - .066, 1.745, z), (x - .066, 1.765, z)], 5), .005, "brass", 10); lathe([(0, 0), (.009, .003), (.010, .008), (.006, .013), (0, .014)], (x - .066, 1.763, z), "brass", 16)

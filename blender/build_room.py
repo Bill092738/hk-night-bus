@@ -97,7 +97,7 @@ def shell():
     for u, v in ((-1.53, A), (RIGHT, 1.56)): wall("z", -.02, u, v, -.17, C, 1, "dark")
     # Boards along the feet of the walls, and the frames of the two openings.
     def skirt(axis, at, u0, u1, way): box(*((at, at + way * .012, 0, .075, u0, u1) if axis == "x" else (u0, u1, 0, .075, at, at + way * .012)), "white", .002, skip="d")
-    skirt("x", B, DOOR + .36, -.62, -1); skirt("x", B, PART, DOOR - .36, -1); skirt("z", PART, WAY[1] + .06, BATH - .36, 1); skirt("z", PART, BATH + .36, B, 1); skirt("z", BACK, -.76, CLOSET, 1); skirt("x", CLOSET, BACK, BEHIND, -1)
+    skirt("x", B, DOOR + .425, -.62, -1); skirt("x", B, PART, DOOR - .425, -1); skirt("z", PART, WAY[1] + .06, BATH - .36, 1); skirt("z", PART, BATH + .36, B, 1); skirt("z", BACK, -.76, CLOSET, 1); skirt("x", CLOSET, BACK, BEHIND, -1)
     for x in WAY[:2]: s = 1 if x > 0 else -1; box(x - .012 * (s < 0) * -1 - (.012 if s > 0 else 0), x + s * .055, 0, WAY[2] + .055, BEHIND - .012, PART + .012, "teak", .002, "y", skip="d")
     box(WAY[0], WAY[1], WAY[2] - .012, WAY[2] + .055, BEHIND - .012, PART + .012, "teak", .002, "x")
     for s in (-1, 1): box(BATH + s * .31, BATH + s * .36, 0, 2.05, BEHIND, PART + .015, "teak", .0015, "y", skip="d"); box(BATH + s * .294, BATH + s * .31, .034, 1.984, PART - .036, PART - .020, "teak", 0, "y")
@@ -284,14 +284,25 @@ def closet():
     lathe([(0, -.045), (.11, -.042), (.135, -.028), (.14, 0)], (-.20, C, -4.50), "down_closet", 48); lathe([(.139, -.03), (.150, -.028), (.152, 0)], (-.20, C, -4.50), "white", 48)
 
 
+def small_things():
+    """Soap by the sink, slippers by the door, a mat before the basin."""
+    c = (A + .062, .90, -2.60); lathe([(0, 0), (.030, 0), (.033, .005), (.033, .088), (.026, .102), (.011, .108), (.011, .120), (0, .120)], c, "green", 28); tube(curve([(c[0], 1.02, c[2]), (c[0], 1.050, c[2]), (c[0] + .012, 1.056, c[2]), (c[0] + .045, 1.052, c[2])], 5), .0038, "steel_plain", 10); box(A + .035, A + .10, .9005, .925, -2.53 - .015, -2.515 + .035, "yellow", .006, seg=3)
+    for z, t in ((-2.72, 8), (-2.86, -4)):
+        n = 28; out = lambda e, y: [((.128 - e) * math.cos(a), y, (.046 - e + .006 * math.cos(a)) * math.sin(a)) for a in [2 * math.pi * i / n for i in range(n)]]; g = [loft([out(.002, 0), out(0, .003), out(0, .012), out(.003, .015)], "cloth3")]
+        top = []
+        for i in range(9): u = i / 8; x = -.004 + .118 * u; h = .044 * (1 - u ** 2.2) + .012; w = .047 * math.sqrt(max(.02, 1 - (x / .134) ** 2)); top.append([(x, .013 + h * math.sin(q), w * math.cos(q)) for q in [math.pi * j / 14 for j in range(15)]])
+        v = [q for l in top for q in l]; s = add("slipper", v, [(i * 15 + j, i * 15 + j + 1, i * 15 + j + 16, i * 15 + j + 15) for i in range(8) for j in range(14)], "cloth3"); m = s.modifiers.new("s", "SOLIDIFY"); m.thickness = .005; m.offset = 0; s.data = bpy.data.meshes.new_from_object(s.evaluated_get(bpy.context.evaluated_depsgraph_get())); s.modifiers.clear(); project(s, "cloth3"); place([*g, s], (1.28, .002, z), (0, 178 + t, 0))
+    x0, x1, z0, z1 = .86, 1.28, -4.40, -3.80; n = 24; v = [(x0 + (x1 - x0) * i / n, .016 + .0012 * math.sin(i * 1.3 + j * .8), z0 + (z1 - z0) * j / 30) for i in range(n + 1) for j in range(31)]; add("mat", v, [(i * 31 + j, i * 31 + j + 1, (i + 1) * 31 + j + 1, (i + 1) * 31 + j) for i in range(n) for j in range(30)], "towel", [(i / n * .42 / .3, j / 30 * .60 / .3) for i in range(n + 1) for j in range(31)]); [box(*a, "towel", .002) for a in ((x0, x1, .004, .016, z0, z0 + .004), (x0, x1, .004, .016, z1 - .004, z1), (x0, x0 + .004, .004, .016, z0, z1), (x1 - .004, x1, .004, .016, z0, z1))]
+
+
 def bath_leaf():
     """The door of the bathroom: a frame round one sheet, slats for air at its foot, a lever on both sides. It opens away from the room."""
     h = 1.31; x0, x1, z0, z1 = h - .608, h - .004, BEHIND + .012, BEHIND + .048; s = .085; d = []
     for a in ((x0, x0 + s, .044, 1.982), (x1 - s, x1, .044, 1.982)): d.append(box(*a, z0, z1, "leafpaint", .0015, "y"))
     for a in ((.044, .14), (.44, .54), (1.885, 1.982)): d.append(box(x0 + s, x1 - s, *a, z0, z1, "leafpaint", .0015))
-    d.append(box(x0 + s - .002, x1 - s + .002, .538, 1.887, z0 + .013, z1 - .013, "leafpaint", 0))
+    d.append(box(x0 + s + .016, x1 - s - .016, .556, 1.869, z0 + .013, z1 - .013, "leafpaint", 0))
     for z, q in ((z0 + .013, -1), (z1 - .013, 1)):
-        rim = lambda e, w: [(x0 + s + e, .54 + e, w), (x1 - s - e, .54 + e, w), (x1 - s - e, 1.885 - e, w), (x0 + s + e, 1.885 - e, w)]; d.append(life.outward(loft([rim(0, z + q * .012), rim(.004, z + q * .012), rim(.010, z + q * .006), rim(.016, z)], "leafpaint", (False, False)), (0, 0, q)))
+        rim = lambda e, w: [(x0 + s + e, .54 + e, w), (x1 - s - e, .54 + e, w), (x1 - s - e, 1.885 - e, w), (x0 + s + e, 1.885 - e, w)]; d.append(life.outward(loft([rim(.0015, z + q * .0118), rim(.004, z + q * .012), rim(.010, z + q * .006), rim(.016, z)], "leafpaint", (False, False)), (0, 0, q)))
     for i in range(11): y = .158 + i * .0265; q = box(x0 + s, x1 - s, -.0025, .0025, -.018, .018, "leafpaint", .001); place(q, (0, 0, 0), (38, 0, 0)); d.append(place(q, (0, y, (z0 + z1) / 2)))
     for q, z in ((-1, z0), (1, z1)):
         L = x0 + .048; d.append(lathe([(.024, 0), (.024, .005), (.021, .008), (0, .008)], (L, 1.02, z), "steel_plain", 32, turn=(90 * q, 0, 0))); d.append(tube([(L, 1.02, z + q * .006), (L, 1.02, z + q * .044)], .008, "steel_plain", 16)); d.append(tube(curve([(L, 1.02, z + q * .044), (L + .012, 1.02, z + q * .048), (L + .06, 1.02, z + q * .047), (L + .108, 1.018, z + q * .045)], 6), .0078, "steel_plain", 16))
@@ -347,14 +358,14 @@ def bath():
 
 
 VIEWS = {"bed": ((1.35, 1.55, -1.95), (-.75, .85, .35), 62), "window": ((.0, 1.60, -1.55), (-.05, 1.35, 1.0), 70), "kitchen": ((1.30, 1.62, -.80), (-1.0, 1.05, -2.70), 66), "sink": ((-.10, 1.62, -2.75), (-1.30, 1.10, -2.45), 66), "door": ((-1.0, 1.55, -.2), (1.2, 1.1, -2.4), 72),
-         "closet": ((.05, 1.60, -3.45), (-.95, 1.15, -5.1), 74), "bath": ((1.02, 1.60, -3.55), (1.02, .75, -5.5), 74), "over": ((.1, 2.80, -1.9), (.1, 0, -1.7), 95), "enter": ((1.45, 1.62, -1.95), (-.6, 1.25, -.6), 78), "toilet": ((1.02, 1.55, -4.2), (1.08, .35, -5.0), 60), "front": ((.55, 1.45, -2.45), (1.6, 1.25, -1.95), 66), "walls": ((1.25, 1.55, -1.55), (-1.33, 1.6, -1.2), 60), "outside": ((2.35, 1.5, -2.2), (1.65, 1.35, -1.88), 60), "toys": ((.55, 1.55, -.75), (-.05, .75, .7), 66), "back": ((-.1, 1.6, -.9), (1.2, 1.5, -3.3), 72), "lamp": ((-.95, 1.60, -2.35), (.5, 1.75, -.6), 74)}
+         "closet": ((.05, 1.60, -3.45), (-.95, 1.15, -5.1), 74), "bath": ((1.02, 1.60, -3.55), (1.02, .75, -5.5), 74), "over": ((.1, 2.80, -1.9), (.1, 0, -1.7), 95), "enter": ((1.45, 1.62, -1.95), (-.6, 1.25, -.6), 78), "toilet": ((1.02, 1.55, -4.2), (1.08, .35, -5.0), 60), "front": ((.55, 1.45, -2.45), (1.6, 1.25, -1.95), 66), "walls": ((1.25, 1.55, -1.55), (-1.33, 1.6, -1.2), 60), "outside": ((2.35, 1.5, -2.2), (1.65, 1.35, -1.88), 60), "shelf": ((-.2, 1.65, -1.0), (-1.33, 1.6, -1.2), 45), "floor": ((.3, 1.55, -2.2), (1.3, .05, -2.75), 50), "toys": ((.55, 1.55, -.75), (-.05, .75, .7), 66), "back": ((-.1, 1.6, -.9), (1.2, 1.5, -3.3), 72), "lamp": ((-.95, 1.60, -2.35), (.5, 1.75, -.6), 74)}
 
 
 def scene():
     global PICTURES
     bpy.ops.wm.read_factory_settings(use_empty=True); PICTURES = pictures(); s = bpy.context.scene; s.world = bpy.data.worlds.new("w"); s.world.use_nodes = True; s.world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
     for n, m in MATERIALS.items(): material(n, m)
-    life.FIXTURES.clear(); life.SPOTS.clear(); shell(); window(); lights(); life.lamps(A, B, C); kitchen(); room(); closet(); bath(); bath_leaf(); life.front_door(B); bed(); life.walls(A, B, PART); life.toys(A, RIGHT, SIT + .195)
+    life.FIXTURES.clear(); life.SPOTS.clear(); shell(); window(); lights(); life.lamps(A, B, C); kitchen(); room(); closet(); bath(); bath_leaf(); life.front_door(B); bed(); life.walls(A, B, PART); small_things(); life.toys(A, RIGHT, SIT + .195)
     h = .92; life.spot((B - .10, h, -1.10), -90, "門口的櫃子", "the cupboard by the door"); life.spot((-.42, .90, -1.60), 0, "餐台", "the counter", "burger"); life.spot((.06, .90, -1.62), 0, "餐台邊", "the end of the counter"); life.spot((A + .078, .98, -.08), 90, "床頭架", "the shelf by the bed"); life.spot((-.90, .90, -1.86), 0, "餐台裏側", "the inside of the counter")
     # The night outside, faint and blue, through the glass.
     l = bpy.data.lights.new("night", "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y = RIGHT - A - .1, 1.25; l.energy = 1.3; l.color = (.42, .60, 1); o = bpy.data.objects.new("night", l); o.location = P((-.065, 1.66, GLASS + .12)); o.rotation_euler = (math.radians(90), 0, 0); bpy.context.collection.objects.link(o)

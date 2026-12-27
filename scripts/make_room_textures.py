@@ -99,7 +99,7 @@ def lantern():
     a = (1 - wire - seam) * (1 + .05 * soft_noise(n, 3)) * (.74 + .36 * np.exp(-((y - .60) / .34) ** 2)); write("paper", np.clip(a, 0, 1.15)[..., None] * np.array((.86, .80, .70)), np.zeros((n, n, 2)), np.full((n, n), .9))
 
 
-BORROWED = "food_lime_01 lemon potted_plant_02 rubber_duck_toy tea_set_01 vintage_suitcase wicker_basket_01 wooden_cutting_board".split()
+BORROWED = "food_lime_01 lemon potted_plant_02 potted_plant_04 rubber_duck_toy tea_set_01 vintage_suitcase wicker_basket_01 wooden_cutting_board".split()
 
 
 def paint():
