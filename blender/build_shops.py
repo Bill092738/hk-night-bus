@@ -25,9 +25,12 @@ OUTLINE = {"bottle": [(0, .46), (.05, .5), (.74, .5), (.88, .23), (1, .21)], "bo
            "cup": [(0, .37), (.88, .49), (.90, .5), (1, .46)], "cup2": [(0, .32), (.80, .47), (.82, .5), (1, .44)], "tin": [(0, .5), (1, .5)], "sake": [(0, .5), (.58, .5), (.76, .2), (1, .17)]}
 
 
+FINE = .42                     # metres to the next corner on large faces: light lives in the corners. Shops get more of them, see the end
+
+
 class Shop(Mesh):
     def __init__(self):
-        super().__init__(); self.t = [(0, 0, 0, 0)]; self.lamps = []; self.shut = []; self.emit = []; self.smooth = {}; self.fine = .42; self.rng = random.Random(5)
+        super().__init__(); self.t = [(0, 0, 0, 0)]; self.lamps = []; self.shut = []; self.emit = []; self.smooth = {}; self.fine = FINE; self.rng = random.Random(5)
 
     # --- placement -----------------------------------------------------------------------------------
     def at(self, x, y, z, turn=0): self.t.append((x, y, z, math.radians(turn))); return self
@@ -715,8 +718,14 @@ def crate(m, x, y, z, mat):
 
 ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_door_blue": flat_leaf}
 for name in ARGS[1:] or ALL:
+    FINE = {"shop_conv": .20, "shop_ramen": .20, "shop_iza": .22, "shop_bakery": .22, "kiosk": .18, "tl_ground_stair_in": .24, "tl_ground_stair_home": .20}.get(name, .42)
     mesh, info = ALL[name]()
     assert mesh.tris() <= BUDGET, f"{name}: {mesh.tris()} triangles, over the interior budget"
     light = mesh.bake(info.pop("ambient"), info["room"])
+    # Path traced where there is a graphics card and Blender from blender.org; the bare flat is a sample and stays as it was.
+    if not name.startswith("flat_"):
+        import traced
+        if traced.possible(): light = traced.bake(mesh, light)
+        else: print(f"MODULE {name}: light worked out by hand, this Blender cannot use the graphics card")
     xs = [v[0] for v in mesh.v]; assert max(map(abs, xs)) <= info["room"][0] / 2 + .001, f"{name}: wider than its bay"
     export(mesh, name, ARGS[0], {"type": {"kiosk": "prop", "tl_ground_stair_in": "ground", "tl_ground_stair_home": "ground", "flat_door_blue": "prop"}.get(name, "shop"), "tags": ["interior"], "tier": "I", "faces": ["front"], "weight": 1.0, **info, "lights": mesh.emit}, light)

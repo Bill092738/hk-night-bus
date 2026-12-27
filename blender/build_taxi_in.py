@@ -213,7 +213,7 @@ def bake(meshes, extra):
             f.append([base + k for k in q]); own.append(m.names[m.m[i]])
     tree = BVHTree.FromPolygons(v, f)
     lamps = [Vector(LAMP) + Vector((x, -.012, z)) for x in (-.04, .04) for z in (-.03, .03)]
-    dirs = [Vector((math.sqrt(u) * math.cos(t), math.sqrt(u) * math.sin(t), math.sqrt(1 - u))) for u, t in (((i + .5) / 72, i * 2.399963) for i in range(72))]
+    fan = lambda n: [Vector((math.sqrt(u) * math.cos(t), math.sqrt(u) * math.sin(t), math.sqrt(1 - u))) for u, t in (((i + .5) / n, i * 2.399963) for i in range(n))]; few, many = fan(120), fan(400)
     def lamp(p, n):
         e = 0
         for q in lamps:
@@ -221,7 +221,7 @@ def bake(meshes, extra):
             if c > 0 and tree.ray_cast(p, l / d, d - .02)[0] is None: e += c / (d * d + .03) / len(lamps)
         return e
     def sky(w): return 1.0 if -.12 < w.y < .75 else .35      # signs and lamps stand low; the road gives some of it back
-    def gather(p, n, bounce):
+    def gather(p, n, bounce, dirs):
         a = n.orthogonal().normalized(); b = n.cross(a); r = [0, 0, 0]
         for d in dirs:
             w = a * d.x + b * d.y + n * d.z; hit, hn, i, _ = tree.ray_cast(p, w, 6)
@@ -229,12 +229,15 @@ def bake(meshes, extra):
             elif bounce is not None:
                 for c in range(3): r[c] += bounce[i][c]
         return [c / len(dirs) for c in r]
-    # What each face gives back, from its middle.
-    first = []
-    for q, name in zip(f, own):
-        pts = [v[k] for k in q]; c = sum(pts, Vector()) / len(pts); n = (pts[1] - pts[0]).cross(pts[2] - pts[0])
-        if n.length < 1e-9: first.append((0, 0, 0)); continue
-        n.normalize(); p = c + n * .006; g = gather(p, n, None); g[0] += lamp(p, n) * .32; back = {"in_dark": .06, "ext_black": .04, "bus_black": .03}.get(name, .30); first.append([x * back for x in g])
+    # What each face gives back, from its middle: of the light that comes straight, then twice more of what the others give back.
+    first = None
+    for _ in range(3):
+        now = []
+        for q, name in zip(f, own):
+            pts = [v[k] for k in q]; c = sum(pts, Vector()) / len(pts); n = (pts[1] - pts[0]).cross(pts[2] - pts[0])
+            if n.length < 1e-9: now.append((0, 0, 0)); continue
+            n.normalize(); p = c + n * .006; g = gather(p, n, first, few); g[0] += lamp(p, n) * .32; back = {"in_dark": .06, "ext_black": .04, "bus_black": .03}.get(name, .30); now.append([x * back for x in g])
+        first = now
     out = []
     for m in meshes:
         cache, light = {}, []
@@ -243,7 +246,7 @@ def bake(meshes, extra):
             mid = sum(pts, Vector()) / len(pts)
             for p, n in zip(pts, m.normals.get(i, [flat] * len(q))):
                 n = Vector(n).normalized(); key = tuple(round(c, 3) for c in (*p, *n))
-                if key not in cache: q_ = p + (mid - p) * .06 + n * (.02 if i in m.normals else .007); g = gather(q_, n, first); g[0] += lamp(q_, n) * .32; cache[key] = g
+                if key not in cache: q_ = p + (mid - p) * .06 + n * (.02 if i in m.normals else .007); g = gather(q_, n, first, many); g[0] += lamp(q_, n) * .32; cache[key] = g
                 light.append(cache[key])
         out.append(light)
     return out
