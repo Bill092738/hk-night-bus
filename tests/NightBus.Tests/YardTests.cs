@@ -122,7 +122,7 @@ public class YardTests
     public void TheBlockBehindThePlatformsCanBeWalkedThroughAndRound()
     {
         // Its long side is a whole number of shopfronts, and looks the way the platforms are set back.
-        Assert.Equal(30, Vector2.Distance(Terminus.BlockWalls[1], Terminus.BlockWalls[2]), 3);
+        Assert.Equal(30, Vector2.Distance(Terminus.BlockWalls[1], Terminus.BlockWalls[2]), 3); Assert.Equal(27, Vector2.Distance(Terminus.BlockWalls[1], Terminus.BlockTip[0]), 3);
         Assert.InRange(Vector2.Dot(Terminus.Slant, Vector2.Normalize(new(Terminus.Lane + Terminus.Platform, Terminus.SetBack))), .999f, 1);
         Parallel.For(1, 20, i =>
         {

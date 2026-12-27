@@ -35,7 +35,7 @@ public sealed partial class StreetLayout
         new(-75, TerminusLeft, -60, 48), new(-40, TerminusLeft, 51, 78), new(-43, TerminusLeft, 81, 120), new(-52, -43, 75, 120), new(-52, -43, 51, 72),
         new(-75, -52, 78, 120), new(-75, -58, 69, 78), new(-75, -55, 51, 69), new(-75, -61, 48, 51),
         // The slanting side is a wall of its own; behind it only what can be touched from the lanes.
-        InBlock(0, 18, 0, 9), InBlock(0, 9, 12, 18), InBlock(9, 12, 12, 15), InBlock(15, 18, 12, 24), InBlock(8.5f, 9, 18, 21), InBlock(9, 12, 21, 21.5f), InBlock(11.5f, 12, 21.5f, 27.5f), InBlock(12, 18, 27, 27.5f), InBlock(17.5f, 18, 27.5f, 41),
+        InBlock(0, 18, 0, 9), InBlock(0, 9, 12, 18), InBlock(9, 12, 12, 15), InBlock(15, 18, 12, 24), InBlock(8.5f, 9, 18, 21), InBlock(9, 12, 21, 21.5f), InBlock(11.5f, 12, 21.5f, 27.5f), InBlock(12, 18, 27, 27.5f), InBlock(17.5f, 18, 27.5f, 39),
     ];
     public static readonly (string Name, string English)[] LaneNames = [("晾衫巷", "Long Sam Lane"), ("貓尾里", "Mau Mei Lane"), ("船尾里", "Suen Mei Lane")];
     /// <summary>In on the left, round the block and out on the right.</summary>
@@ -144,7 +144,7 @@ public sealed partial class StreetLayout
             // Nothing on wheels gets in here.
             float y = i == 0 ? 49.5f : 79.5f;
             foreach (float e in (float[])[-.75f, .75f]) Put("dt_bollard", TerminusLeft + .35f, y + e, east);
-            Modules.Add(new("street_plate", P(TerminusLeft + .62f, y + 2.25f, 2.95f), east, Vector3.One, 0, 0, Junctions.Count + i));
+            Modules.Add(new("street_plate", P(TerminusLeft + 1.25f, y + 2.15f, KerbHeight), east, Vector3.One, 0, 0, Junctions.Count + i));
         }
         Put("shrine", -60.2f, 49.5f, east); Put("bed_small", -56.8f, 76.6f, south); Put("ph_plastic_monobloc_chair_01", -55.3f, 77.2f, Vector3.Normalize(south + east * .3f)); Put("dt_stool", -57.5f, 74.9f, east); Put("dt_fold_table", -57.75f, 70.6f, east);
         Put("dt_bicycle", -52.35f, 76.6f, west); Put("dt_plant", -52.35f, 70.2f, west); Put("dt_plant", -52.35f, 71.0f, west, .8f); Put("ph_utility_box_02", -44.3f, 50.65f, south);
@@ -176,10 +176,13 @@ public sealed partial class StreetLayout
             }
             // Towards the sharp corner the houses get thinner, the last one is hardly more than a front.
             Vector3 w = At(0, 18);
-            Terrace(w, slant, out_, 3, 6, 4, 700); Terrace(w + slant * 9, slant, out_, 2, 13, 3.4f, 701); Terrace(w + slant * 15, slant, out_, 3, 7, 2.4f, 702); Terrace(w + slant * 24, slant, out_, 2, 9, .3f, 703);
+            Terrace(w, slant, out_, 3, 6, 4, 700); Terrace(w + slant * 9, slant, out_, 2, 13, 3.4f, 701); Terrace(w + slant * 15, slant, out_, 2, 7, 2.4f, 702); Terrace(w + slant * 21, slant, out_, 2, 9, .3f, 703);
             Terrace(At(0, 0), north, west, 3, 7, 4, 704); Terrace(At(0, 12), north, west, 2, 5, 4, 705);
             Terrace(At(0, 0), east, south, 3, 6, 4, 706); Terrace(At(9, 0), east, south, 3, 8, 4, 707);
-            Terrace(At(18, 0), north, east, 3, 8, 4, 708); Terrace(At(18, 12), north, east, 4, 6, 1.4f, 709); Terrace(At(18, 27), north, east, 3, 9, 2.4f, 710); Terrace(At(18, 36), north, east, 2, 9, .3f, 711);
+            Terrace(At(18, 0), north, east, 3, 8, 4, 708); Terrace(At(18, 12), north, east, 4, 6, 1.4f, 709); Terrace(At(18, 27), north, east, 2, 8, 2.4f, 710); Terrace(At(18, 33), north, east, 2, 9, .3f, 711);
+            // On the narrow end hangs the largest sign of the terminus.
+            Vector3 tip = (P(Terminus.BlockTip[0].X, Terminus.BlockTip[0].Y) + P(Terminus.BlockTip[1].X, Terminus.BlockTip[1].Y)) / 2, ahead = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, P(Terminus.BlockTip[1].X, Terminus.BlockTip[1].Y) - P(Terminus.BlockTip[0].X, Terminus.BlockTip[0].Y)));
+            Blade(tip, ahead, 4.6f, 1.5f); Bulbs.Add(new(tip + ahead * .34f + Vector3.UnitY * 2.9f, ahead, false));
 
             // ---- the lanes inside, made like the others
             void Side(float x, float y, Vector3 along, Vector3 facing, string ground, int floors, float deep, int key) => Wall(Terminus.BlockAt.X + x, Terminus.BlockAt.Y + y, along, facing, ground, floors, deep, key);
@@ -198,7 +201,7 @@ public sealed partial class StreetLayout
 
             void Set(string what, float x, float y, Vector3 facing, float scale = 1, float up = KerbHeight) => Put(what, Terminus.BlockAt.X + x, Terminus.BlockAt.Y + y, facing, scale, up);
             foreach (float e in (float[])[-.75f, .75f]) { Set("dt_bollard", .35f, 10.5f + e, west); Set("dt_bollard", 17.65f, 10.5f + e, east); Set("dt_bollard", 17.65f, 25.5f + e, east); }
-            Modules.Add(new("street_plate", At(-.62f, 12.75f) + Vector3.UnitY * 2.95f, west, Vector3.One, 0, 0, Junctions.Count + 2)); Modules.Add(new("street_plate", At(18.62f, 8.25f) + Vector3.UnitY * 2.95f, east, Vector3.One, 0, 0, Junctions.Count + 2));
+            Modules.Add(new("street_plate", At(-1.08f, 12.6f) + Vector3.UnitY * KerbHeight, west, Vector3.One, 0, 0, Junctions.Count + 2)); Modules.Add(new("street_plate", At(19.08f, 8.4f) + Vector3.UnitY * KerbHeight, east, Vector3.One, 0, 0, Junctions.Count + 2));
             Set("dt_fold_table", 9.25f, 18.2f, east); Set("dt_stool", 9.9f, 17.5f, east); Set("dt_stool", 9.9f, 19.2f, east); Set("dt_plant", 9.4f, 20.6f, east); Set("dt_plant", 10.1f, 20.65f, south, .85f); Set("ph_plastic_monobloc_chair_01", 9.5f, 15.6f, east);
             Set("ph_trashbag", 2.5f, 11.6f, south); Set("ph_metal_trash_can", 6.2f, 11.6f, south); Set("dt_bicycle", 7.4f, 9.35f, north); Set("ph_cardboard_box_01", 12.4f, 26.6f, south); Set("dt_bucket_broom", 14.7f, 22.7f, west); Set("dt_poster", 10.4f, 11.95f, south);
             for (int k = 0; k < 3; k++) Set("ph_plastic_crate_02", 14.65f, 13.4f, west, 1, KerbHeight + k * .245f);

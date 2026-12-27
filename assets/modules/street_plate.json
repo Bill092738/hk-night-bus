@@ -2,10 +2,10 @@
   "id": "street_plate",
   "size": [
     1.24,
-    0.31,
-    0.03
+    2.67,
+    0.17
   ],
-  "triangles": 12,
+  "triangles": 168,
   "type": "prop",
   "tags": [
     "junction"

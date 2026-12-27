@@ -351,7 +351,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         {
             var f = _layout.Path.At(stand[0]);
             var ahead = Vector3.Normalize(f.Forward * MathF.Cos(_yaw) + f.Right * MathF.Sin(_yaw)) * MathF.Cos(_pitch) + Vector3.UnitY * MathF.Sin(_pitch);
-            return new(f.At(stand[1], stand[2]), ahead, Vector3.UnitY, 62 * MathF.PI / 180, false);
+            return new(f.At(stand[1], stand[2], Math.Min(stand[0], 0)), ahead, Vector3.UnitY, 62 * MathF.PI / 180, false);
         }
         if (_cab is { } taxi) return CabView(taxi);
         if (_stroll != null)

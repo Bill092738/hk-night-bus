@@ -59,6 +59,9 @@ public static class Terminus
     /// </summary>
     public static readonly Vector2 BlockAt = new(-14.4f, -35.4f);
     public static readonly Vector2[] BlockWalls = [BlockAt, BlockAt + new Vector2(0, 18), BlockAt + new Vector2(18, 42), BlockAt + new Vector2(18, 0)];
+    /// <summary>The sharp corner is cut off a bay before the point: two shop windows would meet in there.</summary>
+    public static readonly Vector2[] BlockTip = [BlockAt + new Vector2(16.2f, 39.6f), BlockAt + new Vector2(18, 39)];
+    public const float BlockTipTop = StreetLayout.GroundHeight + 9 * 3.2f + .9f;
     /// <summary>The long side: along it towards the harbour, and out from it.</summary>
     public static readonly Vector2 Slant = new(.6f, .8f), SlantOut = new(-.8f, .6f);
     /// <summary>The kerb round it, in the same order, with a blunt nose at the sharp corner.</summary>

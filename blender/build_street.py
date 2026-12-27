@@ -78,7 +78,11 @@ def signal_ped():
 
 
 def plate():
-    m = Mesh(); m.box(-.62, .62, 0, .31, 0, .03, "metal_dark", "b"); m.rect(-.6, .6, .01, .30, .034, "plate", unit=True); return m
+    """Street names stand on a round post at the corner, as tall as a door and a hand."""
+    m = Mesh(); low = 2.28; m.tube((0, 0, 0), (0, low + .36, 0), .038, "steel", 10); m.ball((0, low + .36, 0), .042, .03, .042, "steel", 10, 4); m.tube((0, 0, 0), (0, .05, 0), .085, "metal_dark", 10); m.box(-.085, .085, .05, .052, -.085, .085, "metal_dark", "d")
+    m.box(-.62, .62, low, low + .31, .040, .062, "metal_dark"); m.rect(-.6, .6, low + .01, low + .30, .076, "plate", unit=True)
+    for y in (low + .07, low + .24): m.box(-.055, .055, y - .015, y + .015, -.045, .042, "metal_dark")
+    return m
 
 
 def works_barrier():

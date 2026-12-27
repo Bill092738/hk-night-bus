@@ -42,7 +42,8 @@ def build(m, sm, soft, X, Z, LOW, UP, DOORS):
         for y in (LOW[1] + .10, UP[0] - .05): m.box(*sorted((s * X, s * (X + .006))), y - .009, y + .009, -E, E, "ext_grey")                                              # rubbing strips
         for z0, z1, y0, y1 in [(a, b, *LOW) for a, b in spans] + [(-E, E, *UP)]:                                                                                        # glass is set in black
             for y in (y0, y1): m.box(*sorted((s * (X - .03), s * (X + .004))), y - .022, y + .022, z0, z1, "ext_black")
-        for i in range(6): zc = -5.2 + i * 2.05; m.box(*sorted((s * X, s * (X + .012))), LOW[0] - .10, LOW[0] - .065, zc - .05, zc + .05, "ext_amber")                            # side markers
+        for zc in (-5.2 + i * 2.05 for i in range(6)):                                                                                                                  # side markers, none in a doorway
+            if s > 0 or not any(d0 - .1 < zc < d1 + .1 for d0, d1 in DOORS): m.box(*sorted((s * X, s * (X + .012))), LOW[0] - .10, LOW[0] - .065, zc - .05, zc + .05, "ext_amber")
         for zc in (-5.35,): m.decal("grille", (s * (X + .002), .78, zc), (0, 0, s), (0, 1, 0), .70, .52)
         m.decal("grille", (s * (X + .002), 2.56, -5.25), (0, 0, s), (0, 1, 0), .80, .42)
         m.decal("name", (s * (X + .002), 2.56, 1.9 if s < 0 else 2.4), (0, 0, s), (0, 1, 0), 2.30, .46)

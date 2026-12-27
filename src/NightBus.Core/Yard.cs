@@ -32,7 +32,7 @@ public sealed class Yard
             foreach (var s in HomeShop.All.Where(s => b.X1 == Left && s.At > b.Y0 && s.At < b.Y1)) { Wall(s.At - s.Half); _blocks.Add(new(b.X0, Left - s.Deep + .05f, s.At - s.Half, s.At + s.Half)); from = s.At + s.Half; }
             Wall(b.Y1 + .30f);
         }
-        _slants.Add((Terminus.BlockWalls[1], Terminus.BlockWalls[2], .53f));
+        _slants.Add((Terminus.BlockWalls[1], Terminus.BlockTip[0], .53f)); _slants.Add((Terminus.BlockTip[0], Terminus.BlockTip[1], .30f));
         // The stairs are cut out of the houses.
         foreach (var m in l.Modules.Where(m => m.Module == Stairway.Module))
         {
@@ -133,7 +133,13 @@ public sealed class Yard
         return null;
     }
     /// <summary>Inside a shop people turn their shoulders.</summary>
-    private float Wide(Vector2 p) => Inside(p) != null || Climb(p) != null ? .17f : Shoulder;
+    private float Wide(Vector2 p) => Inside(p) != null || Climb(p) != null || AtStairs(p) ? .17f : Shoulder;
+    /// <summary>Between the door posts of some stairs, which stand out from the house: whoever leaves widens only beyond them, or the posts would push.</summary>
+    private bool AtStairs(Vector2 p)
+    {
+        foreach (var s in _stairs) if (Vector2.Dot(p - s.At, s.Into) is > -.64f and <= .1f && MathF.Abs(Vector2.Dot(p - s.At, s.Side)) < Stairway.Half) return true;
+        return false;
+    }
 
     private void Around(float x, float y, float halfX, float halfY) => _blocks.Add(new(x - halfX, x + halfX, y - halfY, y + halfY));
 
@@ -174,7 +180,7 @@ public sealed class Yard
                 case "dt_fold_table": Box(-.42f, .42f, -.05f, .14f); break;
                 case "ph_utility_box_02": Box(-.46f, .46f, -.22f, .22f); break;
                 case "shrine": Box(-.42f, .42f, 0, .52f); break;
-                case "dt_taxi_stand": _round.Add((new(x, y), .06f)); break;
+                case "dt_taxi_stand" or "street_plate": _round.Add((new(x, y), .06f)); break;
                 case "dt_bicycle": Box(-.88f, .88f, -.22f, .22f); break;
                 case "dt_timetable": Box(-.28f, .28f, -.10f, .10f); break;
                 case "dt_planter": Box(-.72f, .72f, -.30f, .30f); break;

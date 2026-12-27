@@ -41,6 +41,9 @@ public readonly record struct Mass(Vector3 A, Vector3 B, Vector3 Inward, float B
     public bool Raised { get; init; }
     /// <summary>A hole in the wall, seen from inside.</summary>
     public bool Hollow { get; init; }
+    /// <summary>Up to this height another face of the house stands at that end, and there is no bare wall.</summary>
+    public float CoverA { get; init; } = float.MinValue;
+    public float CoverB { get; init; } = float.MinValue;
 }
 /// <summary>Letter is the letter of lane 0; add the number of the lane.</summary>
 public enum Mark { Solid, BusStop, LookRight, LookLeft, Box, TurnLeft, TurnRight, Ahead, In, Out, Slow, Letter }
@@ -68,7 +71,7 @@ public readonly record struct Tower(Vector3 Pos, float W, float D, float H, int 
 /// <summary>Harbour terminus, old shopping street, walled block: everything along one route, worked out from the seed.</summary>
 public sealed partial class StreetLayout
 {
-    public const int GeneratorVersion = 16;
+    public const int GeneratorVersion = 17;
     public const float FlankDepth = 12;
     // The edges of the terminus, metres from the way of the bus. Water starts beyond the quay.
     public const float PromenadeFrom = 9, QuayX = 13, QuayS = 92, TerminusLeft = -31, TerminusBack = -42;
@@ -141,6 +144,7 @@ public sealed partial class StreetLayout
         BuildWorks();
         BuildSkyline();
         BuildBridges();
+        MendCorners();
         BuildDetails();       // last, and with a layer of its own, so that nothing else moves
     }
 
@@ -528,7 +532,7 @@ public sealed partial class StreetLayout
             var close = f.At(SideStreetTo * side, 0, -Junction.Half) with { Y = f.Pos.Y - .3f };
             Row(close, f.Forward, -outward, 4, (int)j.S * 10 + side * 2 + 5, 6, 9);
             float cornerX = (FacadeX(District.OldTown) + .5f) * side;
-            Modules.Add(new("street_plate", f.At(cornerX + 1.2f * side, 2.35f, Junction.Half - .02f), -f.Forward, Vector3.One, 0, 0, index));
+            Modules.Add(new("street_plate", f.At(cornerX + .9f * side, KerbHeight, Junction.Half - .75f), -f.Forward, Vector3.One, 0, 0, index));
             // Lamps light the side street and give it depth in the fog. Under a flyover they hang from its underside.
             if (!j.Flyover) for (int i = 0; i < 3; i++)
             {
@@ -698,7 +702,7 @@ public sealed partial class StreetLayout
             Front(mid, facing, bays, floors, 3.2f, palette, District.OldTown, 0, ref r, default, SideFascia(mid, facing), flank: true);
         Masses.Add(new(corner, corner + off * FlankDepth, on, corner.Y, corner.Y + GroundHeight + floors * 3.2f, FlankDepth, palette));
 
-        Modules.Add(new("street_plate", At(H + 1.2f, 4.73f, 2.35f), -on, Vector3.One, 0, 0, index));
+        Modules.Add(new("street_plate", At(H + 1.2f, 4.0f, KerbHeight), -on, Vector3.One, 0, 0, index));
         var inner = Path.At(j.S);
         Modules.Add(new("lamp", inner.At((RoadHalf(j.S) + .4f) * j.Way, KerbHeight), inner.Right * -j.Way, Vector3.One, 0, 100, 0));
         Lamps.Add(new(j.Way, j.S, (RoadHalf(j.S) - .9f) * j.Way, 6.9f, inner.At((RoadHalf(j.S) - .9f) * j.Way, 6.9f), true));

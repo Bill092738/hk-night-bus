@@ -56,3 +56,27 @@ public class FacadeTests
         }
     }
 }
+
+public class CornerTests
+{
+    /// <summary>Two shop windows half a metre deep have no room at one corner, and a bare wall must not stand before a window.</summary>
+    [Fact]
+    public void NoTwoDeepFrontsMeetAtACorner()
+    {
+        static bool Deep(string m) => m is "tl_ground_shop" or "tl_ground_stair" or "wl_ground_b";
+        for (ulong seed = 1; seed < 30; seed++)
+        {
+            var l = new StreetLayout(seed, RouteMaker.Make(seed));
+            var ground = l.Modules.Where(m => Deep(m.Module) || m.Module is "tl_ground_shutter" or "wl_ground_a").ToList();
+            foreach (var a in ground.Where(m => Deep(m.Module)))
+                foreach (var b in ground)
+                {
+                    if (System.Numerics.Vector3.DistanceSquared(a.Pos, b.Pos) > 9 || Math.Abs(System.Numerics.Vector3.Dot(a.Facing, b.Facing)) > .95f) continue;
+                    if (System.Numerics.Vector3.Dot(b.Pos - a.Pos, a.Facing) > -.1f || System.Numerics.Vector3.Dot(a.Pos - b.Pos, b.Facing) > -.1f) continue;
+                    var u = System.Numerics.Vector3.Cross(System.Numerics.Vector3.UnitY, a.Facing) * 1.5f; var v = System.Numerics.Vector3.Cross(System.Numerics.Vector3.UnitY, b.Facing) * 1.5f;
+                    float gap = new[] { a.Pos + u - b.Pos - v, a.Pos + u - b.Pos + v, a.Pos - u - b.Pos - v, a.Pos - u - b.Pos + v }.Min(d => MathF.Sqrt(d.X * d.X + d.Z * d.Z));
+                    if (gap < .25f) Assert.True(!Deep(b.Module) && b.Scale.Z < .7f, $"seed {seed}: {a.Module} and {b.Module} meet at {a.Pos}");
+                }
+        }
+    }
+}

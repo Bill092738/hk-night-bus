@@ -596,7 +596,7 @@ public sealed partial class Street : IDisposable
             Edge(x, To - 2.4f, x, To + .4f, f.Right * -side);
         }
         // Round the block behind the platforms, from its walls to the kerb, and across the road behind it.
-        Vector2[] kerb = T.BlockKerb, walls = [T.BlockWalls[0], T.BlockWalls[1], T.BlockWalls[2], T.BlockWalls[2], T.BlockWalls[2], T.BlockWalls[3]];
+        Vector2[] kerb = T.BlockKerb, walls = [T.BlockWalls[0], T.BlockWalls[1], T.BlockTip[0], (T.BlockTip[0] + T.BlockTip[1]) / 2, T.BlockTip[1], T.BlockWalls[3]];
         for (int i = 0; i < kerb.Length; i++)
         {
             Vector2 a = kerb[i], b = kerb[(i + 1) % kerb.Length], c = walls[(i + 1) % kerb.Length], d = walls[i], n = Vector2.Normalize(new(a.Y - b.Y, b.X - a.X));
@@ -608,6 +608,16 @@ public sealed partial class Street : IDisposable
                 Quad(pave, f.At(a0.X, k, a0.Y), f.At(b0.X, k, b0.Y), f.At(c0.X, k, c0.Y), f.At(d0.X, k, d0.Y), a0 * PaveUv, b0 * PaveUv, c0 * PaveUv, d0 * PaveUv, Vector3.UnitY, PaveTint, PaveFx, lights);
                 Kerb(pave, f.At(a0.X, 0, a0.Y), f.At(b0.X, 0, b0.Y), f.Right * n.X + f.Forward * n.Y, lights);
             }
+        }
+        {
+            Vector2 a = T.BlockTip[0], b = T.BlockTip[1]; var n = Vector3.Normalize(f.Right * (a.Y - b.Y) + f.Forward * (b.X - a.X)); float l = Vector2.Distance(a, b);
+            var plain = List(o, "Surface", "plaster"); var lights = near(0);
+            for (float y = 0; y < T.BlockTipTop; y += 1.2f)
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector2 p = Vector2.Lerp(a, b, i / 2f), q = Vector2.Lerp(a, b, (i + 1) / 2f); float y1 = Math.Min(y + 1.2f, T.BlockTipTop);
+                    Quad(plain, f.At(p.X, y, p.Y), f.At(q.X, y, q.Y), f.At(q.X, y1, q.Y), f.At(p.X, y1, p.Y), new(i * l / 2, y), new((i + 1) * l / 2, y), new((i + 1) * l / 2, y1), new(i * l / 2, y1), n, y < 3.4f ? new(.30f, .33f, .29f) : new(.50f, .46f, .38f), Dull, lights);
+                }
         }
         Rect(pave, T.BackFrom, StreetLayout.PromenadeFrom, Back, T.BackKerb, k, 1.5f, PaveTint, PaveFx, PaveUv);
         Edge(T.BackFrom, T.BackKerb, StreetLayout.PromenadeFrom, T.BackKerb, f.Forward); Edge(T.BackFrom, Back, T.BackFrom, T.BackKerb, -f.Right);
@@ -684,8 +694,8 @@ public sealed partial class Street : IDisposable
         var along = Vector3.Normalize(m.B - m.A);
         var back = m.Inward * m.Depth;
         int way = m.Hollow ? -1 : 1;
-        foreach (var (p, n, open) in ((Vector3, Vector3, bool)[])[(m.A + along * .02f, -along * way, m.OpenA), (m.B - along * .02f, along * way, m.OpenB)])
-            for (float y = open ? m.Bottom + 3.4f : m.Raised ? m.Bottom : m.Bottom - .5f; y < m.Top; y += 3)
+        foreach (var (p, n, open, cover) in ((Vector3, Vector3, bool, float)[])[(m.A + along * .02f, -along * way, m.OpenA, m.CoverA), (m.B - along * .02f, along * way, m.OpenB, m.CoverB)])
+            for (float y = Math.Max(cover, open ? m.Bottom + 3.4f : m.Raised ? m.Bottom : m.Bottom - .5f); y < m.Top - .01f; y += 3)
             {
                 float y1 = Math.Min(y + 3, m.Top);
                 Quad(list, p with { Y = y }, (p + back) with { Y = y }, (p + back) with { Y = y1 }, p with { Y = y1 }, new(0, y), new(m.Depth, y), new(m.Depth, y1), new(0, y1), n, tint, default, near);
