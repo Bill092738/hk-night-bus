@@ -266,6 +266,40 @@ main {
 
 // Try a street
 
+.bench-shot {
+  margin-block-end: 1rem;
+
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border: 1px solid var(--cds-border-subtle-01);
+  }
+}
+
+// One picture for each language; the other is not even fetched.
+html:not([lang="zh-HK"]) .for-zh,
+html[lang="zh-HK"] .for-en {
+  display: none !important;
+}
+
+.bench-start {
+  margin-block-start: 1.5rem;
+
+  pre {
+    margin-block: 0.75rem 1rem;
+    padding: 1rem;
+    overflow-x: auto;
+    background: var(--cds-layer-01);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  cds-link {
+    margin-inline-end: 1.5rem;
+  }
+}
+
 .band {
   background: $accent;
   color: $ink;

@@ -25,15 +25,15 @@ block. The city, the bus company, the route and all shop names are fictional.
 **[Web page and downloads](https://bill092738.github.io/hk-night-bus/)** · [All releases](https://github.com/Bill092738/hk-night-bus/releases)
 
 > **Status: agile development.** The game grows in small steps, each of them
-> playable, and what comes next is decided along the way. The
-> [changelog](docs/CHANGELOG.md) has what is new and what is planned,
-> [Limitations](#limitations) what is still missing.
+> playable, and what comes next is decided along the way.
+> [Limitations](#limitations) has what is still missing.
 
 ## Contents
 
 - [Features](#features)
 - [Quick start](#quick-start)
 - [Controls](#controls)
+- [Workbench](#workbench)
 - [Command line](#command-line)
 - [Architecture](#architecture)
 - [Rebuilding the assets](#rebuilding-the-assets)
@@ -44,29 +44,26 @@ block. The city, the bus company, the route and all shop names are fictional.
 
 ## Features
 
-Checked ones work today.
-
-- [x] **A bus ride.** Double-decker with free seats on both decks, modelled inside and out after Hong Kong buses of the time, with an invented operator. You walk from seat to seat, stairs included. It keeps to the left, calls at every stop, opens its doors and waits at red lights.
-- [x] **House fronts.** Balconies, bay windows, light wells, stair towers and fire escapes, and narrow towers between low houses.
-- [x] **Roundabouts.** On about one route in five a narrow street meets the wide road at one, with a bed of trees in the middle.
-- [x] **A terminus.** Five bays with a colour and a letter each, lines on the ground, a board with a map, crossings and signs to the taxis and the ferry. Walk to a bus, open its door, tap your card and choose a seat; then it leaves.
-- [x] **Every bus is a story.** One takes you on a free ride, the others, each with its own number and colours, into their stories.
-- [x] **Generated routes.** Every ride has its own: 6 to 10 stops, crossroads where the bus waits for the green light and turns, and things that happen on the way, from a stalled taxi to a power cut.
-- [x] **Generated streets.** Another seed is another street: buildings, signs, shops, people and traffic. The same seed is always the same street.
-- [x] **Weather.** Clear to rainstorm, or changing by itself. Rain falls, runs down the glass, drips from awnings, fills puddles and dries up again.
-- [x] **Shops with interiors.** A convenience store, a ramen bar, an izakaya and a bakery, a few on each street. Those at the terminus can be walked into, and four stairways climbed.
-- [x] **People.** Twelve passers-by and a cook, who wait, sit, work and walk over the crossing.
-- [x] **Light.** Path traced light inside the bus, shadows that sweep through it as lamps and neon pass, and the cabin mirrored in its own windows.
-- [x] **A dark night.** The picture is dim and warm on purpose. A brightness page on the first start fits it to your screen.
-- [x] **Stories.** A story is a folder with two text files: its own route, scenes, weather, dialogue, choices and camera. No code needed. See [docs/stories.md](docs/stories.md).
-- [x] **Saves.** By itself, at every line and choice, as readable JSON. See [docs/saves.md](docs/saves.md).
-- [x] **Menu and settings.** Picture quality, frame rate, language and more, changed while you look at the street.
-- [x] **Voices.** The story and the stop announcements are spoken in Cantonese, Mandarin or English, whatever language the text is in. The voices are computer-generated.
-- [x] **Sound.** Rain, engine, doors, bell, crossing, thunder. Upstairs you hear the roof, downstairs the engine.
-- [x] **Chinese and English.** Menus, key hints and stories. The signs in the street stay Chinese.
-- [x] **Tuning panel.** Every look parameter is a slider, saved per district.
-- [ ] **Getting off.** Leave the bus at a stop and walk into the shops.
-- [ ] **More city.** Other districts.
+- **A bus ride.** Double-decker with free seats on both decks, modelled inside and out after Hong Kong buses of the time, with an invented operator. You walk from seat to seat, stairs included. It keeps to the left, calls at every stop, opens its doors and waits at red lights.
+- **House fronts.** Balconies, bay windows, light wells, stair towers and fire escapes, and narrow towers between low houses.
+- **Roundabouts.** On about one route in five a narrow street meets the wide road at one, with a bed of trees in the middle.
+- **A terminus.** Five bays with a colour and a letter each, lines on the ground, a board with a map, crossings and signs to the taxis and the ferry. Walk to a bus, open its door, tap your card and choose a seat; then it leaves.
+- **Every bus is a story.** One takes you on a free ride, the others, each with its own number and colours, into their stories.
+- **Generated routes.** Every ride has its own: 6 to 10 stops, crossroads where the bus waits for the green light and turns, and things that happen on the way, from a stalled taxi to a power cut.
+- **Generated streets.** Another seed is another street: buildings, signs, shops, people and traffic. The same seed is always the same street.
+- **Weather.** Clear to rainstorm, or changing by itself. Rain falls, runs down the glass, drips from awnings, fills puddles and dries up again.
+- **Shops with interiors.** A convenience store, a ramen bar, an izakaya and a bakery, a few on each street. Those at the terminus can be walked into, and four stairways climbed.
+- **People.** Twelve passers-by and a cook, who wait, sit, work and walk over the crossing.
+- **Light.** Path traced light inside the bus, shadows that sweep through it as lamps and neon pass, and the cabin mirrored in its own windows.
+- **A dark night.** The picture is dim and warm on purpose. A brightness page on the first start fits it to your screen.
+- **Stories.** A story is a folder with two text files: its own route, scenes, weather, dialogue, choices and camera. No code needed. See [docs/stories.md](docs/stories.md).
+- **Saves.** By itself, at every line and choice, as readable JSON. See [docs/saves.md](docs/saves.md).
+- **Menu and settings.** Picture quality, frame rate, language and more, changed while you look at the street.
+- **Voices.** The story and the stop announcements are spoken in Cantonese, Mandarin or English, whatever language the text is in. The voices are computer-generated.
+- **Sound.** Rain, engine, doors, bell, crossing, thunder. Upstairs you hear the roof, downstairs the engine.
+- **Chinese and English.** Menus, key hints and stories. The signs in the street stay Chinese.
+- **A workbench for authors.** Look up seeds, lay out routes, go through all models and textures, and write branching stories as cards or as text, in the browser. See [docs/workbench.md](docs/workbench.md).
+- **Tuning panel.** Every look parameter is a slider, saved per district.
 
 ## Quick start
 
@@ -114,6 +111,21 @@ In a story:
 | A / L | Go on by itself / what has been said |
 | Q | The bag; the line waits |
 | Esc | Menu |
+
+## Workbench
+
+For whoever writes a story or works on the game, a page in the browser, in Chinese and English:
+
+```sh
+dotnet run --project src/NightBus.Workbench -c Release        # then open http://localhost:5180
+```
+
+- **Seeds and structure.** Find a seed by what its street has, and everything that stands in it.
+- **Routes.** Drag stops, junctions, roundabouts and tunnels along a line; what cannot be built is named at once.
+- **Assets.** Every model and texture with a picture, its size, licence and uses, and marks for what to fix or improve.
+- **Stories.** Cards and text of the same script side by side, a map of the branches, scenes on a plan, and the game playing from any line.
+
+It comes with the source, not with the packages for players. [docs/workbench.md](docs/workbench.md) has the rest.
 
 ## Command line
 
@@ -193,11 +205,13 @@ python3 scripts/make_sounds.py DIR2
 ├── src/
 │   ├── NightBus.Core/     # Street generator, layout checks, ride, signals, weather, stories
 │   ├── NightBus.Game/     # Renderer, input, menus, dialogue, sound, tuning panel
-│   └── NightBus.Tools/    # Shader compiler front end, seed checks
+│   ├── NightBus.Tools/    # Shader compiler front end, seed checks
+│   └── NightBus.Workbench/ # The workbench: seeds, routes, assets, stories
 ├── tests/                 # xunit tests
 ├── blender/               # Python scripts that build the models
 ├── scripts/               # Textures, voices, sounds, asset build, packaging
 ├── stories/               # One folder per story
+├── routes/                # Routes laid out in the workbench, once there are any
 ├── site/                  # The web page, with the street generator as WebAssembly
 ├── packaging/             # What goes into the Mac app
 ├── assets/                # Generated and downloaded assets, look presets
@@ -219,6 +233,7 @@ python3 scripts/make_sounds.py DIR2
 | --- | --- |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed, and what is planned |
 | [docs/architecture.md](docs/architecture.md) | Diagrams of the modules, a rendered frame and the ride |
+| [docs/workbench.md](docs/workbench.md) | The page for authors: seeds, routes, assets, stories |
 | [docs/stories.md](docs/stories.md) | How to write a story and lay out a route |
 | [docs/saves.md](docs/saves.md) | Where progress and settings are kept, and the format |
 | [docs/design.xml](docs/design.xml) | The design document (Chinese) |

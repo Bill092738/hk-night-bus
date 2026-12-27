@@ -64,13 +64,13 @@ canvas.map { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; 
 .text pre { margin: 0; padding: 6px 6px 6px 10px; text-align: right; color: var(--dim); font: inherit; user-select: none; }
 .text textarea { border: 0; border-radius: 0; resize: none; font: inherit; padding: 6px; white-space: pre; overflow: hidden; outline: 0; }
 .cards { padding: 8px 10px 60px; }
-.line { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px; padding: 3px 4px; border: 1px solid transparent; border-radius: 4px; align-items: start; }
+.line { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; position: relative; padding: 3px 4px; border: 1px solid transparent; border-radius: 4px; align-items: start; }
 .line:hover, .line:focus-within { border-color: var(--line); }
 .line.at { background: var(--on-bg); }
 .line.wrong { border-color: var(--bad); }
 .line.over { border-top-color: var(--on); }
 .line .no { color: var(--dim); text-align: right; cursor: grab; padding-top: 3px; font-variant-numeric: tabular-nums; border: 0; background: none; height: auto; }
-.line .tools { visibility: hidden; display: flex; gap: 2px; } .line:hover .tools, .line:focus-within .tools { visibility: visible; }
+.line .tools { visibility: hidden; display: flex; gap: 2px; position: absolute; right: 4px; top: 3px; padding-left: 4px; background: var(--bg); } .line:hover .tools, .line:focus-within .tools { visibility: visible; }
 .line .tools button { height: 24px; padding: 0 6px; }
 .line .body { display: flex; flex-wrap: wrap; gap: 4px; align-items: start; }
 .line .body > textarea { flex: 1 1 100%; } .line .body > .who { width: 110px; flex: none; } .line .body > .who + textarea { flex: 1 1 60%; }

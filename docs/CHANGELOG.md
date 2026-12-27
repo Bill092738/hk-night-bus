@@ -21,10 +21,18 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
-## Unreleased
+## 0.2.0 · 2026-12-26 · The workbench
 
 ### Added
 
+- The workbench, a tool for authors: a page in the browser, in Chinese and
+  English, that comes with the source. Stories as cards or as text, whichever is
+  handier, with every branch drawn and the game playing from any line; routes laid
+  out along a line; seeds searched by what their streets have; all models and
+  textures with pictures, licences and marks for what to improve. See
+  [its page](https://github.com/Bill092738/hk-night-bus/blob/main/docs/workbench.md).
+- At the terminus the convenience store, the izakaya and a new bakery can be walked
+  into, and four stairways climbed.
 - Night works at both ends of an interchange, which used to stop at a bare
   railing: an excavator, a trench and floodlights behind the platform, and at
   its head a subway exit behind a hoarding, wrapped in bamboo and net.
@@ -40,6 +48,7 @@ Roughly in this order. Nothing here is promised, and the order may change.
 
 ### Changed
 
+- Street names stand on a post at the corner instead of hanging on the wall.
 - What is sold in the shops: packets, bottles, cans, cup noodles, chilled meals
   and magazines have pictures, shapes and sizes of their own instead of coloured
   blocks. Posters, counters, tiles and the television have new pictures too.
@@ -50,6 +59,12 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - The two spare buses at the terminus stand further forward, beside the lanes.
 - The ceiling of a stairway follows the stairs up at the height of a room.
 - The game needs about half as much memory while it loads.
+
+### Fixed
+
+- Black, flickering teeth in shop windows at the corners of houses, and corner
+  shops that stayed dark behind a bare wall.
+- A small orange lamp that hung in the air when the front door of a bus opened.
 
 ## 2026-12-26 · Come in
 

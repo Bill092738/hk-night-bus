@@ -3,11 +3,11 @@ using NightBus.Core;
 using NightBus.Workbench;
 
 // The workbench: seeds, routes, assets and stories in a browser page, for whoever works on the game.
-//   dotnet run --project src/NightBus.Workbench -c Release [-- --port 5173]
-int port = 5173;
+//   dotnet run --project src/NightBus.Workbench -c Release [-- --port 5180]
+int port = 5180;
 for (int i = 0; i < args.Length; i++)
     if (args[i] == "--port" && i + 1 < args.Length && int.TryParse(args[i + 1], out int p) && p is > 0 and < 65536) { port = p; i++; }
-    else { Console.Error.WriteLine("usage: NightBus.Workbench [--port 5173]"); return 2; }
+    else { Console.Error.WriteLine("usage: NightBus.Workbench [--port 5180]"); return 2; }
 
 var repo = Repo.Find();
 var builder = WebApplication.CreateSlimBuilder();

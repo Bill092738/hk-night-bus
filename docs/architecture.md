@@ -24,6 +24,14 @@ flowchart LR
     STO[("stories/<br/>story.json, script.txt")] --> PLA["StoryPlayer<br/>lines, choices, directions"]
     STO -->|route, seed| LAY
   end
+  subgraph Bench["NightBus.Workbench (browser page, for authors)"]
+    WB["seeds, routes, assets, stories"]
+  end
+  LAY --> WB
+  CHK --> WB
+  WB <--> STO
+  WB <--> ROU[("routes/<br/>art/review.json")]
+  WB -->|"PreviewOrder, --remote"| LOOP
   subgraph Game["NightBus.Game (MonoGame)"]
     ASM["Assets"] --> PPL["People<br/>poses the cast"] --> STR
     PPL -->|walkers| REN

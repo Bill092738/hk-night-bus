@@ -25,6 +25,7 @@
       <cds-header-nav menu-bar-label="HK Night Bus">
         <cds-header-nav-item href="#features" data-i18n="nav.features">Features</cds-header-nav-item>
         <cds-header-nav-item href="#street" data-i18n="nav.street">Try a street</cds-header-nav-item>
+        <cds-header-nav-item href="#workbench" data-i18n="nav.workbench">Workbench</cds-header-nav-item>
         <cds-header-nav-item href="#download" data-i18n="nav.download">Download</cds-header-nav-item>
         <cds-header-nav-item href="https://github.com/Bill092738/hk-night-bus">GitHub</cds-header-nav-item>
       </cds-header-nav>
@@ -78,7 +79,7 @@
           </div>
           <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
             <h3 data-i18n="features.street.title">Never the same street</h3>
-            <p data-i18n="features.street.text">Every ride makes its own route: six to ten stops, crossroads, neon, shops and people, and things that happen on the way. The same number always makes the same street.</p>
+            <p data-i18n="features.street.text">Every ride makes its own route: six to ten stops, crossroads, neon, shops and people, and things that happen on the way. Narrow streets open into wide roads, sometimes at a roundabout. The same number always makes the same street.</p>
           </cds-tile>
           <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
             <h3 data-i18n="features.rain.title">Rain worth watching</h3>
@@ -90,7 +91,7 @@
           </cds-tile>
           <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
             <h3 data-i18n="features.foot.title">A terminus on foot</h3>
-            <p data-i18n="features.foot.text">Five bays, each with a letter and a colour. Find your bus, tap your card, choose a seat, and it leaves.</p>
+            <p data-i18n="features.foot.text">Five bays, each with a letter and a colour. Find your bus, tap your card, choose a seat, and it leaves. Or walk into the shops and the back lanes first.</p>
           </cds-tile>
           <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
             <h3 data-i18n="features.stories.title">Two stories</h3>
@@ -106,8 +107,8 @@
           </cds-tile>
           <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
             <h3 data-i18n="features.make.title">Write your own</h3>
-            <p data-i18n="features.make.text">A story is a folder with two text files. No code needed.</p>
-            <cds-link href="https://github.com/Bill092738/hk-night-bus/blob/main/docs/stories.md" data-i18n="features.make.link">How stories work</cds-link>
+            <p data-i18n="features.make.text">A story is a folder with two text files. No code needed, and there is a tool that shows them as cards.</p>
+            <cds-link href="#workbench" data-i18n="features.make.link">The tool for it</cds-link>
           </cds-tile>
         </div>
       </section>
@@ -154,6 +155,43 @@
             <div class="wide"><dt data-i18n="fact.stops">Stops</dt><dd id="fact-stops"></dd></div>
             <div class="wide"><dt data-i18n="fact.events">On the way</dt><dd id="fact-events"></dd></div>
           </dl>
+        </div>
+      </section>
+
+      <section id="workbench" class="section">
+        <div class="cds--css-grid">
+          <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16">
+            <h2 data-i18n="workbench.title">The workbench: make your own</h2>
+            <p class="section-lead" data-i18n="workbench.lead">A tool for authors, and part of the project: write branching stories and lay out routes on a page in your browser, in English or Chinese, while the game shows the result in a window beside it.</p>
+          </div>
+          <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 bench-shot">
+            <img src="./workbench-en.webp" class="for-en" width="1440" height="810" loading="lazy" alt="The script of a story as text on the left and as cards on the right, with the English translation below each line." />
+            <img src="./workbench-zh.webp" class="for-zh" width="1440" height="810" loading="lazy" alt="同一份劇本，左邊是文字，右邊是卡片，每句下面有粵語稿。" />
+          </div>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="workbench.script.title">Cards or text</h3>
+            <p data-i18n="workbench.script.text">The same script both ways, side by side if you like. Mistakes are marked while you write, and ▶ plays the game from any line.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="workbench.branches.title">Every branch in view</h3>
+            <p data-i18n="workbench.branches.text">A map of where each choice leads and which parts nothing leads to. Scenes, weather and people are set on a plan of the street.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="workbench.routes.title">Your own route</h3>
+            <p data-i18n="workbench.routes.text">Drag stops, junctions, roundabouts and tunnels along a line. The generator fills in the houses. Or search for a seed that has what you want.</p>
+          </cds-tile>
+          <cds-tile class="feature cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4">
+            <h3 data-i18n="workbench.assets.title">All the parts</h3>
+            <p data-i18n="workbench.assets.text">Each model and texture of the game with a picture, its licence and where it is used, and marks for what should be better.</p>
+          </cds-tile>
+          <div class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 bench-start">
+            <p data-i18n="workbench.start">It comes with the source code, not with the game packages, and needs the .NET 10 SDK:</p>
+            <pre><code>git clone https://github.com/Bill092738/hk-night-bus.git
+cd hk-night-bus
+dotnet run --project src/NightBus.Workbench -c Release</code></pre>
+            <cds-link href="https://github.com/Bill092738/hk-night-bus/blob/main/docs/workbench.md" data-i18n="workbench.link">How the workbench works</cds-link>
+            <cds-link href="https://github.com/Bill092738/hk-night-bus/blob/main/docs/stories.md" data-i18n="workbench.stories">How stories work</cds-link>
+          </div>
         </div>
       </section>
 

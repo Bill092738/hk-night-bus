@@ -1,6 +1,6 @@
 # Writing stories
 
-A story is a folder in `stories/` with its text files. No code and no rebuild: the game reads them again every time the story is started.
+A story is a folder in `stories/` with its text files. No code and no rebuild: the game reads them again every time the story is started. Any text editor will do; the [workbench](workbench.md) shows the same files as cards, draws the branches and plays from any line.
 
 ```
 stories/last-bus/

@@ -56,7 +56,6 @@ public sealed partial class StreetLayout
         int way = plan.Out, key = (start ? h.From : h.To) * 10;
         float at = start ? h.From + Roundabout.Span / 2f : h.To - Roundabout.Span / 2f, reach = Roundabout.Reach, lanes = start ? h.From + h.Flat(true) + 1 : h.To - h.Flat(false) - 1;
         var mid = plan.Middle;
-        Vector3 Lift(float y) => Vector3.UnitY * y;
         void Lamp(float across, float away, Vector2 to, int i)
         {
             var d = Vector2.Normalize(to); var dir = plan.Dir(d.X, d.Y);
