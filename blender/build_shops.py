@@ -625,7 +625,6 @@ def stairway(open_=False):
 
 
 LAMP = (-.86, 1.46, -.62)     # the bulb of the floor lamp, in the flat
-BATH, BULB = 1.00, (1.02, 2.32, -4.45)      # the door of the bathroom, as in Flat.cs, and the bulb behind it
 
 
 def flat():
@@ -686,18 +685,6 @@ def flat_leaf():
     return m, dict(room=[1.3, 1.3], ambient=(.15, .125, .095))
 
 
-def bath_leaf():
-    """The door of the bathroom, made like flat_leaf: +z looks at the room, and it opens away from it."""
-    m = Shop(); m.fine = .24; w = LEAF - .004; k = -w + .06
-    m.box(-w, -.004, .044, 1.995, .012, .048, "in_cream")
-    for s, z in ((1, .048), (-1, .012)):
-        m.tube((k, .98, z), (k, .98, z + s * .022), .009, "in_steel", 6); m.ball((k, .98, z + s * .030), .020, .020, .016, "in_steel", 8, 5)
-        for i in range(5): m.box(-.49, -.13, .20 + i * .05, .222 + i * .05, *sorted((z, z + s * .012)), "in_grey", "b" if s > 0 else "f")
-    x, z = BATH + LEAF / 2, -3.49
-    m.lamp((.28 - x, 2.22, -1.02 - z), (.2, .2), (1, .88, .72), 2.5); m.lamp((BULB[0] - x, 2.6, -4.6 - z), (.05, .05), (1, .88, .72), 1.8)      # the lantern of build_room.py, and the lamp in the bathroom
-    return m, dict(room=[1.3, 1.3], ambient=(.33, .285, .22))
-
-
 def lantern(m, x, y, z, r, h):
     """Paper lantern: glowing barrel, black rims."""
     n, k = 12, 5
@@ -726,10 +713,10 @@ def crate(m, x, y, z, mat):
     m.box(x - .185, x + .185, y + .05, y + .16, z - .13, z + .13, "in_dark", "ud")
 
 
-ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_door_blue": flat_leaf, "flat_door_bath": bath_leaf}
+ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_door_blue": flat_leaf}
 for name in ARGS[1:] or ALL:
     mesh, info = ALL[name]()
     assert mesh.tris() <= BUDGET, f"{name}: {mesh.tris()} triangles, over the interior budget"
     light = mesh.bake(info.pop("ambient"), info["room"])
     xs = [v[0] for v in mesh.v]; assert max(map(abs, xs)) <= info["room"][0] / 2 + .001, f"{name}: wider than its bay"
-    export(mesh, name, ARGS[0], {"type": {"kiosk": "prop", "tl_ground_stair_in": "ground", "tl_ground_stair_home": "ground", "flat_door_blue": "prop", "flat_door_bath": "prop"}.get(name, "shop"), "tags": ["interior"], "tier": "I", "faces": ["front"], "weight": 1.0, **info, "lights": mesh.emit}, light)
+    export(mesh, name, ARGS[0], {"type": {"kiosk": "prop", "tl_ground_stair_in": "ground", "tl_ground_stair_home": "ground", "flat_door_blue": "prop"}.get(name, "shop"), "tags": ["interior"], "tier": "I", "faces": ["front"], "weight": 1.0, **info, "lights": mesh.emit}, light)

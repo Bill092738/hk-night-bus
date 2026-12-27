@@ -6,7 +6,7 @@ Every surface is two files: room_NAME.jpg is its colour; room_NAME_n.jpg holds t
 roughness in blue."""
 import json, os, pathlib, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "assets/textures"; SRC = pathlib.Path(sys.argv[1]); rng = np.random.default_rng(5)
 
@@ -102,6 +102,59 @@ def lantern():
 BORROWED = "food_lime_01 lemon potted_plant_02 rubber_duck_toy tea_set_01 vintage_suitcase wicker_basket_01 wooden_cutting_board".split()
 
 
+def paint():
+    """Gloss paint laid on with a brush, up and down; its colour is the business of whoever uses it."""
+    n = 1024; strokes = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((n, n))) * np.exp(-2 * np.pi ** 2 * ((np.fft.fftfreq(n)[:, None] * 60) ** 2 + (np.fft.rfftfreq(n)[None] * 1.6) ** 2)), (n, n)); strokes /= strokes.std(); wide = soft_noise(n, 60); fine = soft_noise(n, 1.2)
+    write("paint", np.clip(.92 + .035 * wide + .018 * strokes, 0, 1)[..., None] * np.ones(3), slope(strokes * .55 + fine * .05, 1), np.clip(.34 + .05 * wide + .03 * strokes, .05, 1), 90)
+
+
+LETTERS = str(OUT.parent / "fonts/LXGWWenKaiTC-Bold.ttf")
+
+
+def door():
+    """A wish for luck on red paper, and a number on brass. One sheet: the paper lower left, the plate above it."""
+    n = 1024; im = Image.new("RGB", (n, n), (150, 18, 14)); d = ImageDraw.Draw(im); gold = (226, 172, 74); d.rectangle((14, n // 2 + 14, n // 2 - 14, n - 14), outline=gold, width=7); d.rectangle((30, n // 2 + 30, n // 2 - 30, n - 30), outline=gold, width=2)
+    t = Image.new("L", (n // 2, n // 2), 0); ImageDraw.Draw(t).text((n // 4, n // 4), "福", font=ImageFont.truetype(LETTERS, 300), fill=255, anchor="mm"); t = t.rotate(-45, resample=Image.BICUBIC); im.paste(gold, (0, n // 2), t)      # it stands on its corner on the door
+    d.rectangle((0, n // 4, n // 2, n // 2 - 1), fill=(196, 148, 74)); d.text((n // 4, n * 3 // 8), "14", font=ImageFont.truetype(LETTERS, 200), fill=(40, 26, 12), anchor="mm")
+    a = lin(np.asarray(im, np.float32) / 255); a *= (1 + .05 * soft_noise(n, 3))[..., None]; rough = np.full((n, n), .75); rough[n // 4:n // 2, :n // 2] = .35; write("door", a, np.zeros((n, n, 2)), rough)
+
+
+def art():
+    """Four small pictures of our own: a bus in the rain, leaves cut from paper, the lines of a town without names, a boat of red and gold."""
+    c = 1024; S = 2048; im = Image.new("RGB", (S, S)); r = np.random.default_rng(9)
+    def sheet(i, ground): im.paste(ground, (i % 2 * c, i // 2 * c, i % 2 * c + c, i // 2 * c + c)); q = Image.new("RGB", (c, c), ground); return q, ImageDraw.Draw(q)
+    q, d = sheet(0, (28, 44, 62)); d.rectangle((0, 760, c, c), fill=(18, 28, 40)); d.ellipse((640, 90, 860, 260), fill=(240, 214, 150))
+    for x, h in ((40, 420), (170, 300), (300, 480), (720, 380), (860, 520)): d.rectangle((x, 760 - h, x + 118, 760), fill=(38, 58, 78)); [d.rectangle((x + 16 + 30 * i, 780 - h + 44 * j, x + 30 + 30 * i, 800 - h + 44 * j), fill=(236, 190, 104)) for i in range(3) for j in range(h // 44 - 1) if r.random() < .5]
+    d.rounded_rectangle((250, 420, 790, 850), 26, fill=(176, 44, 34)); d.rectangle((250, 630, 790, 652), fill=(236, 220, 186)); [d.rounded_rectangle((280 + 100 * i, 462, 364 + 100 * i, 590), 8, fill=(250, 220, 150)) for i in range(5)]; [d.rounded_rectangle((280 + 100 * i, 676, 364 + 100 * i, 770), 8, fill=(250, 220, 150)) for i in range(4)]; d.rectangle((690, 676, 762, 846), fill=(60, 26, 24)); [d.ellipse((x, 796, x + 96, 892), fill=(16, 18, 22)) for x in (316, 640)]
+    [d.line((x, y, x - 14, y + 62), fill=(120, 146, 168), width=3) for x, y in zip(r.integers(0, c, 90), r.integers(0, c, 90))]; im.paste(q, (0, 0))
+    q, d = sheet(1, (232, 222, 200))
+    for k in range(9):
+        x, y, a, l, w = 200 + k % 3 * 300 + r.integers(-40, 40), 220 + k // 3 * 290 + r.integers(-40, 40), r.uniform(0, 6.28), r.uniform(150, 210), r.uniform(46, 74); col = [(44, 84, 62), (196, 110, 60), (30, 62, 84), (120, 140, 92)][k % 4]
+        p = [(x + math_cos(a) * l * t * 1.0 - math_sin(a) * w * s * np.sin(np.pi * (t + 1) / 2) ** .8, y + math_sin(a) * l * t + math_cos(a) * w * s * np.sin(np.pi * (t + 1) / 2) ** .8) for s, ts in ((1, np.linspace(-1, 1, 24)), (-1, np.linspace(1, -1, 24))) for t in ts]; d.polygon(p, fill=col); d.line((x - math_cos(a) * l, y - math_sin(a) * l, x + math_cos(a) * l, y + math_sin(a) * l), fill=(232, 222, 200), width=6)
+    im.paste(q, (c, 0)); q, d = sheet(2, (238, 232, 216))
+    for col, pts in (((190, 52, 40), [(90, 220), (380, 220), (620, 460), (620, 930)]), ((36, 84, 130), [(90, 780), (330, 780), (560, 550), (930, 550)]), ((214, 150, 40), [(200, 90), (200, 520), (470, 790), (930, 790)]), ((60, 120, 84), [(480, 90), (480, 340), (760, 620), (760, 930)])):
+        d.line(pts, fill=col, width=30, joint="curve")
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            m = max(1, int(np.hypot(x1 - x0, y1 - y0) // 130)); [d.ellipse((x0 + (x1 - x0) * t / m - 15, y0 + (y1 - y0) * t / m - 15, x0 + (x1 - x0) * t / m + 15, y0 + (y1 - y0) * t / m + 15), fill=(250, 248, 240), outline=(40, 40, 44), width=6) for t in range(m + 1)]
+    im.paste(q, (0, c)); q, d = sheet(3, (150, 30, 24)); d.ellipse((330, 150, 690, 510), fill=(226, 170, 70)); d.polygon([(200, 700), (820, 700), (740, 820), (290, 820)], fill=(60, 14, 14)); d.polygon([(500, 250), (500, 680), (250, 640)], fill=(236, 214, 170)); d.polygon([(524, 300), (524, 680), (760, 620)], fill=(210, 150, 80)); [d.arc((x, 830 + 40 * j, x + 120, 900 + 40 * j), 200, 340, fill=(226, 170, 70), width=7) for j in range(3) for x in range(-20 + 50 * (j % 2), c, 110)]; im.paste(q, (c, c))
+    a = lin(np.asarray(im.resize((1024, 1024), Image.LANCZOS), np.float32) / 255) * (1 + .03 * soft_noise(1024, 1.5))[..., None]; write("art", a, np.zeros((1024, 1024, 2)), np.full((1024, 1024), .35))
+
+
+math_cos, math_sin = np.cos, np.sin
+
+
+def stripes():
+    """Ticking for a bolster, three quarters cream; round once, end to end."""
+    n = 512; x = np.mgrid[0:n, 0:n][1] / n; k = (x * 14) % 1; m = ((k < .16) | ((k > .24) & (k < .28)))[..., None]; w = read(SRC / "tex/Fabric036/n.jpg", 256)[..., :2] * 2 - 1; write("stripes", np.where(m, (.10, .17, .26), (.70, .64, .52)) * (1 + .05 * soft_noise(n, 1))[..., None], np.tile(w, (2, 2, 1)), np.full((n, n), .92))
+
+
+def moon():
+    """A ball of light with seas and craters."""
+    n = 512; y, x = np.mgrid[0:n, 0:n]; a = .80 + .10 * soft_noise(n, 30) + .05 * soft_noise(n, 9); r = np.random.default_rng(4)
+    for _ in range(46): cx, cy, q = r.integers(0, n), r.integers(60, n - 60), r.uniform(6, 26); d = np.hypot((x - cx + n / 2) % n - n / 2, y - cy) / q; a += -.13 * (d < 1) * (1 - d ** 4) + .09 * np.exp(-((d - 1.05) / .13) ** 2)
+    write("moon", np.clip(a, .25, 1.15)[..., None] * np.array((.9, .86, .78)), np.zeros((n, n, 2)), np.full((n, n), .9))
+
+
 def props():
     """Colour, slope and roughness of the borrowed models, half a metre of them at a time."""
     for f in (SRC / f"models/{n}/{n}.gltf" for n in BORROWED):
@@ -122,4 +175,5 @@ if __name__ == "__main__":
     tiles("tile", 1024, 10, 10, 5, [(.74, .71, .63), (.70, .67, .59), (.77, .74, .67)], (.50, .47, .41), .16, .010)
     tiles("sticks", 1024, 24, 4, 4, [(.66, .57, .44), (.62, .53, .40), (.70, .61, .48)], (.44, .37, .28), .30, .006, 1.8, 4)
     tiles("blue", 1024, 8, 8, 6, [(.12, .20, .235), (.16, .245, .27), (.095, .165, .205), (.20, .28, .29)], (.30, .30, .27), .22, .014)
-    rug(); picture(); lantern(); props()
+    photo("plush", "curly_teddy_natural", 1024, (.60, .57, .52), 1.4)
+    paint(); door(); art(); stripes(); moon(); rug(); picture(); lantern(); props()

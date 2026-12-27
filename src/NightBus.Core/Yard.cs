@@ -133,6 +133,11 @@ public sealed class Yard
             return Holds(p) ? .88f + .12f * through : .88f * climbed + (climbed > .99f ? .12f * through : 0);
         }
 
+        /// <summary>Between this yard, X right, Y up and Z along, and the room's own places: see RoomLife.</summary>
+        public Vector3 Into(Vector3 p) { var (aside, depth) = Stair.Of(new(p.X, p.Z)); return new(aside - Flat.Middle, p.Y - Stairway.Top, -depth); }
+        public Vector3 OutOf(Vector3 q) { var p = Stair.Place(q.X + Flat.Middle, -q.Z); return new(p.X, q.Y + Stairway.Top, p.Y); }
+        public Vector3 Turned(Vector3 way) => new(Vector2.Dot(new(way.X, way.Z), Stair.Side), way.Y, -Vector2.Dot(new(way.X, way.Z), Stair.Into));
+
         /// <summary>Close enough to the door, on its floor.</summary>
         public bool Beside(Vector2 p) => Stair.Level(p) >= Stairway.Top - .4f && Vector2.Distance(p, Stair.Place(Flat.Near, Flat.Door)) < 1.9f;
         /// <summary>In the flat itself, past its door.</summary>
@@ -355,6 +360,12 @@ public sealed class Stroll(Yard yard, Vector2 at)
     /// <summary>True if both feet were on the ground.</summary>
     public bool Jump() { if (Up > 0) return false; _rising = Leap; Up = 1e-4f; return true; }
     public int Landings { get; private set; }
+
+    // ---- sitting and lying down: the feet stay where they are, the eyes go there and come back
+    private Vector3 _rest; private float _down; private bool _resting;
+    public bool Resting => _resting;
+    public void Rest(Vector3 eye) => (_rest, _resting) = (eye, true);
+    public void Rise() => _resting = false;
     public int Footfalls => (int)MathF.Floor(_steps + .5f);
 
     /// <param name="ahead">1 forwards, -1 back.</param>
@@ -364,6 +375,9 @@ public sealed class Stroll(Yard yard, Vector2 at)
         var (sin, cos) = MathF.SinCos(heading);
         var want = new Vector2(sin * ahead + cos * aside, cos * ahead - sin * aside);
         if (want.LengthSquared() > 1) want = Vector2.Normalize(want);
+        if (_resting && want != default) Rise();
+        _down = Math.Clamp(_down + (_resting ? dt : -dt) / 1.15f, 0, 1);
+        if (_down > .25f) want = default;
         _going += (want * (hurry ? Hurry : Pace) - _going) * (1 - MathF.Exp(-dt / .11f));
         yard.Update(dt, At);
         var before = At;
@@ -382,6 +396,8 @@ public sealed class Stroll(Yard yard, Vector2 at)
     {
         var (sin, cos) = MathF.SinCos(heading);
         var (side, roll, down, nod) = Walk.Bob(_steps, _amount * bobbing, .040f);
-        return (new Vector3(At.X, _ground + Up + Eyes - (Up > 0 ? 0 : down), At.Y) + new Vector3(cos, 0, -sin) * side, roll, nod);
+        var eye = new Vector3(At.X, _ground + Up + Eyes - (Up > 0 ? 0 : down), At.Y) + new Vector3(cos, 0, -sin) * side;
+        if (_down > 0) eye = Vector3.Lerp(eye, _rest, _down * _down * (3 - 2 * _down));
+        return (eye, roll, nod);
     }
 }

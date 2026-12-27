@@ -37,6 +37,7 @@ public sealed partial class NightBusGame
         if (_o.Taxi is { } taxi) StartAtTaxi(taxi - 1);
         if (_o.Stairs) (_stroll, _yaw, _pitch) = (new(_yard, new(-27.6f, 65.2f)), -1.9f, 0);
         if (_o.Flat && _o.WhichFlat > 0 && _o.Eye == null) { var up = _yard.Homes[_o.WhichFlat].Stair; (_stroll, _yaw, _pitch) = (new(_yard, up.Place(0, -1.4f)), MathF.Atan2(up.Into.X, up.Into.Y), 0); }
+        if (_o.Room && RoomHome is { } room) { room.Locked = false; (_stroll, _yaw, _pitch) = (new(_yard, room.Stair.Place(-2.2f, 1.9f)), _o.Yaw == 0 ? .6f : _o.Yaw * MathF.PI / 180, _o.Pitch * MathF.PI / 180); }
         if (_o.Shop is { } visit) (_stroll, _yaw, _pitch) = (new(_yard, Visit(visit)[0]), visit is ShopKind.Bakery or ShopKind.Convenience ? -2.2f : -.3f, 0);
         if (_o.Eye != null) (_yaw, _pitch) = (_o.Yaw * MathF.PI / 180, _o.Pitch * MathF.PI / 180);
     }
@@ -105,7 +106,7 @@ public sealed partial class NightBusGame
             aside = (k.IsKeyDown(Keys.D) || k.IsKeyDown(Keys.Right) ? 1 : 0) - (k.IsKeyDown(Keys.A) || k.IsKeyDown(Keys.Left) ? 1 : 0);
         }
         if (_o.Board && _o.Taxi is { } taxi) { if (_cabAge is > 1.5f and < 2) EnterCab(taxi - 1); }
-        else if (_o.Board || _changing && _o.Transfer) ahead = Lead(dt);
+        else if (_o.Eye == null && (_o.Board || _changing && _o.Transfer)) ahead = Lead(dt);
         if (_stroll == null) return;
         _stroll.Update(dt, _yaw, ahead, aside, on && (k.IsKeyDown(Keys.LeftShift) || k.IsKeyDown(Keys.RightShift)));
         if (_yard?.Door is { } door && door.Opening != _doorOpens) { _doorOpens = door.Opening; _sound.ShopDoor(_settings, _doorOpens); }
@@ -216,13 +217,14 @@ public sealed partial class NightBusGame
         // Whoever has gone away meanwhile finds it unlocked.
         if (_unlocking is not { } home || _yard?.Homes.Contains(home) != true) return;
         home.Locked = false;
-        if (_stroll != null && home.Turn(_stroll.At)) _sound.HouseDoor(_settings, true);
+        if (_stroll != null && home.Turn(_stroll.At)) { _lever = 1; _sound.Home(_settings, "knob", .30f); }
     }
 
     private void TurnDoor(Yard.Home home)
     {
-        if (home.Locked) Say(L("鎖着。記不起是哪一把鑰匙了", "Locked. I can't recall which key it is"));
-        else if (home.Turn(_stroll!.At)) _sound.HouseDoor(_settings, home.Door.Opening);
+        if (home.Plan.Keyed) _lever = 1;
+        if (home.Locked) { _sound.Home(_settings, "knob", .26f); Say(L("鎖着。記不起是哪一把鑰匙了", "Locked. I can't recall which key it is")); }
+        else if (home.Turn(_stroll!.At)) { if (home.Plan.Keyed && home.Door.Opening) _sound.Home(_settings, "knob", .30f); else _sound.HouseDoor(_settings, home.Door.Opening); }
     }
 
     private void TurnBath(Yard.Home home)
@@ -261,7 +263,7 @@ public sealed partial class NightBusGame
         {
             var (eye, _, _) = _stroll.Look(0, _yaw);
             if (_changing) { AimOnPlatform(eye); return; }
-            if (AimAtFlatDoor(eye) || AimAtCab(eye)) return;
+            if (AimInRoom() || AimAtFlatDoor(eye) || AimAtCab(eye)) return;
             foreach (int lane in Buses())
             {
                 var ray = Ray.Looking(eye - InLane(lane), _yaw, _pitch);

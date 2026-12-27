@@ -11,7 +11,8 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/"
 SOURCES = {"car_open": "dev/86229", "car_shut": "dev/50698", "heavy_rain": "dev/380153", "patter": "eval/238016", "car_roof": "dev/369492", "bus_inside": "dev/379379", "bus_outside": "dev/379383", "door_open": "dev/379372",
-           "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "zip_open": "eval/334984", "zip_shut": "eval/334983", "rustle": "dev/180686", "slide_open": "dev/369500", "slide_shut": "eval/195905", "step1": "dev/32635", "step2": "dev/32642", "step3": "dev/32643", "step4": "dev/32644", "city": "eval/344573"}
+           "door_close": "dev/379374", "air": "dev/379368", "bell": "dev/434627", "thunder": "eval/197738", "zip_open": "eval/334984", "zip_shut": "eval/334983", "rustle": "dev/180686", "slide_open": "dev/369500", "slide_shut": "eval/195905", "step1": "dev/32635", "step2": "dev/32642", "step3": "dev/32643", "step4": "dev/32644", "city": "eval/344573",
+           "switch": "dev/249931", "faucet": "dev/433886", "flushing": "dev/418018", "shower": "dev/238950", "drawer_out": "dev/427305", "drawer_in": "dev/427300", "tinfoil": "dev/337523", "sliding": "eval/125394", "knob": "dev/232763"}
 RATE = 44100
 rng = np.random.default_rng(28)
 
@@ -105,6 +106,7 @@ def main(d):
     shop(d)
     made()
     key()
+    home(d)
 
 
 def car(d):
@@ -160,6 +162,34 @@ def key():
     for i in range(6): ring(.60 + i * .032 + r.uniform(0, .006), [(r.uniform(2200, 3400), .4, 300)], .22, .8, 700)       # over the pins
     for at, loud in ((1.02, .75), (1.36, 1)): ring(at, [(170, .9, 38), (410, .7, 60), (1150, .5, 110), (2300, .25, 160)], loud, .7, 260)
     save("key_turn", ends(y, .003, .15), peak=.6)
+
+
+def liveliest(x, long):
+    """The loudest stretch of this many seconds."""
+    n = int(long * RATE); hop = RATE // 20; loud = [np.sqrt((x[i:i + n] ** 2).mean()) for i in range(0, max(1, len(x) - n), hop)]; a = int(np.argmax(loud)) * hop; return x[a:a + n]
+
+
+def home(d):
+    """A flat: switches, water, drawers, a window, a blind, a duck."""
+    y = shape(load(d, "switch"), [(80, -24), (200, 0), (9000, 0), (15000, -8)]); at = int(np.argmax(np.abs(y))); y = y[max(0, at - int(.012 * RATE)):][:int(.13 * RATE)]
+    save("switch_on", ends(y, .002, .05), peak=.5); save("switch_off", ends(np.interp(np.arange(0, len(y), .90), np.arange(len(y)), y), .002, .05), peak=.42)
+    # Running water, long enough to go round without being noticed.
+    for name, src, eq in (("water", "faucet", [(90, -24), (250, 0), (7000, 0), (15000, -6)]), ("shower", "shower", [(90, -24), (220, 0), (9000, 0), (16000, -4)])): save(name, loop(level(shape(liveliest(load(d, src), 7), eq), 1), 1), rms=.07)
+    y = shape(load(d, "flushing"), [(50, -24), (110, 0), (7000, 0), (15000, -8)]); on = np.flatnonzero(np.abs(y) > .10 * np.abs(y).max()); save("flush", ends(y[max(0, on[0] - 800):][:int(7.5 * RATE)], .02, 2.5), peak=.6)
+    for name, src, long in (("drawer_open", "drawer_out", .95), ("drawer_shut", "drawer_in", .9), ("foil", "tinfoil", .75), ("window_open", "sliding", 1.35), ("knob", "knob", .6)):
+        y = shape(load(d, src), [(60, -24), (130, 0), (8000, 0), (15000, -8)]); save(name, ends(liveliest(y, long), .02, .2), peak=.55)
+    y = shape(load(d, "sliding"), [(60, -24), (130, 0), (8000, 0), (15000, -8)]); y = liveliest(y, 1.35)[::-1].copy(); r = np.random.default_rng(3); s = np.arange(int(.25 * RATE)) / RATE
+    thud = (np.sin(2 * np.pi * 95 * s) * np.exp(-s * 34) + .35 * np.sin(2 * np.pi * 420 * s) * np.exp(-s * 60) + .25 * r.standard_normal(len(s)) * np.exp(-s * 220)) * np.minimum(1, s * 3000); y /= np.abs(y).max(); y = np.concatenate([y * .6, np.zeros(len(thud))]); y[-len(thud) - 2000:-2000] += thud; save("window_shut", ends(y, .15, .1), peak=.6)
+    # Made from nothing: slats of wood knocking together, a lid of china, something put down on wood, a flap, a squeeze.
+    def knocks(long, count, hz, ring, spread, loud=lambda t: 1):
+        y = np.zeros(int(long * RATE))
+        for a in np.sort(r.uniform(.01, long - .12, count)): n = int(.1 * RATE); t = np.arange(n) / RATE; f = hz * r.uniform(1 - spread, 1 + spread); y[int(a * RATE):int(a * RATE) + n] += r.uniform(.3, 1) * loud(a / long) * (np.sin(2 * np.pi * f * t) + .5 * np.sin(2 * np.pi * f * 2.63 * t) + .3 * r.standard_normal(n) * np.exp(-t * 900)) * np.exp(-t * ring) * np.minimum(1, t * 5000)
+        return y
+    save("blind_turn", ends(knocks(.42, 26, 1500, 190, .35, lambda t: .4 + t), .003, .08), peak=.4); save("blind_move", loop(np.concatenate([knocks(1.2, 60, 1350, 170, .4)] * 2), .3), rms=.05)
+    save("lid_up", ends(knocks(.30, 2, 900, 60, .2), .003, .1), peak=.35); n = int(.32 * RATE); s = np.arange(n) / RATE; save("lid_down", ends((np.sin(2 * np.pi * 210 * s) * np.exp(-s * 26) + .6 * np.sin(2 * np.pi * 1180 * s) * np.exp(-s * 44) + .4 * r.standard_normal(n) * np.exp(-s * 420)) * np.minimum(1, s * 4000), .001, .1), peak=.6)
+    n = int(.22 * RATE); s = np.arange(n) / RATE; save("put_down", ends((np.sin(2 * np.pi * 150 * s) * np.exp(-s * 46) + .3 * np.sin(2 * np.pi * 640 * s) * np.exp(-s * 80) + .3 * r.standard_normal(n) * np.exp(-s * 380)) * np.minimum(1, s * 3000), .001, .08), peak=.5)
+    s = np.arange(int(.36 * RATE)) / RATE; f = 900 + 520 * np.sin(np.pi * np.minimum(1, s / .30)) ** .7; ph = np.cumsum(2 * np.pi * f / RATE); q = np.sin(ph) + .55 * np.sin(2 * ph) + .3 * np.sin(3 * ph) + .12 * r.standard_normal(len(s)); save("duck", ends(q * np.sin(np.pi * np.minimum(1, s / .33)) ** .5 * (1 + .25 * np.sin(2 * np.pi * 34 * s)), .01, .06), peak=.4)
+    s = np.arange(int(.09 * RATE)) / RATE; save("ac_on", ends(np.sin(2 * np.pi * 2350 * s), .004, .02), peak=.22); save("ac_hum", wide(loop(shape(r.standard_normal(int(7 * RATE)), [(40, -30), (110, 0), (400, -4), (1400, -18), (6000, -40)]), 1.5)), rms=.05); save("tap_shut", ends(knocks(.17, 1, 1700, 110, .05), .001, .05), peak=.3)
 
 
 if __name__ == "__main__": main(sys.argv[1]) if len(sys.argv) == 2 else sys.exit(__doc__)

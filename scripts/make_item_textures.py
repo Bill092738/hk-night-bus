@@ -122,3 +122,9 @@ def metal(colour, tarnish, number):
 
 
 im = Image.new("RGB", (1024, 1078)); im.paste(metal((226, 192, 112), (150, 112, 60), "14"), (0, 0)); im.paste(metal((212, 214, 214), (140, 138, 132), "7 B"), (512, 0)); im.save(A / "item_keys.jpg", quality=90); print("item_keys.jpg")
+
+# --- a burger in foil: the band of paper round it, from the grill under the arcade. Our own name for a place that does not exist.
+im = Image.new("RGB", (1024, 512), (206, 208, 210)); d = ImageDraw.Draw(im); d.rectangle([0, 0, 1023, 255], fill=(232, 218, 184)); d.rectangle([0, 0, 1023, 26], fill=(178, 44, 26)); d.rectangle([0, 229, 1023, 255], fill=(178, 44, 26))
+for x in (256, 768): d.text((x, 104), "夜車漢堡", font=ImageFont.truetype(HAND, 104), fill=(178, 44, 26), anchor="mm"); d.text((x, 188), "NIGHT GRILL", font=ImageFont.truetype(HAND, 46), fill=(60, 44, 34), anchor="mm")
+for x in (0, 512, 1024): d.ellipse([x - 30, 98, x + 30, 158], fill=(226, 156, 48))
+a = np.asarray(im).astype(float); a = a * (1 + .05 * (rnd.random((512, 1024, 1)) - .5)); Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(A / "item_burger.jpg", quality=90); print("item_burger.jpg")

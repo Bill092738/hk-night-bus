@@ -16,6 +16,9 @@ public sealed record Thing(string Id, string Name, string English, params Page[]
     /// <summary>Everybody has these too.</summary>
     public static readonly Thing Keys = new("keys", "鑰匙串", "Keys", new Page("", "一把是家裡的。另一把，記不起了。", "One is for home. The other, I can't recall."));
 
+    /// <summary>Somebody's supper, in foil. It lies about in the room over the lane.</summary>
+    public static readonly Thing Burger = new("burger", "錫紙漢堡", "Burger in foil", new Page("", "還是暖的。", "Still warm."));
+
     /// <summary>What the inspector of "Fourteen Upstairs" counts on. The pages are in the order of make_item_textures.py.</summary>
     public static readonly Thing Board = new("board", "記錄板", "Clipboard",
         new Page("", "今晚這一頁，還沒有寫。", "Tonight's page is still blank."),
@@ -25,7 +28,7 @@ public sealed record Thing(string Id, string Name, string English, params Page[]
         new Page("8-7-14", "十四。跟司機寫的一樣。", "Fourteen. The same as the driver's."),
         new Page("all", "每一頁，都是你的字。", "Every page is in your hand."));
 
-    public static readonly Thing[] All = [Player, Keys, Board];
+    public static readonly Thing[] All = [Player, Keys, Board, Burger];
     /// <summary>What everybody carries, in the order of the places.</summary>
     public static readonly Thing[] Everybodys = [Player, Keys];
     public static Thing? Find(string id) => Array.Find(All, t => t.Id == id);
@@ -79,6 +82,7 @@ public sealed class Bag
     /// <summary>What there is besides the things everybody has, for a save: name and page.</summary>
     public Dictionary<string, string> Extra => Enumerable.Range(0, Slots).Where(i => _things[i] is { } t && !Thing.Everybodys.Contains(t)).ToDictionary(i => _things[i]!.Id, i => PageAt(i)!.Key);
 
+    public bool Full => Array.IndexOf(_things, null) < 0;
     public Thing? this[int slot] => _things[slot];
     public int PageNumber(int slot) => _pages[slot];
     public Page? PageAt(int slot) => _things[slot]?.Pages[_pages[slot]];

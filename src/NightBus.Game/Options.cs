@@ -36,6 +36,10 @@ public sealed class Options
     public bool Flat;
     /// <summary>Which of them, from 0.</summary>
     public int WhichFlat;
+    /// <summary>Begin in the furnished room, its door unlocked.</summary>
+    public bool Room;
+    /// <summary>In the room without hands, for clips: --do lantern@1,window@2.5,raise:-4@3.</summary>
+    public (float At, string What)[] Do = [];
     /// <summary>Walks into this shop at the terminus by itself.</summary>
     public Core.ShopKind? Shop;
     /// <summary>Changes buses at the interchange by itself.</summary>
@@ -142,6 +146,8 @@ public sealed class Options
                     case "--shop": o.Shop = Enum.TryParse<Core.ShopKind>(Next(), true, out var shop) && Enum.IsDefined(shop) ? shop : throw new FormatException($"no shop {a[i]}"); o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--stairs": o.Stairs = o.Hub = o.Board = o.Platform = o.Direct = true; break;
                     case "--flat": o.Flat = o.Stairs = o.Hub = o.Board = o.Platform = o.Direct = true; break;
+                    case "--room": o.Room = o.Hub = o.Platform = o.Direct = true; break;
+                    case "--do": o.Do = [.. Next().Split(',').Select(x => x.Split('@')).Select(x => (float.Parse(x[1], CultureInfo.InvariantCulture), x[0]))]; break;
                     case "--flat2": o.WhichFlat = 1; goto case "--flat";
                     case "--transfer": o.Transfer = o.Direct = true; break;
                     case "--bag": o.Bag = Next() is var how && (how is "open" or "held" or "tour" || Core.Thing.Find(how.Split(':')[0]) is { } thing && thing.PageOf(how.Contains(':') ? how.Split(':', 2)[1] : "") >= 0) ? how : throw new FormatException("--bag open, held, tour, or a thing: " + string.Join(", ", Core.Thing.All.SelectMany(t => t.Pages.Select(p => p.Key == "" ? t.Id : $"{t.Id}:{p.Key}")))); break;

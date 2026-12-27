@@ -154,7 +154,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
             }
             var layout = scene.Build();
             var street = new Street(GraphicsDevice, layout, _assets!, l);
-            l.Gpu(() => { RouteSigns.Draw(GraphicsDevice, _assets!, layout, _fonts, _dots, depot); (_layout, _street) = (layout, street); });
+            l.Gpu(() => { RouteSigns.Draw(GraphicsDevice, _assets!, layout, _fonts, _dots, depot); (_layout, _street) = (layout, street); if (street.Life is { } life) _renderer.LampColours = [.. life.Tints.Select(t => new Microsoft.Xna.Framework.Vector3(t.X, t.Y, t.Z))]; });
         });
         if (!_o.Unattended) return;
         _loader.Finish();
@@ -164,7 +164,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     private void Opened()
     {
         _loader = null; Loader.Tidy();
-        if (_o.WhichFlat > 0 && _o.Eye != null) new Loader(l => _street.Unlock(l, GraphicsDevice)).Finish();      // to look at the room from anywhere
+        if (_o.WhichFlat > 0 && _o.Eye != null || _o.Room) new Loader(l => _street.Unlock(l, GraphicsDevice)).Finish();      // to look at the room from anywhere
         _lane = _home;
         _ride = NewRide();
         _ride.WaitAtEnd = _story != null;
@@ -401,7 +401,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         float dt = _o.Unattended ? _frames > 0 || _loader != null ? 1f / _o.Fps : 0 : (float)gt.ElapsedGameTime.TotalSeconds;
         bool there = _loader == null && _street != null, inside = !_atTitle && !_outside && _eye == null && _stroll == null && EyeInBus().X > -1.2f, taxi = InCab >= 0, shop = Roof != null;
         float eyes = _atTitle ? 14 : _outside ? 17 : _eye != null ? Math.Abs(_eye[0] - _ride.S) : _changing && _stroll != null ? Vector2.Distance(_stroll.At, new(0, Math.Clamp(_stroll.At.Y, -6, 5))) : _stroll != null ? Vector2.Distance(_stroll.At, new(Terminus.X(_lane), Math.Clamp(_stroll.At.Y, Terminus.Stop(_lane) - 6, Terminus.Stop(_lane) + 5))) : 0, at = _eye != null && !_atTitle ? _eye[0] : _stroll != null ? _stroll.At.Y + (_changing ? _ride.S : 0) : _ride.S;
-        _sound.Update(_settings, dt, !there ? null : taxi ? new(true, false, _weather.Rain, _weather.Wet, 0, _cabDoors[_cab!.Value], _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Taxi = true } : shop && _yard!.Homes.FirstOrDefault(h => h.Holds(_stroll!.At) || h.Plan.Keyed && h.Stair.Level(_stroll.At) != null) is { } home ? new(true, false, _weather.Rain, _weather.Wet, 0, home.Door.Open, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Muffled = home.Plan.Keyed ? Math.Max(.001f, home.Muffled(_stroll!.At)) : 1 } : shop ? new(true, false, _weather.Rain, _weather.Wet, 0, .55f, false) { Taxi = true } : new(inside, inside && EyeInBus().Y > 2.4f, _weather.Rain * (1 - (_scene.Route.Highway?.Covered(_ride.S) ?? 0)), _weather.Wet, _ride.Speed, _ride.Doors, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f),
+        _sound.Update(_settings, dt, !there ? null : taxi ? new(true, false, _weather.Rain, _weather.Wet, 0, _cabDoors[_cab!.Value], _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Taxi = true } : shop && _yard!.Homes.FirstOrDefault(h => h.Holds(_stroll!.At) || h.Plan.Keyed && h.Stair.Level(_stroll.At) != null) is { } home ? new(true, false, _weather.Rain, _weather.Wet, 0, home.Door.Open, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f) { Muffled = home.Plan.Keyed ? Math.Max(.001f, home.Muffled(_stroll!.At)) : 1, Window = home.Plan.Keyed ? Life?.Window ?? 0 : 0 } : shop ? new(true, false, _weather.Rain, _weather.Wet, 0, .55f, false) { Taxi = true } : new(inside, inside && EyeInBus().Y > 2.4f, _weather.Rain * (1 - (_scene.Route.Highway?.Covered(_ride.S) ?? 0)), _weather.Wet, _ride.Speed, _ride.Doors, _weather.Mode == WeatherMode.Storm || _weather.Rain > .93f),
             _ride, _scene.Route, _seed, eyes, at, _page != Page.None && !_atTitle || _brightness, _story is { } y && (y.Line != null || y.Choice != null), _atTitle ? TitleFade : _story != null ? .25f + .75f * _shown : 1);
     }
 
@@ -448,7 +448,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         if (Hit(Keys.Tab)) { _panel = !_panel; _focused = false; _imgui!.Release(); }
         if (Hit(Keys.C) && !inStory && !OnFoot && _ride.Waiting == null) { _outside = !_outside; _yaw = _pitch = 0; }
         if (_cab != null) { if (Hit(Keys.Space)) { if (_cabWalk != null) _cabWalk.Skip(); else LeaveCab(); } }
-        else if (AtHome) { if (Hit(Keys.Space)) _stroll!.Jump(); }
+        else if (AtHome) { if (Hit(Keys.Space)) { if (_stroll!.Resting) _stroll.Rise(); else _stroll.Jump(); } }
         else if (OnFoot && !inStory && Hit(Keys.Space)) SitAtOnce();
         else if (_walk != null && (Hit(Keys.Space) || Hit(Keys.Enter))) _walk.Skip();
         else if (Hit(Keys.Space) && !inStory) _ride.Paused = !_ride.Paused;
@@ -461,6 +461,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         for (int i = 0; i < Quick.Length && roam && _walk == null && _stroll == null; i++) if (Hit(Keys.D1 + i)) Sit(_seats.Find(s => s.Id == Quick[i])!);
 
         Aim(roam);
+        if (_roll != null && wheel != 0) _roll(Math.Sign(wheel));
         if (_use is { } use && (Hit(Keys.E) || click)) use.Do();
 
         if (Turned() is not var (x, y) || _turn != null) return;

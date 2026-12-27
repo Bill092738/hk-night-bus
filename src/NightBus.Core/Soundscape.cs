@@ -8,6 +8,8 @@ public readonly record struct Hearing(bool Inside, bool UpperDeck, float Rain, f
     /// <summary>On the way up to a room behind thick walls and shut windows: 0 is still the street, and at 1, in the room, the night is hardly more
     /// than a breath. Doors is then the door of the room.</summary>
     public float Muffled { get; init; }
+    /// <summary>The window of that room, 0 shut to 1 wide open: some of the rain comes back, never all of it.</summary>
+    public float Window { get; init; }
     public Hearing Outdoors => this with { Muffled = 0, Inside = false };
 }
 
@@ -26,7 +28,7 @@ public static class Soundscape
     /// <summary>Rain on the street: behind glass until the doors open.</summary>
     public static Level Street(Hearing h)
     {
-        if (h.Muffled > 0) return Between(Street(h.Outdoors), new(MathF.Pow(h.Rain, .7f) * float.Lerp(.030f, .055f, h.Doors), float.Lerp(1500, 2400, h.Doors)), h.Muffled);
+        if (h.Muffled > 0) return Between(Street(h.Outdoors), new(MathF.Pow(h.Rain, .7f) * float.Lerp(float.Lerp(.030f, .055f, h.Doors), .19f, h.Window), float.Lerp(float.Lerp(1500, 2400, h.Doors), 7500, h.Window)), h.Muffled);
         float open = h.Inside ? h.Doors * (h.UpperDeck ? .35f : 1) : 1;
         return new(MathF.Pow(h.Rain, .7f) * float.Lerp(.30f, .85f, open), float.Lerp(700, 20000, open * open));
     }
@@ -35,7 +37,7 @@ public static class Soundscape
     public static Level Roof(Hearing h) => new(h.Inside && h.Muffled == 0 ? MathF.Pow(h.Rain, .8f) * (h.UpperDeck ? .85f : h.Taxi ? .70f : .22f) : 0, h.UpperDeck ? 20000 : h.Taxi ? 9000 : 1500);
 
     /// <summary>The night when it is not raining over it.</summary>
-    public static Level City(Hearing h) => h.Muffled > 0 ? Between(City(h.Outdoors), new((1 - .7f * h.Rain) * .05f, 900), h.Muffled) : new((1 - .7f * h.Rain) * (h.Inside ? .35f + .35f * h.Doors : .8f), h.Inside ? float.Lerp(900, 12000, h.Doors) : 20000);
+    public static Level City(Hearing h) => h.Muffled > 0 ? Between(City(h.Outdoors), new((1 - .7f * h.Rain) * float.Lerp(.05f, .26f, h.Window), float.Lerp(900, 5000, h.Window)), h.Muffled) : new((1 - .7f * h.Rain) * (h.Inside ? .35f + .35f * h.Doors : .8f), h.Inside ? float.Lerp(900, 12000, h.Doors) : 20000);
 
     /// <summary>The same for single sounds.</summary>
     public static float Muffle(Hearing h, float outside, float room) => Between(new(outside), new(room), h.Muffled).Gain;

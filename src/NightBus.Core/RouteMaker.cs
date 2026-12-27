@@ -67,7 +67,7 @@ public static class RouteMaker
         }
         int walled = (int)Bay(junctions[^1].S + 75 + 3 * r.Int(0, 12));
         Highway? fly = null;
-        (string Name, string English) hub = default;
+        (string Name, string English) hub = ("", "");
         if (fast) (fly, hub) = Expressway(seed, attempt, walled + 24, level);
         if (fly != null) walled = fly.To;
 

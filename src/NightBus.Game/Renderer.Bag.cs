@@ -16,7 +16,7 @@ public sealed partial class Renderer
     {
         ["item_white"] = (.26f, 0, 1, 0), ["item_steel"] = (.17f, 1, 0, 0), ["item_grey"] = (.5f, 0, 0, 0), ["item_dark"] = (.3f, 0, .8f, 0), ["item_cord"] = (.42f, 0, .15f, 0),
         ["item_foam"] = (.95f, 0, 0, 0), ["item_gold"] = (.25f, 1, 0, 0), ["item_orange"] = (.35f, 0, .6f, 0), ["item_metal"] = (.40f, 1, 0, 1), ["item_sheet"] = (.55f, 0, .1f, 1), ["item_lcd"] = (.3f, 0, 1, 2),
-        ["item_page"] = (.8f, 0, 0, 1), ["item_paper"] = (.85f, 0, 0, 0), ["item_blue"] = (.3f, 0, .6f, 0),
+        ["item_page"] = (.8f, 0, 0, 1), ["item_paper"] = (.85f, 0, 0, 0), ["item_blue"] = (.3f, 0, .6f, 0), ["item_foil"] = (.22f, 1, 0, 0),
     };
 
     private const float Lens = 3;       // metres to where a thing one unit high fills the picture

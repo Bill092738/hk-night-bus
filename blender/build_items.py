@@ -8,7 +8,7 @@ from mathutils import Matrix, Vector
 OUT = pathlib.Path(sys.argv[sys.argv.index("--") + 1])
 # name -> colour. How each one shines is in Renderer.Bag.cs; item_sheet and item_lcd take theirs from item_player.png.
 COLOURS = {"item_white": (.78, .775, .75), "item_steel": (.62, .62, .64), "item_grey": (.46, .46, .465), "item_dark": (.012, .012, .015), "item_cord": (.70, .695, .67), "item_foam": (.045, .045, .05),
-           "item_gold": (.72, .52, .20), "item_orange": (.80, .20, .03), "item_sheet": (1, 1, 1), "item_lcd": (1, 1, 1), "item_page": (1, 1, 1), "item_metal": (1, 1, 1), "item_paper": (.72, .68, .56), "item_blue": (.02, .05, .26)}
+           "item_gold": (.72, .52, .20), "item_orange": (.80, .20, .03), "item_sheet": (1, 1, 1), "item_lcd": (1, 1, 1), "item_page": (1, 1, 1), "item_metal": (1, 1, 1), "item_paper": (.72, .68, .56), "item_blue": (.02, .05, .26), "item_foil": (.74, .75, .77)}
 
 
 def start():
@@ -230,6 +230,27 @@ def board():
     export("item_board", (0, 0, 0))
 
 
+
+def burger():
+    """Wrapped by somebody in a hurry: a flat ball of foil full of folds, its ends twisted under, and a band of paper round it."""
+    start(); import random; from mathutils import noise
+    r = random.Random(6); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=6, radius=1); R, H = 5.3, 3.5
+    folds = [(Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, .7))).normalized(), r.uniform(.45, .98), r.uniform(.05, .13)) for _ in range(90)]
+    for v in bm.verts:
+        n = v.co.normalized(); a = math.atan2(n.y, n.x); flat = math.copysign(abs(n.z) ** .62, n.z); side = math.sqrt(max(0, 1 - flat * flat)) ** .8 if abs(flat) < 1 else 0; h = 0
+        for w, d, k in folds: x = n.dot(w) - d; h += k * (max(0, 1 - abs(x) * 9) ** 1.5) * (1 if x > 0 else .6)
+        h += .10 * noise.noise(n * 3.1) + .05 * noise.noise(n * 8); q = 1 + .10 * h - .012 * math.sin(26 * a) * (1 - abs(flat)); v.co = Vector((side * math.cos(a) * R * q, side * math.sin(a) * R * q, flat * H * (1 + .13 * h)))
+    for v in bm.verts: v.co.z = max(v.co.z, -H * .93)
+    add(bm, "item_foil", 24)
+    n, w = 120, 2.3; bm = bmesh.new(); L = bm.loops.layers.uv.verify(); ring = []
+    for i in range(n + 1): a = 2 * math.pi * i / n; x, z = R * 1.055 * math.copysign(abs(math.cos(a)) ** .72, math.cos(a)), H * 1.075 * math.copysign(abs(math.sin(a)) ** .72, math.sin(a)); ring.append([bm.verts.new((x, y, max(z, -H * .96))) for y in (-w / 2 - .1 * math.sin(5 * a), w / 2 + .1 * math.sin(4 * a))])
+    for i in range(n):
+        f = bm.faces.new((ring[i][0], ring[i + 1][0], ring[i + 1][1], ring[i][1]))
+        for l, (u, t) in zip(f.loops, ((i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, 1), (i / n, 1))): l[L].uv = (u, .5 + t * .5)
+    add(bm, "item_sheet"); export("item_burger", (0, 0, 0))
+
+
 player()
 keys()
 board()
+burger()

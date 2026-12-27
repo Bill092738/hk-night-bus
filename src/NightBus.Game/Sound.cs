@@ -113,6 +113,15 @@ public sealed class Sound : IDisposable
 
     public void Key(Settings s) => Once("key_turn", Loudness(s.SoundVolume) * .34f);
 
+    /// <summary>Something in the furnished room, by the name of its file.</summary>
+    public void Home(Settings s, string name, float gain) { if (name != "") Once(name, Loudness(s.SoundVolume) * gain); }
+
+    /// <summary>What goes on for as long as it is on there: water, the shower, the machine that cools, slats that move.</summary>
+    public void Water(Settings s, float tap, float shower, float cold, float slats, float dt)
+    {
+        float v = Loudness(s.SoundVolume); Loop("water", tap * .55f * v); Loop("shower", shower * .60f * v); Loop("ac_hum", cold * .55f * v); Loop("blind_move", slats * .45f * v);
+    }
+
     public void Zip(Settings s, bool open) => Once(open ? "zip_open" : "zip_shut", Loudness(s.SoundVolume) * .28f);
 
     /// <summary>Something moves in the bag, or the bag itself.</summary>

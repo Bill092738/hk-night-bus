@@ -247,12 +247,13 @@ def walled_a():
 
 
 def walled_b(glass="window"):
-    """Illegal balcony boxed in with corrugated sheet. With panes for glass there has to be a room behind it, and the wall is open."""
+    """Illegal balcony boxed in with corrugated sheet. With nothing for glass there has to be a room behind it, and the wall is open."""
     m = Mesh(); z = .85
     m.box(-1.42, 1.3, .05, .15, 0, z, "rust", "b")
     m.box(-1.4, 1.28, .15, 1.15, 0, z, "shutter", "bud"); m.box(-1.4, 1.28, 2.5, 3.0, 0, z, "shutter", "bd")
-    m.rect(-1.4, 1.28, 1.15, 2.5, z - .05, glass, unit=True)
-    for i in range(5): x = -1.38 + 2.64 * i / 4; m.box(x - .03, x + .03, 1.15, 2.5, z - .05, z, "metal", "bud")
+    if glass == "window":                                    # the room brings its own window, which opens
+        m.rect(-1.4, 1.28, 1.15, 2.5, z - .05, glass, unit=True)
+        for i in range(5): x = -1.38 + 2.64 * i / 4; m.box(x - .03, x + .03, 1.15, 2.5, z - .05, z, "metal", "bud")
     for s in (-1.4, 1.22): m.box(s, s + .06, 1.15, 2.5, 0, z - .04, "metal", "bud")
     m.rect(-W, W, 0, 3.2, 0, "wall") if glass == "window" else m.wall(-W, W, 0, 3.2, [(-1.4, 1.28, .15, 3.0)], "wall", .05)
     pipe(m, 1.41, 3.2); ac(m, -.7, .3, z)
@@ -325,7 +326,7 @@ ALL = {"tl_floor_a": (floor_a, "floor", ["old"]), "tl_floor_b": (floor_b, "floor
        "tl_oriel": (oriel, "floor", ["old"]), "tl_escape": (escape, "extra", ["old"]), "tl_canopy": (canopy, "extra", ["old"]), "tl_terrace": (terrace, "roof", ["old"]),
        "tl_roof_hut": (roof_hut, "roof", ["old"]), "tl_roof_tank": (roof_tank, "roof", ["old"]),
        "wl_floor_a": (walled_a, "floor", ["walled"]), "wl_floor_b": (walled_b, "floor", ["walled"]), "wl_floor_c": (walled_c, "floor", ["walled"]),
-       "wl_floor_b_clear": (lambda: walled_b("pane"), "floor", ["walled"]),
+       "wl_floor_b_clear": (lambda: walled_b(""), "floor", ["walled"]),
        "wl_ground_a": (walled_ground_a, "ground", ["walled"]), "wl_ground_b": (walled_ground_b, "ground", ["walled"]),
        "wl_roof": (walled_roof, "roof", ["walled"]), "lamp": (lamp, "prop", ["street"]),
        "umbrella": (umbrella, "prop", ["people"])}

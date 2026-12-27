@@ -125,7 +125,8 @@ public sealed partial class Street : IDisposable
         for (int i = 0; i < _l.Flats.Count; i++)
         {
             var f = _l.Flats[i]; int flat = i; var near = Near(SectionOf(f.Door.Pos));
-            Apart(loader, gd, f.Door, near, b => b with { Hinge = f.Door.Pos, Door = flat, Swing = Flat.Swing });
+            if (f.Plan.Keyed) { var front = new Room(gd, _a, f.Rooms, f.Rooms.Module + "_door", ["landing"], loader); Life = RoomLife.Read(_a.Path($"modules/{f.Rooms.Module}.json")); loader.Gpu(() => FrontDoor = front); }
+            else Apart(loader, gd, f.Door, near, b => b with { Hinge = f.Door.Pos, Door = flat, Swing = Flat.Swing });
             if (f.Plan.Keyed) { Apart(loader, gd, f.Shut, near, b => b with { Unlocked = false }); Apart(loader, gd, f.Clear, near, b => b with { Unlocked = true }); }
         }
         _blockers = null;
@@ -178,15 +179,17 @@ public sealed partial class Street : IDisposable
     /// <summary>The room with the lock is there, and its window is one.</summary>
     public bool Unlocked { get; private set; }
     public Room? Furnished { get; private set; }
+    /// <summary>Its door can be seen before it is opened, so it is there from the beginning.</summary>
+    public Room? FrontDoor { get; private set; }
+    public RoomLife? Life { get; private set; }
 
     /// <summary>Read that room; any thread, while the street is being drawn. Its light is baked, so it needs nothing of the street.</summary>
     public void Unlock(Loader loader, GraphicsDevice gd)
     {
         foreach (var f in _l.Flats.Where(f => f.Plan.Keyed))
         {
-            var room = new Room(gd, _a, f.Rooms, loader);
+            var room = new Room(gd, _a, f.Rooms, f.Rooms.Module, ["light0", "light1", "light2", "light3", .. Enumerable.Range(0, 8).Select(i => $"seen{i}")], loader);
             loader.Gpu(() => Furnished = room);
-            Apart(loader, gd, f.Bath, [], b => b with { Unlocked = true, Hinge = f.Bath.Pos, Door = _l.Flats.Count, Swing = Flat.BathSwing }, _a.Read(Flat.BathLeaf));
         }
         loader.Gpu(() => Unlocked = true);
     }
@@ -893,5 +896,5 @@ public sealed partial class Street : IDisposable
         }
     }
 
-    public void Dispose() { foreach (var b in Batches) b.Vb.Dispose(); Furnished?.Dispose(); }
+    public void Dispose() { foreach (var b in Batches) b.Vb.Dispose(); Furnished?.Dispose(); FrontDoor?.Dispose(); }
 }

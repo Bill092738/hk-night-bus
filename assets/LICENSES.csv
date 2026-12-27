@@ -32,7 +32,7 @@ sounds/bell.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,Dr. Macak,CC0-1.0
 sounds/thunder.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,ragamuffin,CC0-1.0,2026-12-25,freesound 197738 thunder-rain-middle-distance.wav; cut and equalised by scripts/make_sounds.py
 sounds/city.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,kmyers1316,CC0-1.0,2026-12-25,freesound 344573 City_Ambience_Cars_Night.wav; cut and equalised by scripts/make_sounds.py
 sounds/step1.ogg;step2.ogg;step3.ogg;step4.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,carrigsound,CC0-1.0,2026-12-25,freesound 32635 Step 1; 32642 Step 5; 32643 Step 6; 32644 Step 7; cut and equalised by scripts/make_sounds.py
-sounds/tap.ogg;knock_green.ogg;knock_flash.ogg;knock_red.ogg;key_turn.ogg,scripts/make_sounds.py,this project,CC-BY-4.0,2026-12-25,generated
+sounds/tap.ogg;knock_green.ogg;knock_flash.ogg;knock_red.ogg;key_turn.ogg;blind_turn.ogg;blind_move.ogg;lid_up.ogg;lid_down.ogg;put_down.ogg;duck.ogg;ac_on.ogg;ac_hum.ogg;tap_shut.ogg,scripts/make_sounds.py,this project,CC-BY-4.0,2026-12-25,generated
 voice/*;../stories/*/voice/*,scripts/make_voices.py,this project,CC-BY-4.0,2026-12-25,computer-generated speech; invented voices; made with Ming-3.0-tts-0.5B (MIT)
 textures/cab_seat.jpg;cab_floor.jpg;cab_rail.jpg;cab_sheet.jpg,scripts/make_cabin_textures.py,this project,CC-BY-4.0,2026-12-25,generated; own patterns and wording; lettering in Noto Sans CJK (OFL-1.1)
 textures/ext_sheet.png,scripts/make_cabin_textures.py,this project,CC-BY-4.0,2026-12-25,generated; fictional operator plate and advert; lettering in LXGW WenKai TC and Noto Sans CJK (OFL-1.1)
@@ -66,3 +66,12 @@ modules/flat_lane.glb;textures/room_p_tea_set_01.jpg,https://polyhaven.com/a/tea
 modules/flat_lane.glb;textures/room_p_vintage_suitcase1.jpg,https://polyhaven.com/a/vintage_suitcase,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
 modules/flat_lane.glb;textures/room_p_wicker_basket_01.jpg,https://polyhaven.com/a/wicker_basket_01,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
 modules/flat_lane.glb;textures/room_p_wooden_cutting_board.jpg,https://polyhaven.com/a/wooden_cutting_board,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
+sounds/switch_on.ogg;switch_off.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,hintringer,CC0-1.0,2026-12-27,freesound 249931 pressing a light toggle switch; cut and equalised by scripts/make_sounds.py
+sounds/water.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,jodybruchon,CC0-1.0,2026-12-27,freesound 433886 Kitchen sink - water being turned on and running.wav; cut and equalised by scripts/make_sounds.py
+sounds/flush.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,derjuli,CC0-1.0,2026-12-27,freesound 418018 Toilet Flush; cut and equalised by scripts/make_sounds.py
+sounds/shower.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,anochrist,CC0-1.0,2026-12-27,freesound 238950 Running Shower; cut and equalised by scripts/make_sounds.py
+sounds/drawer_open.ogg;drawer_shut.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,tmrobin1,CC0-1.0,2026-12-27,freesound 427305 DRAWER OPEN.wav; 427300 DRAWER CLOSE.wav; cut and equalised by scripts/make_sounds.py
+sounds/foil.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,Anthousai,CC0-1.0,2026-12-27,freesound 337523 tinfoil 01.wav; cut and equalised by scripts/make_sounds.py
+sounds/window_open.ogg;window_shut.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,thegoose09,CC0-1.0,2026-12-27,freesound 125394 Slider door.wav; the end of the second is made; cut and equalised by scripts/make_sounds.py
+sounds/knob.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,beetleyourstrulynever,CC0-1.0,2026-12-27,freesound 232763 knob_1.wav; cut and equalised by scripts/make_sounds.py
+textures/room_plush.jpg;room_plush_n.jpg,https://polyhaven.com/a/curly_teddy_natural,Poly Haven,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py

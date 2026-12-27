@@ -13,6 +13,7 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
     public const float LineGap = 1.0f, HalfLength = 6.05f;
     private const float Accel = 0.9f, Brake = 1.1f, HardestBrake = 2.6f;
 
+    private readonly float _from = from;
     public float S { get; private set; } = from;
     public float Speed { get; private set; }
     public float Clock { get; set; }
@@ -111,8 +112,8 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
     {
         Waiting = null;
         _movedUp = false;
-        S = Math.Clamp(s, from, route.Stops[^1].S);
-        NextStop = S <= from + .01f ? 0 : Math.Max(1, Enumerable.Range(0, route.Stops.Count).TakeWhile(i => Halt(i) < S - .01f).Count());
+        S = Math.Clamp(s, _from, route.Stops[^1].S);
+        NextStop = S <= _from + .01f ? 0 : Math.Max(1, Enumerable.Range(0, route.Stops.Count).TakeWhile(i => Halt(i) < S - .01f).Count());
         bool here = Math.Abs(Halt(NextStop) - S) < .5f;
         (Phase, Doors, Speed) = here ? (RidePhase.DoorsOpen, 1, 0) : (RidePhase.Driving, 0, CruiseAt(S));
         (_dwell, _committed, Ended) = (DoorSeconds, false, 0);
@@ -120,7 +121,7 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
         Clock = Math.Max(Clock, FadeSeconds);
     }
 
-    private float Halt(int stop) => stop == 0 ? from : route.Stops[stop].S - (Transfers && stop == _change && !_movedUp ? Transfer.Behind : 0);
+    private float Halt(int stop) => stop == 0 ? _from : route.Stops[stop].S - (Transfers && stop == _change && !_movedUp ? Transfer.Behind : 0);
 
     public RideState State => new(S, Speed, Clock, Phase, NextStop, Doors, _dwell, Paused, _committed);
 
@@ -130,7 +131,7 @@ public sealed class Ride(Route route, float signalOffset = 0, float from = Route
         static float Real(float x, float lo, float hi) => float.IsFinite(x) ? Math.Clamp(x, lo, hi) : lo;
         Waiting = null;
         _movedUp = false;
-        S = Real(r.S, from, route.Stops[^1].S);
+        S = Real(r.S, _from, route.Stops[^1].S);
         NextStop = Math.Clamp(r.NextStop, 0, route.Stops.Count - 1);
         Clock = Real(r.Clock, FadeSeconds, 1e6f);
         bool here = Math.Abs(Halt(NextStop) - S) < .5f;

@@ -34,7 +34,6 @@ public sealed record Flat(string Module, string Front, string Clear, float Parap
 
     /// <summary>The bathroom of the flat over the lane, behind a door of its own that opens into it: the middle of its opening, its hinge, how deep
     /// in the partition it shuts, and how far it swings.</summary>
-    public const string BathLeaf = "flat_door_bath";
     public const float Bath = Middle + 1.00f, BathHinge = Bath + DoorHalf, BathDepth = 3.46f, BathSwing = -100 * MathF.PI / 180;
     /// <summary>The furnished one, as in blender/build_room.py. There x is aside - Middle, and z is -depth.</summary>
     private static readonly (float A0, float A1, float D0, float D1)[] ThingsOfLane =
