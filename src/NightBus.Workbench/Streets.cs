@@ -59,7 +59,7 @@ public static class Streets
             if (h.HasTunnel) places.AddRange([At("tunnel", h.TunnelFrom), At("tunnelend", h.TunnelTo)]);
         }
         places.AddRange(l.Shops.Select(x => At(x.Kind.ToString().ToLowerInvariant(), x.S, side: x.Side)));
-        foreach (var m in l.Modules.Where(m => m.Module == Stairway.Module))
+        foreach (var m in l.Modules.Where(m => Stairway.Is(m.Module)))
         {
             int near = Enumerable.Range(0, r.Length).MinBy(s => Vector3.DistanceSquared(l.Path.At(s).Pos, m.Pos)); var f = l.Path.At(near);
             places.Add(new("stairs", near, "", "", m.Pos.X, m.Pos.Z, Vector3.Dot(m.Pos - f.Pos, f.Right) < 0 ? -1 : 1));

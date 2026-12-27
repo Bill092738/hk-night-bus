@@ -1,0 +1,36 @@
+{
+  "id": "tl_ground_stair_home",
+  "size": [
+    3.0,
+    8.06,
+    5.84
+  ],
+  "triangles": 5798,
+  "type": "ground",
+  "tags": [
+    "interior"
+  ],
+  "tier": "I",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0,
+  "room": [
+    3.0,
+    5.95
+  ],
+  "lights": [
+    [
+      0,
+      1.5,
+      0.1,
+      0,
+      0,
+      1,
+      0.62,
+      0.55,
+      0.42,
+      0.5
+    ]
+  ]
+}

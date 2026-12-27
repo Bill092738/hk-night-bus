@@ -82,7 +82,20 @@ public sealed partial class StreetLayout
         House(87, 2, 12, ShopKind.Ramen, 1); House(72, 2, 6, ShopKind.Bakery); House(63, 3, 5, ShopKind.Convenience, 1); House(57, 2, 14, ShopKind.Izakaya);
         // Next door to the convenience store one can walk up to the first floor.
         int door = Modules.FindIndex(m => m.Module == "tl_ground_stair" && Vector3.Distance(m.Pos, P(TerminusLeft, 64.5f)) < .1f);
-        Modules[door] = Modules[door] with { Module = Stairway.Module };
+        Modules[door] = Modules[door] with { Module = Stairway.Home };
+        // The bay beside it has a flat behind its balcony; everything about it is in Flat.cs.
+        {
+            Vector3 Of(float aside, float depth, float up) => P(TerminusLeft - depth, 64.5f + aside, up);
+            int front = Modules.FindIndex(m => m.Module == "tl_floor_b" && Vector3.Distance(m.Pos, Of(Flat.Middle, 0, GroundHeight)) < .1f);
+            Modules[front] = Modules[front] with { Module = Flat.Glass };
+            Modules.Add(new(Flat.Module, Of(Flat.Middle, 0, Stairway.Top), east, Vector3.One, Modules[front].Palette, 100, 0));
+            FlatDoor = new(Flat.Leaf, Of(Flat.Near, Flat.Door + Flat.DoorHalf, Stairway.Top), north, Vector3.One, 0, 100, 0);
+            // It reaches a hand's breadth past the wall between the two houses.
+            var gap = (Flat.Back, Stairway.Top - .02f, Stairway.Top + Flat.High);
+            for (int i = 0; i < Masses.Count; i++)
+                if (Masses[i] is { Raised: true, Bottom: < 4 } m)
+                    Masses[i] = m with { GapA = Vector3.Distance(m.A, P(TerminusLeft, 63) with { Y = m.A.Y }) < .1f ? gap : default, GapB = Vector3.Distance(m.B, P(TerminusLeft, 63) with { Y = m.B.Y }) < .1f ? gap : default };
+        }
 
         // ---- the walls of the lanes. A letter for each ground floor: s shop, x shutter, d stairs, D stairs one can climb, w a wall with a pipe
         void Wall(float x, float y, Vector3 along, Vector3 facing, string ground, int floors, float deep, int key, float floor = 3.2f)

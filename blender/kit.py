@@ -27,8 +27,9 @@ MATERIALS = {
     "in_teal": (.05, .32, .34), "in_red": (.55, .06, .04), "in_wood": (.42, .24, .12), "in_wood_dark": (.17, .09, .05), "in_plaster": (.62, .53, .40),
     "in_skin": (.62, .42, .30), "in_hair": (.03, .025, .022), "in_navy": (.05, .08, .17), "in_apron": (.70, .68, .60), "in_shirt": (.55, .57, .62),
     "in_yellow": (.80, .52, .06), "in_green": (.10, .30, .15), "in_soup": (.62, .36, .12), "in_blue": (.10, .22, .50), "in_card": (.48, .34, .20),
-    "inx": (1, 1, 1), "inxe": (1, 1, 1), "ine_tube": (1, .92, .76), "ine_warm": (1, .66, .32), "ine_coal": (1, .20, .03), "ine_green": (.1, 1, .4),
+    "inx": (1, 1, 1), "inxe": (1, 1, 1), "ine_tube": (1, .92, .76), "ine_warm": (1, .66, .32), "ine_shade": (1, .60, .28), "ine_coal": (1, .20, .03), "ine_green": (.1, 1, .4),
     "in_orange": (.62, .15, .025), "in_lime": (.50, .51, .46), "in_step": (.27, .265, .235), "in_nose": (.10, .10, .095), "in_charcoal": (.050, .046, .044), "in_bun": (.62, .31, .09), "in_crust": (.40, .17, .05), "in_custard": (.86, .54, .10), "in_choco": (.10, .045, .025), "in_flour": (.72, .62, .46),
+    "inp_plaster": (.80, .76, .66), "inp_concrete": (.62, .60, .56),        # inside too, with the texture of the walls outside, in metres
     "pane": (1, 1, 1),
     "dt_paint": (1, 1, 1), "dt_lit": (1, 1, 1),        # cells of details.png: painted, or lit from inside
     "bin_purple": (.20, .09, .24), "post_green": (.05, .26, .14),

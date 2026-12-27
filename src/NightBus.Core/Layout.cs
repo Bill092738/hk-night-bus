@@ -43,6 +43,9 @@ public readonly record struct Mass(Vector3 A, Vector3 B, Vector3 Inward, float B
     public bool Hollow { get; init; }
     /// <summary>Up to this height another face of the house stands at that end, and there is no bare wall.</summary>
     public float CoverA { get; init; } = float.MinValue;
+    /// <summary>A room goes through the bare wall at that end: how far in, and from what height to what height.</summary>
+    public (float Deep, float Low, float High) GapA { get; init; }
+    public (float Deep, float Low, float High) GapB { get; init; }
     public float CoverB { get; init; } = float.MinValue;
 }
 /// <summary>Letter is the letter of lane 0; add the number of the lane.</summary>
@@ -106,6 +109,8 @@ public sealed partial class StreetLayout
     public List<Shop> Shops { get; } = [];
     /// <summary>The leaves of the door at the terminus that opens, shut, and the way each of them slides.</summary>
     public List<(Placement Leaf, Vector3 Slide)> Doors { get; } = [];
+    /// <summary>The door of the flat above the terminus. It stands where its hinge is.</summary>
+    public Placement FlatDoor { get; private set; }
     public float SignalOffset { get; }
 
     public static float FacadeX(District d) => d switch { District.Walled => 3.5f, District.Highway => 10, _ => 4.75f };

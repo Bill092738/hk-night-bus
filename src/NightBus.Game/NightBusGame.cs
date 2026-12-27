@@ -575,7 +575,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         DriveOthers();
         _renderer.Covered = _scene.Route.Highway?.Covered(Here) ?? 0;
         (_renderer.Gamma, _renderer.Shadows, _renderer.Drops) = (_settings.Gamma, _settings.Shadows, _settings.Rain switch { 0 => .25f, 1 => .5f, _ => 1 });
-        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders, LiveryOf(_lane), _lane == _home ? "dest" : $"dest_{_lane}", InCab, Roof, _changing ? 0 : _yard?.Door?.Open ?? 0), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
+        _renderer.Draw(_street, Current, Camera(pose), pose, new(_ride.Doors, _ride.NextStop, _signals, _riders, LiveryOf(_lane), _lane == _home ? "dest" : $"dest_{_lane}", InCab, Roof, _changing ? 0 : _yard?.Door?.Open ?? 0, _changing ? 0 : _yard?.FlatDoor?.Open ?? 0), _traffic, _weather, _time, _atTitle ? TitleFade : (_o.Unattended && _story == null ? 1 : _ride.Fade) * _shown);
         if (!_atTitle) _renderer.DrawBag(_bag, _time, _settings.English);
         var output = _renderer.Output;
         GraphicsDevice.SetRenderTarget(output);

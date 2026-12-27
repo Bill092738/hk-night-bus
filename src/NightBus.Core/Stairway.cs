@@ -7,7 +7,9 @@ namespace NightBus.Core;
 /// </summary>
 public static class Stairway
 {
-    public const string Module = "tl_ground_stair_in";
+    /// <summary>The model; and the one with an opening where a door at the top is not just a picture, see Flat.</summary>
+    public const string Module = "tl_ground_stair_in", Home = "tl_ground_stair_home";
+    public static bool Is(string module) => module is Module or Home;
     /// <summary>Half the width of the passage and of the first flight; the second runs from Left to Spine.</summary>
     public const float Half = .42f, Spine = -.50f, Left = -1.32f;
     /// <summary>Where the first flight begins, where one turns, the wall behind, and the wall at the end of the way back.</summary>

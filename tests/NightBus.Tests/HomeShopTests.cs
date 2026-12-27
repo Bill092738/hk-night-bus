@@ -130,6 +130,63 @@ public class HomeShopTests
         Assert.Equal(StreetLayout.GroundHeight, Stairway.Top, .2f);
     }
 
+    private static Vector2 Go(Yard yard, Vector2 p, Vector2 to)
+    {
+        for (int k = 0; Vector2.Distance(p, to) > .06f; k++) { Assert.True(k < 900, $"stuck at {p} on the way to {to}"); yard.Update(.02f, p); p = yard.Step(p, Vector2.Normalize(to - p) * .03f); }
+        return p;
+    }
+
+    [Fact]
+    public void OneDoorAtTheTopOfTheStairsOpensAndTheFlatBehindItCanBeWalkedRound()
+    {
+        var yard = Terminus; var s = Assert.Single(yard.Stairs, s => s.Flat); Assert.Equal(s, yard.Home);
+        var p = Go(yard, Go(yard, Go(yard, s.Place(0, -.9f), s.Place(0, 5.15f)), s.Place(-.91f, 5.15f)), s.Place(-.91f, Flat.Door));
+        // Shut, it is a wall.
+        { var q = p; for (int k = 0; k < 200; k++) q = yard.Step(q, -s.Side * .03f); Assert.True(Vector2.Dot(q - s.At, s.Side) > Stairway.Left); }
+        Assert.True(yard.TurnFlatDoor(p));
+        for (int k = 0; k < 100; k++) yard.Update(.02f, p);
+        Assert.Equal(1, yard.FlatDoor!.Open);
+        foreach (var (a, d) in ((float, float)[])[(-1.9f, 1.9f), (-2.3f, .9f), (-2.75f, 0), (-2.9f, -.2f), (-2.6f, 1.6f), (-3.1f, 2.9f), (-3.1f, 4.9f), (-4.1f, 5.2f), (-3.1f, 4.9f), (-3.1f, 2.9f), (-1.9f, 1.9f)])
+        {
+            p = Go(yard, p, s.Place(a, d)); Assert.True(yard.Free(p)); Assert.Equal(Stairway.Top, yard.Ground(p), 3);
+        }
+        // It never shuts on somebody, and from inside it opens again.
+        p = Go(yard, p, s.Place(Flat.Near, Flat.Door)); Assert.False(yard.TurnFlatDoor(p));
+        p = Go(yard, p, s.Place(-2.4f, 1.6f)); Assert.True(yard.TurnFlatDoor(p));
+        for (int k = 0; k < 100; k++) { yard.Update(.02f, p); p = yard.Step(p, default); }
+        Assert.Equal(0, yard.FlatDoor.Open);
+        { var q = s.Place(-1.9f, Flat.Door); for (int k = 0; k < 200; k++) { yard.Update(.02f, q); q = yard.Step(q, s.Side * .03f); } Assert.True(Vector2.Dot(q - s.At, s.Side) < Flat.Near); }
+        Assert.True(yard.TurnFlatDoor(p)); for (int k = 0; k < 100; k++) { yard.Update(.02f, p); p = yard.Step(p, default); }
+        p = Go(yard, Go(yard, p, s.Place(-1.95f, Flat.Door)), s.Place(-.91f, Flat.Door));
+        Assert.False(yard.TurnFlatDoor(s.Place(0, 1.5f)));
+        // Running through while it shuts, at any moment and either way, nobody is caught in it.
+        for (int late = 0; late < 70; late += 3)
+            foreach (int way in (int[])[-1, 1])
+            {
+                var y = Terminus; y.TurnFlatDoor(p); for (int k = 0; k < 100; k++) y.Update(.02f, p);
+                var q = s.Place(way > 0 ? -2.3f : -.91f, way > 0 ? 1.75f : Flat.Door); y.TurnFlatDoor(q);
+                for (int k = 0; k < 400; k++) { y.Update(.02f, q); q = y.Step(q, k < late ? default : s.Side * (way * .03f)); }
+                for (int k = 0; k < 100; k++) { y.Update(.02f, q); q = y.Step(q, default); }
+                Assert.True(y.Free(q), $"caught at {q} after {late}, {way}");
+            }
+    }
+
+    [Fact]
+    public void NobodyLeavesTheFlatThroughAWallAndNobodyGetsInFromTheStreet() => Parallel.For(0, 40, k =>
+    {
+        var yard = Terminus; var s = yard.Home!.Value; var r = new Rand((ulong)k); float a = 0; bool outside = k % 4 == 0;
+        var at = outside ? new Vector2(-29.6f, 61.5f) : s.Place(-2.6f, 1.6f);
+        for (int i = 0; i < 6000; i++)
+        {
+            if (i % 60 == 0) a = r.Range(0, 6.28f);
+            if (i % 500 == 0) yard.TurnFlatDoor(at);
+            yard.Update(.02f, at); at = yard.Step(at, new Vector2(MathF.Cos(a), MathF.Sin(a)) * .03f);
+            float aside = Vector2.Dot(at - s.At, s.Side), depth = Vector2.Dot(at - s.At, s.Into);
+            if (outside) { if (depth is > -.6f and < 5.6f && aside is > -4.4f and < -1.4f) Assert.Fail($"in from the street at {aside}, {depth}"); if (depth > 0) at = new(-29.6f, 61.5f); }
+            else if (yard.Climb(at) == null) { Assert.True(depth < .1f && Math.Abs(aside) < Stairway.Half, $"out at {aside}, {depth}"); return; }
+        }
+    });
+
     [Fact]
     public void SomeStairwaysOfTheStreetAreOpenAndNoneRunsThroughAShop()
     {

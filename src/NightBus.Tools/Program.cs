@@ -73,7 +73,7 @@ static int ListShops(ulong seed)
     foreach (var x in l.Shops.OrderBy(x => x.S))
         Console.WriteLine($"{x.S,6:F1} m  {(x.Side < 0 ? "left " : "right")}  {x.Kind}");
     // And the stairways that are more than a picture.
-    foreach (var m in l.Modules.Where(m => m.Module == Stairway.Module))
+    foreach (var m in l.Modules.Where(m => Stairway.Is(m.Module)))
     {
         int near = Enumerable.Range(0, l.Route.Length).MinBy(s => System.Numerics.Vector3.DistanceSquared(l.Path.At(s).Pos, m.Pos));
         Console.WriteLine($"{near,6} m  {(System.Numerics.Vector3.Dot(m.Pos - l.Path.At(near).Pos, l.Path.At(near).Right) < 0 ? "left " : "right")}  stairs");

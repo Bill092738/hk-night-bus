@@ -27,7 +27,7 @@ OUTLINE = {"bottle": [(0, .46), (.05, .5), (.74, .5), (.88, .23), (1, .21)], "bo
 
 class Shop(Mesh):
     def __init__(self):
-        super().__init__(); self.t = [(0, 0, 0, 0)]; self.lamps = []; self.emit = []; self.smooth = {}; self.rng = random.Random(5)
+        super().__init__(); self.t = [(0, 0, 0, 0)]; self.lamps = []; self.emit = []; self.smooth = {}; self.fine = .42; self.rng = random.Random(5)
 
     # --- placement -----------------------------------------------------------------------------------
     def at(self, x, y, z, turn=0): self.t.append((x, y, z, math.radians(turn))); return self
@@ -43,10 +43,11 @@ class Shop(Mesh):
             c, s = math.cos(a), math.sin(a)
             p = [(x + q[0] * c + q[2] * s, y + q[1], z - q[0] * s + q[2] * c) for q in p]
         if mat.startswith("in_") or mat.startswith("ine_"): uv = [(0, 0)] * len(p)
-        n = 1
-        if (mat.startswith("in_") or mat == "inx") and len(p) == 4:
+        if mat.startswith("inp_") and uv is None:
+            n = (Vector(p[1]) - Vector(p[0])).cross(Vector(p[2]) - Vector(p[0])); k = max(range(3), key=lambda i: abs(n[i])); uv = [((q[2], q[1]), (q[0], q[2]), (q[0], q[1]))[k] for q in p]
+        if (mat.startswith("in_") or mat.startswith("inp_") or mat == "inx") and len(p) == 4:
             size = [math.dist(p[i], p[(i + 1) % 4]) for i in range(2)]
-            nu, nv = (max(1, math.ceil(l / .42)) for l in size)
+            nu, nv = (max(1, math.ceil(l / self.fine)) for l in size)
             if nu * nv > 1:
                 mix = lambda q, u, v: tuple((q[0][k] * (1 - u) + q[1][k] * u) * (1 - v) + (q[3][k] * (1 - u) + q[2][k] * u) * v for k in range(len(q[0])))
                 for i in range(nu):
@@ -528,6 +529,9 @@ def side(m, x, low, high, cuts, toward, mat="in_lime", rows=6):
         for k in range(rows): t, u = k / rows, (k + 1) / rows; facing(m, [(x, la + (ha - la) * t, -a), (x, lb + (hb - lb) * t, -b), (x, lb + (hb - lb) * u, -b), (x, la + (ha - la) * u, -a)], mat, (toward, 0, 0))
 
 
+LEAF = .62         # the door into the flat, as in Flat.cs
+
+
 def flat_door(m, x, y, z, turn, colour, gate=True, red=True):
     """The door of a flat, .72 by 2.05, shut; about the middle of its sill and looking along +z before it is turned."""
     with m.at(x, y, z, turn):
@@ -540,10 +544,11 @@ def flat_door(m, x, y, z, turn, colour, gate=True, red=True):
         m.box(-.27, .27, 0, .012, .13, .36, "in_card", "d")
 
 
-def stairway():
+def stairway(open_=False):
     """The way up to the flats: the front of tl_ground_stair with a narrower door and its gate folded open, and behind it the
     stairs in the colours of the picture that is used elsewhere. Half a storey up, about turn, and half a storey back; there the
     next flight goes on behind a locked gate.
+    open_: the blue door is a model of its own, flat_door_blue, and there is a hole in the wall for it, see Flat.cs.
     Measures as in Stairway.cs."""
     m = Shop(); w, spine, left = .42, -.50, -1.32; first, turn, deep, end = 2.35, 4.60, 5.70, 1.36; going, rise, n, low = .225, .1805, 10, .16
     mid, top = low + n * rise, low + 2 * n * rise; hall, sky = 2.50, top + 2.32; HEAD, GATE = 2.40, 2.72
@@ -566,7 +571,9 @@ def stairway():
     A = [.25, .7, 1.2, 1.7, bend1, 2.9, 3.4, gap, 4.2, turn]; B = [bend2, 2.9, 3.4, gap, 4.0, 4.2, 4.4, turn]
     side(m, w, lambda d: up1(d) - .25, c1, A + [5.1, deep], -1); side(m, -w, lambda d: up1(d) - .25, lambda d: min(c1(d), rail(d)) if d > gap else c1(d), A, 1)
     side(m, spine, lambda d: up2(d) - .25, lambda d: rail(d) if d > gap else c2(d), [GATE] + B[1:], -1); side(m, spine, lambda d: c1(d), c2, [gap, 3.95, 4.25, turn], -1, rows=3)
-    side(m, left, lambda d: up2(d) - .25, c2, [end, 1.85] + B + [5.1, deep], 1)
+    if open_:
+        a, b = 1.90 - LEAF / 2, 1.90 + LEAF / 2; side(m, left, lambda d: up2(d) - .25, c2, [end, a], 1); side(m, left, lambda d: top + 2.02, c2, [a, b], 1, rows=2); side(m, left, lambda d: up2(d) - .25, c2, [b] + B + [5.1, deep], 1)
+    else: side(m, left, lambda d: up2(d) - .25, c2, [end, 1.85] + B + [5.1, deep], 1)
     for a, b in ((gap, 4.1), (4.1, turn)): facing(m, [(spine, rail(a + 1e-4), -a), (-w, rail(a + 1e-4), -a), (-w, rail(b), -b), (spine, rail(b), -b)], "in_step", (0, 1, 0)); facing(m, [(spine, c1(a), -a), (-w, c1(a), -a), (-w, c1(b), -b), (spine, c1(b), -b)], "in_lime", (0, -1, 0))
     def across(x0, x1, y0, y1, z, way, nx=3, ny=5):
         for i in range(nx):
@@ -596,7 +603,13 @@ def stairway():
     for d in (2.6, 3.5, 4.4): m.tube((w, up1(d) + .85, -d), (w - .055, up1(d) + .89, -d), .008, "in_dark", 5); m.tube((left, up2(d) + .85, -d), (left + .055, up2(d) + .89, -d), .008, "in_dark", 5)
     # Two doors on the landing half way, two at the top. All of them stay shut.
     flat_door(m, -.91, mid, -deep, 0, "in_green"); flat_door(m, -.01, mid, -deep, 0, "in_wood", gate=False, red=False)
-    flat_door(m, -.91, top, -end, 180, "in_wood"); flat_door(m, left, top, -1.90, 90, "in_blue", gate=False)
+    flat_door(m, -.91, top, -end, 180, "in_wood")
+    if not open_: flat_door(m, left, top, -1.90, 90, "in_blue", gate=False)
+    else:
+        with m.at(left, top, -1.90, 90):
+            for s in (-1, 1): m.box(*sorted((s * LEAF / 2, s * .36)), 0, 2.05, -.08, .03, "in_wood_dark", "d")
+            m.box(-LEAF / 2, LEAF / 2, 2.0, 2.05, -.08, .03, "in_wood_dark"); m.box(-LEAF / 2, LEAF / 2, -.02, .008, -.08, .03, "in_wood_dark", "db")
+            m.box(-.12, .12, 2.08, 2.19, .001, .012, "in_red", "b"); m.box(.375, .455, .0, .19, .0, .09, "in_red", "db"); m.box(.385, .445, .05, .15, .09, .093, "in_yellow", "b"); m.box(-.27, .27, 0, .012, .13, .36, "in_card", "d")
     m.pic([(-w + .004, 1.95, -1.62), (-w + .004, 1.95, -1.86), (-w + .004, 2.33, -1.86), (-w + .004, 2.33, -1.62)], "p_note")
     # Light: a tube in the passage, one over the doors half way, a bare bulb at the top.
     m.box(-.045, .045, 2.44, 2.49, -1.45, -.80, "ine_tube", "u"); m.lamp((0, 2.40, -1.12), (.08, .55), (1, .93, .78), .72)
@@ -605,6 +618,66 @@ def stairway():
     m.lamp((0, c3(4.2) - .25, -4.2), (.06, .06), (1, .80, .54), .16)
     m.spill((0, 1.5, .1), (0, 0, 1), (.62, .55, .42), .5)
     return m, dict(room=[3.0, 5.95], ambient=(.150, .144, .125))
+
+
+LAMP = (-.86, 1.46, -.62)     # the bulb of the floor lamp, in the flat
+
+
+def flat():
+    """A flat of one bay above the shops, bare and unfinished: a room that runs out into an enclosed balcony, a bedroom just as long
+    as a bed, a bathroom behind a shut door, and a bench for a kitchen. All there is in it is a floor lamp. The front with its glass
+    is tl_floor_b_clear. Origin is the floor at the middle of the bay in the street wall. Measures as in Flat.cs."""
+    m = Shop(); m.fine = .12; a, b, c, out, part, back = -1.42, 1.60, 2.86, .60, -3.40, -5.50; WALL, SLAB = "inp_plaster", "inp_concrete"
+    def flat_(x0, x1, z0, z1, y, up, mat): facing(m, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], mat, (0, up, 0))
+    def long(x, z0, z1, y0, y1, way, mat=WALL): facing(m, [(x, y0, z0), (x, y0, z1), (x, y1, z1), (x, y1, z0)], mat, (way, 0, 0))
+    def wide(x0, x1, y0, y1, z, way, mat=WALL): facing(m, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], mat, (0, 0, way))
+    flat_(a, b, 0, back, 0, 1, SLAB); flat_(a, b, 0, back, c, -1, WALL); flat_(a, -a, 0, out, 0, 1, SLAB); flat_(a, -a, 0, out, c, -1, WALL)
+    # The door is .62 wide at 1.90 from the street; what is left of the wall round it.
+    d0, d1 = -1.90 + LEAF / 2, -1.90 - LEAF / 2
+    long(a, out, back, 0, c, 1); long(b, -.10, d0, 0, c, -1); long(b, d0, d1, 2.02, c, -1); long(b, d1, back, 0, c, -1); wide(a, b, 0, c, back, 1)
+    # The old street wall is gone but for a pier on the right and a beam; beyond it the parapet of the balcony with a sill.
+    long(-a, out, -.10, 0, c, -1); wide(-a, b, 0, c, -.10, -1); m.box(a, -a, 2.50, c, -.14, .10, WALL, "ulr")
+    wide(a, -a, 0, .83, out, -1); flat_(a, -a, out - .03, .70, .835, 1, SLAB); wide(a, -a, .80, .835, out - .03, -1, SLAB)
+    # The partition: a way through to the bedroom, and a wall across to the back that makes the bathroom.
+    way = (-.46, .26, 2.05); t = .09; q = part - t
+    for z, s in ((part, 1), (q, -1)): wide(a, way[0], 0, c, z, s); wide(*way[:2], way[2], c, z, s); wide(way[1], b if s > 0 else .42, 0, c, z, s)
+    long(way[0], part, q, 0, way[2], 1); long(way[1], part, q, 0, way[2], -1); flat_(*way[:2], part, q, way[2], -1, WALL); long(.42, q, back, 0, c, -1)
+    with m.at(1.00, 0, part, 0):
+        m.box(-.36, .36, 0, 2.05, 0, .03, "in_wood_dark", "db"); m.box(-.31, .31, .02, 2.0, .03, .04, "in_cream", "db"); m.ball((-.25, .98, .06), .020, .020, .020, "in_steel", 6, 4)
+        for i in range(5): m.box(-.18, .18, .20 + i * .05, .222 + i * .05, .04, .05, "in_grey", "b")
+    # The kitchen: a bench of concrete with a sink, tiles as far as they lasted, a tap, and a pipe nobody has connected.
+    e, z0, z1 = -.92, part, -2.12
+    for z in (z0 + .04, z1): m.box(a, e - .03, 0, .76, z - .08, z, SLAB, "dl")
+    m.box(a, e, .76, .83, z0, -2.98, SLAB, "lb"); m.box(a, e, .76, .83, -2.60, z1, SLAB, "l"); m.box(a, a + .09, .76, .83, -2.98, -2.60, SLAB, "l"); m.box(e - .06, e, .76, .83, -2.98, -2.60, SLAB)
+    s0, s1, s2, s3 = a + .09, e - .06, -2.98, -2.60; flat_(s0, s1, s2, s3, .66, 1, "in_steel"); long(s0, s2, s3, .66, .83, 1, "in_steel"); long(s1, s2, s3, .66, .83, -1, "in_steel"); wide(s0, s1, .66, .83, s2, 1, "in_steel"); wide(s0, s1, .66, .83, s3, -1, "in_steel")
+    m.tiles((a + .006, .83, z1), (a + .006, .83, z0), (a + .006, 1.31, z0), (a + .006, 1.31, z1), "tile_white", 2, 1)
+    m.tube((a, 1.05, -2.79), (a + .12, 1.05, -2.79), .013, "in_steel", 7); m.tube((a + .12, 1.05, -2.79), (a + .15, .99, -2.79), .011, "in_steel", 7); m.box(a + .05, a + .08, 1.06, 1.10, -2.82, -2.76, "in_steel", "d")
+    m.tube((a + .06, .10, -2.35), (a + .06, .62, -2.35), .016, "in_orange", 7); m.tube((a + .25, 0, -2.79), (a + .25, .66, -2.79), .022, "in_grey", 7)
+    # What the electrician has done so far: conduits on the walls, sockets, a switch by the door, and a cord without a bulb.
+    pipe = lambda *p: [m.tube(u, v, .009, "in_grey", 5) for u, v in zip(p, p[1:])]
+    pipe((b - .024, c, -1.38), (b - .024, 1.36, -1.38)); m.box(b - .03, b, 1.22, 1.36, -1.42, -1.34, "in_white", "r"); m.box(b - .037, b - .03, 1.27, 1.31, -1.39, -1.37, "in_cream", "r")
+    pipe((a + .024, c, -1.10), (a + .024, .36, -1.10)); m.box(a, a + .03, .24, .36, -1.17, -1.03, "in_white", "l"); m.box(a + .03, a + .07, .27, .33, -1.13, -1.07, "in_dark", "l")
+    pipe((a, c - .024, -1.10), (.1, c - .024, -1.10)); m.box(.05, .15, c - .035, c, -1.15, -1.05, "in_white", "u"); m.tube((.1, c - .035, -1.10), (.1, c - .40, -1.10), .005, "in_dark", 4); m.tube((.1, c - .40, -1.10), (.1, c - .47, -1.10), .019, "in_dark", 7)
+    # The lamp: a foot, a pole, a shade of cloth open above and below, and its flex to the socket.
+    x, y, z = LAMP; n = 18; ring = lambda i, r, h: (x + r * math.cos(2 * math.pi * i / n), h, z - r * math.sin(2 * math.pi * i / n))
+    m.tube((x, 0, z), (x, .022, z), .135, "in_dark", n); m.disc(x, .022, z, .135, "in_dark", n); m.tube((x, .022, z), (x, y - .06, z), .010, "in_dark", 7); m.tube((x, y - .10, z), (x, y - .03, z), .018, "in_yellow", 8)
+    for i in range(n):
+        m.quad([ring(i, .185, y - .15), ring(i + 1, .185, y - .15), ring(i + 1, .125, y + .13), ring(i, .125, y + .13)], "ine_shade")
+        for r, h in ((.186, y - .15), (.126, y + .13)): m.quad([ring(i, r, h - .006), ring(i + 1, r, h - .006), ring(i + 1, r, h + .006), ring(i, r, h + .006)], "in_wood_dark")
+    m.ball((x, y, z), .030, .038, .030, "ine_warm", 8, 6)
+    flex = [(x - .05, .012, z), (x - .22, .008, z - .10), (x - .20, .008, z - .28), (x - .34, .008, z - .42), (a + .055, .008, -1.10), (a + .055, .30, -1.10)]; [m.tube(u, v, .005, "in_dark", 4) for u, v in zip(flex, flex[1:])]
+    m.lamp((x, y, z), (.05, .05), (1, .68, .38), 2.70); m.lamp((-.10, 1.75, -2.35), (.5, .5), (1, .66, .38), .30)      # and what the walls give back, for the bedroom
+    return m, dict(room=[3.2, 5.5], ambient=(.150, .118, .082))
+
+
+def flat_leaf():
+    """The blue door of the flat, on its own because it opens. Origin is the foot of its hinge; shut it runs along -x, blue towards +z."""
+    m = Shop(); m.fine = .24; w = LEAF - .008
+    m.box(-w, -.004, .012, 1.995, .002, .038, "in_blue"); k = -w + .06
+    for s, z in ((1, .038), (-1, .002)): m.tube((k, .98, z), (k, .98, z + s * .022), .009, "in_yellow", 6); m.ball((k, .98, z + s * .030), .020, .020, .016, "in_yellow", 8, 5)
+    m.front(-LEAF / 2 - .075, -LEAF / 2 + .075, 1.32, 1.56, .042, "p_note"); m.box(-w + .02, -w + .10, 1.18, 1.28, -.018, .002, "in_steel", "f")
+    m.lamp((-.31, 2.10, .40), (.06, .06), (1, .80, .54), .85); m.lamp((-LAMP[2] - 1.90 - LEAF / 2, LAMP[1], LAMP[0] - 1.60), (.05, .05), (1, .68, .38), 2.70)
+    return m, dict(room=[1.3, 1.3], ambient=(.15, .125, .095))
 
 
 def lantern(m, x, y, z, r, h):
@@ -635,10 +708,10 @@ def crate(m, x, y, z, mat):
     m.box(x - .185, x + .185, y + .05, y + .16, z - .13, z + .13, "in_dark", "ud")
 
 
-ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway}
+ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_door_blue": flat_leaf}
 for name in ARGS[1:] or ALL:
     mesh, info = ALL[name]()
     assert mesh.tris() <= BUDGET, f"{name}: {mesh.tris()} triangles, over the interior budget"
     light = mesh.bake(info.pop("ambient"), info["room"])
     xs = [v[0] for v in mesh.v]; assert max(map(abs, xs)) <= info["room"][0] / 2 + .001, f"{name}: wider than its bay"
-    export(mesh, name, ARGS[0], {"type": {"kiosk": "prop", "tl_ground_stair_in": "ground"}.get(name, "shop"), "tags": ["interior"], "tier": "I", "faces": ["front"], "weight": 1.0, **info, "lights": mesh.emit}, light)
+    export(mesh, name, ARGS[0], {"type": {"kiosk": "prop", "tl_ground_stair_in": "ground", "tl_ground_stair_home": "ground", "flat_door_blue": "prop"}.get(name, "shop"), "tags": ["interior"], "tier": "I", "faces": ["front"], "weight": 1.0, **info, "lights": mesh.emit}, light)

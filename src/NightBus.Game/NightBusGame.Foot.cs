@@ -46,8 +46,11 @@ public sealed partial class NightBusGame
             var o = _yard.Origin;
             if (Yard.Inside(_stroll.At) is { } shop) return new(o.At(StreetLayout.TerminusLeft - 3, .1f, shop.At), o.Forward * (1.27f / shop.Half), Vector3.UnitY, o.Right * 2, 0, 0);
             if (_yard.Climb(_stroll.At) == null) return null;
-            var stair = _yard.Stairs.First(s => s.Level(_stroll.At) != null); var at = stair.Place((Stairway.Left + Stairway.Half) / 2, 3);
+            var stair = _yard.Stairs.First(s => s.Level(_stroll.At) != null);
             Vector3 way = o.Right * stair.Into.X + o.Forward * stair.Into.Y;
+            // With the flat it is all one: from the wall across to the right side of the stairs, and out to the glass of the balcony.
+            if (stair.Flat) { var c = stair.Place((Flat.Far + Stairway.Half) / 2, 2.55f); return new(o.At(c.X, .1f, c.Y), Vector3.Cross(way, Vector3.UnitY) * (2.54f / (Stairway.Half - Flat.Far)), Vector3.UnitY * .6f, way * 1.88f, 0, 0); }
+            var at = stair.Place((Stairway.Left + Stairway.Half) / 2, 3);
             return new(o.At(at.X, .1f, at.Y), Vector3.Cross(way, Vector3.UnitY) * 1.4f, Vector3.UnitY * .7f, way * 2, 0, 0);
         }
     }
@@ -111,6 +114,9 @@ public sealed partial class NightBusGame
 
     private static readonly Vector2[] StairTrail = [.. new (float Aside, float Deep)[] { (0, -.8f), (0, 5.15f), (-.91f, 5.15f), (-.91f, 1.80f), (-.91f, 5.0f), (0, 5.15f), (0, -.6f) }.Select(p => new Vector2(StreetLayout.TerminusLeft - p.Deep, 64.5f + p.Aside))];
 
+    /// <summary>Up the same stairs and all round the flat: --flat. It opens the door on the landing.</summary>
+    private static readonly Vector2[] FlatTrail = [.. new (float Aside, float Deep)[] { (0, -.8f), (0, 5.15f), (-.91f, 5.15f), (-.91f, 1.92f), (-1.9f, 1.90f), (-2.3f, .9f), (-2.75f, 0), (-2.6f, 1.6f), (-3.1f, 2.9f), (-3.1f, 4.9f), (-3.1f, 2.7f), (-2.1f, 1.9f), (-.91f, 1.90f), (-.91f, 5.15f), (0, 5.15f), (0, -.6f) }.Select(p => new Vector2(StreetLayout.TerminusLeft - p.Deep, 64.5f + p.Aside))];
+
     /// <summary>A walk into a shop for a clip: --shop. It begins outside.</summary>
     private static Vector2[] Visit(ShopKind kind)
     {
@@ -133,9 +139,11 @@ public sealed partial class NightBusGame
     {
         var at = _stroll!.At;
         float door = Terminus.Stop(Goal) + BusStop.FrontDoor, kerb = Terminus.Kerb(Goal);
-        Vector2[] Trail = _changing ? PlatformTrail : _o.Stairs ? StairTrail : _o.Shop is { } visit ? Visit(visit)[1..] : _o.Block ? StreetLayout.BlockTour : _o.Tour ? StreetLayout.LaneTour : [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
+        Vector2[] Trail = _changing ? PlatformTrail : _o.Flat ? FlatTrail : _o.Stairs ? StairTrail : _o.Shop is { } visit ? Visit(visit)[1..] : _o.Block ? StreetLayout.BlockTour : _o.Tour ? StreetLayout.LaneTour : [.. _hub ? Terminus.Path(Goal).Skip(1) : [new(kerb - .9f, door + 5)], new(kerb - .55f, door + .1f)];
         if (_ledTo < Trail.Length && Vector2.Distance(at, Trail[_ledTo]) < (_o.Tour ? .6f : .3f)) _ledTo++;
         if ((_o.Tour || _o.Stairs || _o.Shop != null) && _ledTo == Trail.Length) return 0;
+        if (_o.Flat && _ledTo == 4 && _yard!.FlatDoor is { Opening: false }) TurnFlatDoor();
+        if (_o.Flat && _yard!.FlatDoor is { Opening: true, Open: < .98f }) return 0;
         // At first a look back at the bus that is leaving.
         if (_changing && _changeAge < 9 && _ledTo == Trail.Length) { float back = MathF.IEEERemainder(1.15f - _yaw, 2 * MathF.PI); _yaw += Math.Clamp(back, -dt * 1.2f, dt * 1.2f); return 0; }
         // At the end of it, face the door.
@@ -149,6 +157,20 @@ public sealed partial class NightBusGame
         return 0;
     }
 
+    private void TurnFlatDoor()
+    {
+        if (_yard?.TurnFlatDoor(_stroll!.At) == true) _sound.HouseDoor(_settings, _yard.FlatDoor!.Opening);
+    }
+
+    private bool AimAtFlatDoor(Vector3 eye)
+    {
+        if (_yard?.AtFlatDoor(_stroll!.At) != true) return false;
+        var (a, b) = _yard.FlatLeaf; const float Thick = .06f, Low = Stairway.Top, High = Stairway.Top + 2;
+        if (Ray.Looking(eye, _yaw, _pitch).Box(new(Math.Min(a.X, b.X) - Thick, Low, Math.Min(a.Y, b.Y) - Thick), new(Math.Max(a.X, b.X) + Thick, High, Math.Max(a.Y, b.Y) + Thick)) is not < Reach) return false;
+        _use = (_yard.FlatDoor!.Opening ? L("關門", "Shut the door") : L("開門", "Open the door"), TurnFlatDoor);
+        return true;
+    }
+
     /// <summary>What the dot is on.</summary>
     private void Aim(bool roam)
     {
@@ -159,7 +181,7 @@ public sealed partial class NightBusGame
         {
             var (eye, _, _) = _stroll.Look(0, _yaw);
             if (_changing) { AimOnPlatform(eye); return; }
-            if (AimAtCab(eye)) return;
+            if (AimAtFlatDoor(eye) || AimAtCab(eye)) return;
             foreach (int lane in Buses())
             {
                 var ray = Ray.Looking(eye - InLane(lane), _yaw, _pitch);

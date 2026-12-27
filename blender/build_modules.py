@@ -57,12 +57,12 @@ def floor_a():
     return m
 
 
-def floor_b():
-    """Balcony enclosed with green steel casements."""
+def floor_b(glass="window"):
+    """Balcony enclosed with green steel casements. With panes for glass one sees through: there has to be a room behind it."""
     m = Mesh(); z = .75
     m.box(-W, W, 0, .12, 0, z, "concrete", "b"); m.box(-W, W, 3.08, 3.2, 0, z, "concrete", "b")
     m.box(-1.45, 1.45, .12, 1.0, 0, z, "wall", "bud")
-    m.rect(-1.45, 1.45, 1.0, 3.08, z - .06, "window", unit=True)
+    m.rect(-1.45, 1.45, 1.0, 3.08, z - .06, glass, unit=True)
     for i in range(6): x = -1.42 + 2.84 * i / 5; m.box(x - .03, x + .03, 1.0, 3.08, z - .06, z, "metal_green", "bud")
     for y in (1.0, 2.4, 3.05): m.box(-1.45, 1.45, y - .03, y + .03, z - .06, z + .01, "metal_green", "b")
     for s in (-1, 1): m.box(min(s * 1.45, s * W), max(s * 1.45, s * W), .12, 3.08, 0, z, "wall", "bud")
@@ -317,6 +317,7 @@ def umbrella():
 
 
 ALL = {"tl_floor_a": (floor_a, "floor", ["old"]), "tl_floor_b": (floor_b, "floor", ["old"]), "tl_floor_c": (floor_c, "floor", ["old"]),
+       "tl_floor_b_clear": (lambda: floor_b("pane"), "floor", ["old"]),
        "tl_ground_shutter": (ground_shutter, "ground", ["old"]), "tl_ground_shop": (ground_shop, "ground", ["old"]),
        "tl_ground_stair": (ground_stair, "ground", ["old"]), "tl_roof": (roof, "roof", ["old"]),
        "tl_floor_d": (floor_d, "floor", ["old"]), "tl_floor_e": (floor_e, "floor", ["old"]), "tl_floor_f": (floor_f, "floor", ["old"]), "tl_stair_tower": (stair_tower, "floor", ["old"]),
@@ -327,7 +328,8 @@ ALL = {"tl_floor_a": (floor_a, "floor", ["old"]), "tl_floor_b": (floor_b, "floor
        "wl_roof": (walled_roof, "roof", ["walled"]), "lamp": (lamp, "prop", ["street"]),
        "umbrella": (umbrella, "prop", ["people"])}
 
-for name, (fn, kind, tags) in ALL.items():
+for name in sys.argv[sys.argv.index("--") + 2:] or ALL:
+    fn, kind, tags = ALL[name]
     mesh = fn()
     assert mesh.tris() <= BUDGET["B"], f"{name}: {mesh.tris()} triangles, over the B-tier budget"
     export(mesh, name, OUT, {"type": kind, "tags": tags, "tier": "B", "faces": ["front"], "weight": 1.0})

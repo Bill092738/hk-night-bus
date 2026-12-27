@@ -105,6 +105,12 @@ public sealed class Sound : IDisposable
     /// <summary>The door of the convenience store, with its bell on opening.</summary>
     public void ShopDoor(Settings s, bool open) { Once(open ? "slide_open" : "slide_shut", Loudness(s.SoundVolume) * (open ? .34f : .24f)); if (open) Once("chime", Loudness(s.SoundVolume) * .20f); }
 
+    /// <summary>A wooden door in a house: the latch of a car door, played slower and duller.</summary>
+    public void HouseDoor(Settings s, bool open)
+    {
+        if (Effect(open ? "car_open" : "car_shut") is { } c) _mixer.Play(new Track { Clip = c, Gain = Loudness(s.SoundVolume) * (open ? .26f : .34f), Speed = open ? .82f : .74f, Cut = 2600 });
+    }
+
     public void Zip(Settings s, bool open) => Once(open ? "zip_open" : "zip_shut", Loudness(s.SoundVolume) * .28f);
 
     /// <summary>Something moves in the bag, or the bag itself.</summary>

@@ -43,6 +43,8 @@ public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, in
 {
     /// <summary>For a door that slides: how far it goes, and which way.</summary>
     public Vector3 Slide { get; init; }
+    /// <summary>For a door that turns: where its hinge is.</summary>
+    public Vector3? Hinge { get; init; }
 }
 
 /// <summary>Turns a layout into vertex buffers. Everything is static, so light is baked per vertex on the CPU.</summary>
@@ -83,7 +85,7 @@ public sealed partial class Street : IDisposable
         (_l, _a) = (layout, assets);
         CollectEmitters();
         CollectParked();
-        _stairs = [.. _l.Modules.Where(m => m.Module == Stairway.Module)];
+        _stairs = [.. _l.Modules.Where(m => Stairway.Is(m.Module))];
         var bySection = Emitters.Where(e => e.Signal < 0).ToLookup(e => (int)(e.S / 10));
         Emitter[] Near(float s) => [.. Enumerable.Range((int)(s / 10) - 2, 5).SelectMany(k => bySection[k])];
 
@@ -113,14 +115,14 @@ public sealed partial class Street : IDisposable
             .SelectMany(x => x.Value.Chunk(3)).Where(t => t[0].Fx.ToVector4().X <= 2).SelectMany(t => t).Select(v => v.Pos)]);
         Array.Clear(done); Loader.Tidy();        // the first pass was only for the shadows
         Parallel.For(0, jobs.Count, i => jobs[i](done[i] = []));
-        foreach (var (leaf, slide) in _l.Doors)
+        foreach (var (leaf, slide, hinge) in _l.Doors.Select(d => (d.Leaf, d.Slide, (Vector3?)null)).Append((_l.FlatDoor, default, _l.FlatDoor.Pos)))
         {
             var parts = new Dictionary<(string, string), List<Vtx>>();
             Module(parts, leaf, Near(SectionOf(leaf.Pos)));
             foreach (var ((tech, tex), v) in parts)
             {
                 var data = v.ToArray();
-                loader.Gpu(() => { var vb = new VertexBuffer(gd, Vtx.Declaration, data.Length, BufferUsage.WriteOnly); vb.SetData(data); Batches.Add(new(tech, tex, vb, data.Length / 3, leaf.Pos + Vector3.UnitY, 2.2f) { Slide = slide }); });
+                loader.Gpu(() => { var vb = new VertexBuffer(gd, Vtx.Declaration, data.Length, BufferUsage.WriteOnly); vb.SetData(data); Batches.Add(new(tech, tex, vb, data.Length / 3, leaf.Pos + Vector3.UnitY, 2.2f) { Slide = slide, Hinge = hinge }); });
             }
         }
         _blockers = null;
@@ -327,6 +329,7 @@ public sealed partial class Street : IDisposable
                 "ad" => new(1.5f, 0, 0, 0),
                 "inxe" => new(m.Module == "shop_iza" ? 1.7f : 1.5f, 0, 0, 0),
                 "ine_tube" or "ine_warm" => new(4, 0, 0, 0),
+                "ine_shade" => new(1.5f, 0, 0, 0),
                 "ine_coal" or "ine_green" => new(2.2f, 0, 0, 0),
                 _ when part.Material.StartsWith("sig_") => new(7, 0, 2 + Array.IndexOf(Lenses, part.Material), 0),
                 _ => default,
@@ -692,13 +695,20 @@ public sealed partial class Street : IDisposable
         var list = List(o, "Surface", "concrete");
         var tint = Paints[m.Palette] * .7f;
         var along = Vector3.Normalize(m.B - m.A);
-        var back = m.Inward * m.Depth;
         int way = m.Hollow ? -1 : 1;
-        foreach (var (p, n, open, cover) in ((Vector3, Vector3, bool, float)[])[(m.A + along * .02f, -along * way, m.OpenA, m.CoverA), (m.B - along * .02f, along * way, m.OpenB, m.CoverB)])
+        foreach (var (p, n, open, cover, gap) in ((Vector3, Vector3, bool, float, (float Deep, float Low, float High))[])[(m.A + along * .02f, -along * way, m.OpenA, m.CoverA, m.GapA), (m.B - along * .02f, along * way, m.OpenB, m.CoverB, m.GapB)])
             for (float y = Math.Max(cover, open ? m.Bottom + 3.4f : m.Raised ? m.Bottom : m.Bottom - .5f); y < m.Top - .01f; y += 3)
             {
                 float y1 = Math.Min(y + 3, m.Top);
-                Quad(list, p with { Y = y }, (p + back) with { Y = y }, (p + back) with { Y = y1 }, p with { Y = y1 }, new(0, y), new(m.Depth, y), new(m.Depth, y1), new(0, y1), n, tint, default, near);
+                void Piece(float d0, float d1, float a, float b)
+                {
+                    if (d1 - d0 < .001f || b - a < .001f) return;
+                    Vector3 P(float d, float h) => (p + m.Inward * d) with { Y = h };
+                    Quad(list, P(d0, a), P(d1, a), P(d1, b), P(d0, b), new(d0, a), new(d1, a), new(d1, b), new(d0, b), n, tint, default, near);
+                }
+                if (gap.Deep <= 0 || gap.High <= y || gap.Low >= y1) { Piece(0, m.Depth, y, y1); continue; }
+                float low = Math.Clamp(gap.Low, y, y1), high = Math.Clamp(gap.High, y, y1);
+                Piece(0, m.Depth, y, low); Piece(gap.Deep, m.Depth, low, high); Piece(0, m.Depth, high, y1);
             }
         float w = Vector3.Distance(m.A, m.B);
         Slab(m.Top, m.Depth, Vector3.UnitY * way, new(.3f));

@@ -6,7 +6,7 @@ namespace NightBus.Core;
 public sealed partial class StreetLayout
 {
     /// <summary>What reaches so far in that it would meet its neighbour round the corner.</summary>
-    private static bool Deep(string module) => module is "tl_ground_shop" or "tl_ground_stair" or "wl_ground_b" || module == Stairway.Module || module.StartsWith("shop_") && module != "shop_conv_door";
+    private static bool Deep(string module) => module is "tl_ground_shop" or "tl_ground_stair" or "wl_ground_b" || Stairway.Is(module) || module.StartsWith("shop_") && module != "shop_conv_door";
     private static bool Shut(string module) => module is "tl_ground_shutter" or "wl_ground_a";
     private static readonly Vector3 Flatter = new(1, 1, .65f);
     private static float HalfWide(string module) => module == "shop_conv" ? BayWidth : BayWidth / 2;
@@ -40,9 +40,9 @@ public sealed partial class StreetLayout
                 if (Vector3.Dot(p, a.Facing) > -.1f || Vector3.Dot(q, b.Facing) > -.1f || !Ends(a).Any(u => Ends(b).Any(v => Flat(u - v) < .3f))) continue;
                 if (Deep(b.Module))
                 {
-                    int less = b.Module.StartsWith("shop_") || b.Module == Stairway.Module || a.Module.StartsWith("wl_") && !b.Module.StartsWith("wl_") ? i : k;
+                    int less = b.Module.StartsWith("shop_") || Stairway.Is(b.Module) || a.Module.StartsWith("wl_") && !b.Module.StartsWith("wl_") ? i : k;
                     var was = Modules[less];
-                    if (was.Module.StartsWith("shop_") || was.Module == Stairway.Module) continue;      // two rooms side by side have been given their places
+                    if (was.Module.StartsWith("shop_") || Stairway.Is(was.Module)) continue;      // two rooms side by side have been given their places
                     Modules[less] = was with { Module = was.Module.StartsWith("wl_") ? "wl_ground_a" : "tl_ground_shutter", Scale = Flatter };
                 }
                 // Even a shutter lies a little deeper than the edge of a shop window is wide.

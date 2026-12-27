@@ -1,0 +1,23 @@
+{
+  "id": "flat_home",
+  "size": [
+    3.02,
+    2.86,
+    6.2
+  ],
+  "triangles": 17608,
+  "type": "shop",
+  "tags": [
+    "interior"
+  ],
+  "tier": "I",
+  "faces": [
+    "front"
+  ],
+  "weight": 1.0,
+  "room": [
+    3.2,
+    5.5
+  ],
+  "lights": []
+}
