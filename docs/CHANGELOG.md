@@ -30,6 +30,8 @@ Roughly in this order. Nothing here is promised, and the order may change.
   posters and shelves, colours that rub off on walls and ceilings. The mood of
   each room is as it was.
 - The light in the taxi is worked out with more directions and bounces.
+- The light in the bus is baked with four times the samples: less grain in its
+  dark corners.
 
 ### Fixed
 
