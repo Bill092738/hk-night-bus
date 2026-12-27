@@ -21,21 +21,11 @@ Roughly in this order. Nothing here is promised, and the order may change.
 - **Windows and macOS.** Run the packages on real computers; so far they have
   only been built.
 
-## 2026-12-27 · Better light indoors
+## 0.2.1 · 2026-12-27 · Light baked again
 
 ### Changed
 
-- The light in the convenience store, the ramen bar, the izakaya, the bakery,
-  the regulator's office and the stairways is path traced: soft shadows behind
-  posters and shelves, colours that rub off on walls and ceilings. The mood of
-  each room is as it was.
-- The light in the taxi is worked out with more directions and bounces.
-- The light in the bus is baked with four times the samples: less grain in its
-  dark corners.
-
-### Fixed
-
-- Three warnings when building from source.
+- The light indoors is baked again: shops, stairways, bus and taxi.
 
 ## 0.2.0 · 2026-12-26 · The workbench
 
