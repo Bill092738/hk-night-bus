@@ -83,6 +83,10 @@ public class SoundTests
         Assert.True(Soundscape.Roof(up).Gain > 2 * Soundscape.Roof(up with { UpperDeck = false }).Gain);
         Assert.True(Soundscape.Street(up with { UpperDeck = false, Doors = 1 }).Cut > 10 * Soundscape.Street(up with { UpperDeck = false }).Cut);
         Assert.Equal(0, Soundscape.Street(up with { Rain = 0 }).Gain);
+        // In a room the rain is still there, but far below that in the street, with the door open too.
+        var room = new Hearing(true, false, 1, 1, 0, 1, false) { Room = true };
+        Assert.InRange(Soundscape.Street(room).Gain, .01f, .08f * Soundscape.Street(room with { Room = false, Inside = false }).Gain);
+        Assert.Equal(0, Soundscape.Roof(room).Gain);
         Assert.Equal(0, Soundscape.Engine(up with { Inside = false }).Gain);
         Assert.True(Soundscape.EngineOutside(up with { Inside = false }, 5).Gain > Soundscape.EngineOutside(up with { Inside = false }, 30).Gain);
         // The engine climbs through its gears and never races.

@@ -99,6 +99,8 @@ public sealed class Yard
     }
     /// <summary>Close enough to the door, on its floor.</summary>
     public bool AtFlatDoor(Vector2 p) => Home is { } h && h.Level(p) >= Stairway.Top - .4f && Vector2.Distance(p, h.Place(Flat.Near, Flat.Door)) < 1.9f;
+    /// <summary>In the flat itself, past its door.</summary>
+    public bool InFlat(Vector2 p) => Home is { } h && Vector2.Dot(p - h.At, h.Side) < Flat.Near && h.Level(p) != null && Stairway.Level(Vector2.Dot(p - h.At, h.Side), Vector2.Dot(p - h.At, h.Into)) == null;
     /// <summary>So near that the door cannot shut.</summary>
     private bool InDoorway(Vector2 p) => Home is { } h && Vector2.Dot(p - h.At, h.Side) is > Flat.Near - .15f and < Stairway.Left + .10f && MathF.Abs(Vector2.Dot(p - h.At, h.Into) - Flat.Door) < Flat.DoorHalf + .1f;
     /// <summary>Opens or shuts it, but never on somebody who stands in the doorway.</summary>

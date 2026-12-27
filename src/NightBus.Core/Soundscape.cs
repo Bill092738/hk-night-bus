@@ -5,6 +5,8 @@ public readonly record struct Hearing(bool Inside, bool UpperDeck, float Rain, f
 {
     /// <summary>In a parked taxi: an engine somewhere outside, and the roof close above.</summary>
     public bool Taxi { get; init; }
+    /// <summary>In a room behind thick walls and shut windows: the night is hardly more than a breath. Doors is then the door of the room.</summary>
+    public bool Room { get; init; }
 }
 
 /// <summary>How loud, how muffled and how fast each loop plays, and when the single sounds are due. No sound is made here.</summary>
@@ -15,15 +17,16 @@ public static class Soundscape
     /// <summary>Rain on the street: behind glass until the doors open.</summary>
     public static Level Street(Hearing h)
     {
+        if (h.Room) return new(MathF.Pow(h.Rain, .7f) * float.Lerp(.030f, .055f, h.Doors), float.Lerp(1500, 2400, h.Doors));
         float open = h.Inside ? h.Doors * (h.UpperDeck ? .35f : 1) : 1;
         return new(MathF.Pow(h.Rain, .7f) * float.Lerp(.30f, .85f, open), float.Lerp(700, 20000, open * open));
     }
 
     /// <summary>Rain on the roof, right above the upper deck.</summary>
-    public static Level Roof(Hearing h) => new(h.Inside ? MathF.Pow(h.Rain, .8f) * (h.UpperDeck ? .85f : h.Taxi ? .70f : .22f) : 0, h.UpperDeck ? 20000 : h.Taxi ? 9000 : 1500);
+    public static Level Roof(Hearing h) => new(h.Inside && !h.Room ? MathF.Pow(h.Rain, .8f) * (h.UpperDeck ? .85f : h.Taxi ? .70f : .22f) : 0, h.UpperDeck ? 20000 : h.Taxi ? 9000 : 1500);
 
     /// <summary>The night when it is not raining over it.</summary>
-    public static Level City(Hearing h) => new((1 - .7f * h.Rain) * (h.Inside ? .35f + .35f * h.Doors : .8f), h.Inside ? float.Lerp(900, 12000, h.Doors) : 20000);
+    public static Level City(Hearing h) => h.Room ? new((1 - .7f * h.Rain) * .05f, 900) : new((1 - .7f * h.Rain) * (h.Inside ? .35f + .35f * h.Doors : .8f), h.Inside ? float.Lerp(900, 12000, h.Doors) : 20000);
 
     private static readonly float[] Gears = [0, 1.9f, 3.6f, 5.4f, 8.1f, 11.8f];
 
@@ -40,11 +43,12 @@ public static class Soundscape
     /// <summary>The engine sits at the back of the lower deck.</summary>
     public static Level Engine(Hearing h)
     {
+        if (h.Room) return new(0, 900, .9f);
         if (h.Taxi) return new(.10f, 900, .9f);
         float r = Revs(h.Speed), work = Math.Clamp(h.Speed / 3, 0, 1);
         return new((h.UpperDeck ? .36f : .55f) * (h.Inside ? 1 : 0) * (.75f + .35f * work), h.UpperDeck ? 1800 : 6000, r);
     }
-    public static Level EngineOutside(Hearing h, float metres) => new(h.Inside ? .10f * h.Doors : 2.2f / (3 + Math.Max(0, metres - 4)), h.Inside ? 1200 : 20000, Revs(h.Speed));
+    public static Level EngineOutside(Hearing h, float metres) => new(h.Room ? .01f : h.Inside ? .10f * h.Doors : 2.2f / (3 + Math.Max(0, metres - 4)), h.Inside ? 1200 : 20000, Revs(h.Speed));
 
     public enum Knock { Red, Green, Flashing }
 

@@ -608,7 +608,10 @@ def stairway(open_=False):
     else:
         with m.at(left, top, -1.90, 90):
             for s in (-1, 1): m.box(*sorted((s * LEAF / 2, s * .36)), 0, 2.05, -.08, .03, "in_wood_dark", "d")
-            m.box(-LEAF / 2, LEAF / 2, 2.0, 2.05, -.08, .03, "in_wood_dark"); m.box(-LEAF / 2, LEAF / 2, -.02, .008, -.08, .03, "in_wood_dark", "db")
+            m.box(-LEAF / 2, LEAF / 2, 2.0, 2.05, -.08, .03, "in_wood_dark"); m.box(-LEAF / 2, LEAF / 2, -.02, .014, -.08, .03, "in_wood_dark", "d")
+            # Strips the leaf shuts against: no light through the gap.
+            for s in (-1, 1): m.box(*sorted((s * (LEAF / 2 - .016), s * LEAF / 2)), .014, 1.984, -.026, -.010, "in_wood_dark", "d" + "lr"[s > 0])
+            m.box(-LEAF / 2, LEAF / 2, 1.984, 2.0, -.026, -.010, "in_wood_dark", "u")
             m.box(-.12, .12, 2.08, 2.19, .001, .012, "in_red", "b"); m.box(.375, .455, .0, .19, .0, .09, "in_red", "db"); m.box(.385, .445, .05, .15, .09, .093, "in_yellow", "b"); m.box(-.27, .27, 0, .012, .13, .36, "in_card", "d")
     m.pic([(-w + .004, 1.95, -1.62), (-w + .004, 1.95, -1.86), (-w + .004, 2.33, -1.86), (-w + .004, 2.33, -1.62)], "p_note")
     # Light: a tube in the passage, one over the doors half way, a bare bulb at the top.
@@ -633,8 +636,9 @@ def flat():
     def wide(x0, x1, y0, y1, z, way, mat=WALL): facing(m, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], mat, (0, 0, way))
     flat_(a, b, 0, back, 0, 1, SLAB); flat_(a, b, 0, back, c, -1, WALL); flat_(a, -a, 0, out, 0, 1, SLAB); flat_(a, -a, 0, out, c, -1, WALL)
     # The door is .62 wide at 1.90 from the street; what is left of the wall round it.
-    d0, d1 = -1.90 + LEAF / 2, -1.90 - LEAF / 2
-    long(a, out, back, 0, c, 1); long(b, -.10, d0, 0, c, -1); long(b, d0, d1, 2.02, c, -1); long(b, d1, back, 0, c, -1); wide(a, b, 0, c, back, 1)
+    # The frame fills the hole flush, so the plaster has to stop where it begins: two faces in one plane flicker.
+    d0, d1 = -1.90 + .36, -1.90 - .36
+    long(a, out, back, 0, c, 1); long(b, -.10, d0, 0, c, -1); long(b, d0, d1, 2.05, c, -1); long(b, d1, back, 0, c, -1); wide(a, b, 0, c, back, 1)
     # The old street wall is gone but for a pier on the right and a beam; beyond it the parapet of the balcony with a sill.
     long(-a, out, -.10, 0, c, -1); wide(-a, b, 0, c, -.10, -1); m.box(a, -a, 2.50, c, -.14, .10, WALL, "ulr")
     wide(a, -a, 0, .83, out, -1); flat_(a, -a, out - .03, .70, .835, 1, SLAB); wide(a, -a, .80, .835, out - .03, -1, SLAB)
@@ -672,10 +676,10 @@ def flat():
 
 def flat_leaf():
     """The blue door of the flat, on its own because it opens. Origin is the foot of its hinge; shut it runs along -x, blue towards +z."""
-    m = Shop(); m.fine = .24; w = LEAF - .008
-    m.box(-w, -.004, .012, 1.995, .002, .038, "in_blue"); k = -w + .06
-    for s, z in ((1, .038), (-1, .002)): m.tube((k, .98, z), (k, .98, z + s * .022), .009, "in_yellow", 6); m.ball((k, .98, z + s * .030), .020, .020, .016, "in_yellow", 8, 5)
-    m.front(-LEAF / 2 - .075, -LEAF / 2 + .075, 1.32, 1.56, .042, "p_note"); m.box(-w + .02, -w + .10, 1.18, 1.28, -.018, .002, "in_steel", "f")
+    m = Shop(); m.fine = .24; w = LEAF - .004
+    m.box(-w, -.004, .020, 1.995, .012, .048, "in_blue"); k = -w + .06
+    for s, z in ((1, .048), (-1, .012)): m.tube((k, .98, z), (k, .98, z + s * .022), .009, "in_yellow", 6); m.ball((k, .98, z + s * .030), .020, .020, .016, "in_yellow", 8, 5)
+    m.front(-LEAF / 2 - .075, -LEAF / 2 + .075, 1.32, 1.56, .054, "p_note"); m.box(-w + .02, -w + .10, 1.18, 1.28, -.008, .012, "in_steel", "f")
     m.lamp((-.31, 2.10, .40), (.06, .06), (1, .80, .54), .85); m.lamp((-LAMP[2] - 1.90 - LEAF / 2, LAMP[1], LAMP[0] - 1.60), (.05, .05), (1, .68, .38), 2.70)
     return m, dict(room=[1.3, 1.3], ambient=(.15, .125, .095))
 

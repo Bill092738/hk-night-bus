@@ -150,7 +150,7 @@ public sealed class Sound : IDisposable
     private void Crossing(Hearing h, Ride ride, Route route, float at, float volume)
     {
         float far = route.Junctions.Where(j => j.Signals).Select(j => Math.Abs(j.NearCrossing - at)).DefaultIfEmpty(999).Min();
-        float gain = .5f * MathF.Pow(Math.Clamp(1 - far / 38, 0, 1), 1.6f) * (h.Inside ? .55f : 1) * volume, cut = h.Inside ? 2600 : 20000;
+        float gain = .5f * MathF.Pow(Math.Clamp(1 - far / 38, 0, 1), 1.6f) * (h.Room ? .06f : h.Inside ? .55f : 1) * volume, cut = h.Inside ? 2600 : 20000;
         var now = Soundscape.Knocks(ride.SignalPhase);
         foreach (var (k, name) in ((Soundscape.Knock, string)[])[(Soundscape.Knock.Green, "knock_green"), (Soundscape.Knock.Flashing, "knock_flash"), (Soundscape.Knock.Red, "knock_red")])
         {
@@ -162,7 +162,7 @@ public sealed class Sound : IDisposable
     /// <summary>Things that happen once: doors, the bell, thunder.</summary>
     private void Moments(Hearing h, Ride ride, ulong seed, Route route, float volume, float dt, float metres)
     {
-        float close = h.Inside ? h.UpperDeck ? .30f : .85f : 3 / (3 + metres), cut = h.Inside && h.UpperDeck ? 1800 : 20000;
+        float close = h.Room ? .06f : h.Inside ? h.UpperDeck ? .30f : .85f : 3 / (3 + metres), cut = h.Inside && h.UpperDeck ? 1800 : 20000;
         if (_doors < .001f && ride.Doors >= .001f) Once("door_open", close * volume, cut, h.Inside ? -.25f : 0);
         if (_doors > .999f && ride.Doors <= .999f) Once("door_close", close * volume, cut, h.Inside ? -.25f : 0);
         _doors = ride.Doors;
@@ -172,7 +172,7 @@ public sealed class Sound : IDisposable
         if (!h.Storm) { _thunder = Math.Max(_thunder, 8); return; }
         if ((_thunder -= dt) > 0) return;
         var r = Rand.For(seed, Layer.Weather, (int)_claps++, 99);
-        Once("thunder", r.Range(.35f, .8f) * volume, h.Inside ? 900 : 20000, r.Range(-.5f, .5f));
+        Once("thunder", r.Range(.35f, .8f) * (h.Room ? .4f : 1) * volume, h.Inside ? 900 : 20000, r.Range(-.5f, .5f));
         _thunder = r.Range(24, 60);
     }
 
