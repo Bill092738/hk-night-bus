@@ -220,4 +220,41 @@ public class HomeShopTests
         Assert.Contains(f.Shut, l.Modules); Assert.DoesNotContain(f.Rooms, l.Modules); Assert.DoesNotContain(f.Clear, l.Modules);
         Assert.Equal((f.Plan.Front, f.Shut.Pos, f.Shut.Facing), (f.Shut.Module, f.Clear.Pos, f.Clear.Facing));
     }
+
+    [Fact]
+    public void TheBathroomOpensAndTheStreetFadesOnTheWayUp()
+    {
+        var yard = Terminus; var home = yard.Homes[1]; home.Locked = false; var s = home.Stair;
+        float before = home.Muffled(s.Place(0, .1f)); Assert.InRange(before, 0, .02f); var p = s.Place(0, .1f);
+        void Up(float aside, float depth)
+        {
+            var to = s.Place(aside, depth);
+            for (int k = 0; Vector2.Distance(p, to) > .06f; k++)
+            {
+                Assert.True(k < 900, $"stuck at {s.Of(p)}"); yard.Update(.02f, p); p = yard.Step(p, Vector2.Normalize(to - p) * .03f);
+                float now = home.Muffled(p); Assert.InRange(now - before, -.001f, .03f); before = now;
+            }
+        }
+        Up(0, 5.15f); Up(-.91f, 5.15f); Up(-.91f, Flat.Door); home.Turn(p); for (int k = 0; k < 100; k++) yard.Update(.02f, p);
+        Up(-2.2f, Flat.Door); Assert.Equal(1, home.Muffled(p));
+        p = Go(yard, p, s.Place(Flat.Bath, 2.8f));
+        { var q = p; for (int k = 0; k < 100; k++) q = yard.Step(q, s.Into * .03f); Assert.True(s.Of(q).Depth < Flat.BathDepth); }
+        Assert.True(home.TurnBath(p)); for (int k = 0; k < 100; k++) yard.Update(.02f, p);
+        foreach (var (a, d) in ((float, float)[])[(Flat.Bath, 3.8f), (-2.25f, 5.2f), (-1.7f, 5.2f), (-2.2f, 4.5f)]) { p = Go(yard, p, s.Place(a, d)); Assert.True(yard.Free(p)); }
+        // Shut from inside, and out again.
+        Assert.True(home.TurnBath(p)); for (int k = 0; k < 100; k++) { yard.Update(.02f, p); p = yard.Step(p, default); }
+        Assert.Equal(0, home.Bath!.Open);
+        { var q = p; for (int k = 0; k < 200; k++) q = yard.Step(q, -s.Into * .03f); Assert.True(s.Of(q).Depth > Flat.BathDepth); }
+        Assert.True(home.TurnBath(p)); for (int k = 0; k < 100; k++) { yard.Update(.02f, p); p = yard.Step(p, default); }
+        Go(yard, Go(yard, p, s.Place(-2.2f, 4.5f)), s.Place(Flat.Bath, 2.8f));
+    }
+
+    [Fact]
+    public void AJumpStaysUnderTheLintelAndComesDownAgain()
+    {
+        var yard = Terminus; var w = new Stroll(yard, yard.Homes[1].Stair.Place(-2.4f, 1.6f)); float floor = w.Look(0, 0).Eye.Y, high = 0;
+        Assert.True(w.Jump()); Assert.False(w.Jump());
+        for (int k = 0; k < 120; k++) { w.Update(1 / 60f, 0, 0, 0, false); high = Math.Max(high, w.Look(0, 0).Eye.Y); }
+        Assert.InRange(high - floor, .25f, 2 - Stroll.Eyes - .04f); Assert.Equal(floor, w.Look(0, 0).Eye.Y, 3); Assert.Equal(1, w.Landings);
+    }
 }

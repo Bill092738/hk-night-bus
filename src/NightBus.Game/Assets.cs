@@ -35,7 +35,7 @@ public sealed class Assets
         foreach (string f in Directory.GetFiles(Path("modules"), "*.glb"))
         {
             string name = System.IO.Path.GetFileNameWithoutExtension(f);
-            if (name == NightBus.Core.Flat.Lane.Module) continue;         // read when its door is unlocked
+            if (name is NightBus.Core.Flat.BathLeaf || name == NightBus.Core.Flat.Lane.Module) continue;         // read when its door is unlocked
             Modules[name] = LoadGlb(f);
             using var meta = JsonDocument.Parse(File.ReadAllText(System.IO.Path.ChangeExtension(f, ".json")));
             if (meta.RootElement.TryGetProperty("lights", out var lights))

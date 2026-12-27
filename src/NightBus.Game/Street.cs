@@ -45,8 +45,9 @@ public sealed record Batch(string Technique, string Texture, VertexBuffer Vb, in
     public Vector3 Slide { get; init; }
     /// <summary>For a door that turns: where its hinge is.</summary>
     public Vector3? Hinge { get; init; }
-    /// <summary>Which of the flats it belongs to.</summary>
-    public int Flat { get; init; }
+    /// <summary>Which of the doors on hinges it is, and how far it swings.</summary>
+    public int Door { get; init; }
+    public float Swing { get; init; }
     /// <summary>Drawn only while the room with the lock is there, or only while it is not.</summary>
     public bool? Unlocked { get; init; }
 }
@@ -124,7 +125,7 @@ public sealed partial class Street : IDisposable
         for (int i = 0; i < _l.Flats.Count; i++)
         {
             var f = _l.Flats[i]; int flat = i; var near = Near(SectionOf(f.Door.Pos));
-            Apart(loader, gd, f.Door, near, b => b with { Hinge = f.Door.Pos, Flat = flat });
+            Apart(loader, gd, f.Door, near, b => b with { Hinge = f.Door.Pos, Door = flat, Swing = Flat.Swing });
             if (f.Plan.Keyed) { Apart(loader, gd, f.Shut, near, b => b with { Unlocked = false }); Apart(loader, gd, f.Clear, near, b => b with { Unlocked = true }); }
         }
         _blockers = null;
@@ -180,7 +181,11 @@ public sealed partial class Street : IDisposable
     /// <summary>Read that room; any thread, while the street is being drawn. Its light is baked, so it needs nothing of the street.</summary>
     public void Unlock(Loader loader, GraphicsDevice gd)
     {
-        foreach (var f in _l.Flats.Where(f => f.Plan.Keyed)) Apart(loader, gd, f.Rooms, [], b => b with { Unlocked = true }, _a.Read(f.Plan.Module));
+        foreach (var f in _l.Flats.Where(f => f.Plan.Keyed))
+        {
+            Apart(loader, gd, f.Rooms, [], b => b with { Unlocked = true }, _a.Read(f.Plan.Module));
+            Apart(loader, gd, f.Bath, [], b => b with { Unlocked = true, Hinge = f.Bath.Pos, Door = _l.Flats.Count, Swing = Flat.BathSwing }, _a.Read(Flat.BathLeaf));
+        }
         loader.Gpu(() => Unlocked = true);
     }
 

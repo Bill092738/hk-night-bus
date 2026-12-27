@@ -100,7 +100,8 @@ public sealed partial class StreetLayout
             Modules[up] = Modules[up] with { Module = Stairway.Home };
             Placement shut = Modules[front], clear = shut with { Module = plan.Clear }, rooms = new(plan.Module, Of(Flat.Middle, 0, Stairway.Top), facing, Vector3.One, shut.Palette, 100, 0);
             if (!plan.Keyed) { Modules[front] = clear; Modules.Add(rooms); }
-            Flats.Add((plan, Modules[up], new(Flat.Leaf, Of(Flat.Near, Flat.Door + Flat.DoorHalf, Stairway.Top), side, Vector3.One, 0, 100, 0), rooms, clear, shut));
+            Flats.Add((plan, Modules[up], new(Flat.Leaf, Of(Flat.Near, Flat.Door + Flat.DoorHalf, Stairway.Top), side, Vector3.One, 0, 100, 0), rooms, clear, shut,
+                new(Flat.BathLeaf, Of(Flat.BathHinge, Flat.BathDepth + .03f, Stairway.Top), facing, Vector3.One, 0, 100, 0)));
         }
 
         // ---- the walls of the lanes. A letter for each ground floor: s shop, x shutter, d stairs, D stairs one can climb, w a wall with a pipe

@@ -32,8 +32,20 @@ public sealed record Flat(string Module, string Front, string Clear, float Parap
     public float? Level(float aside, float depth)
         => aside > Far && aside <= Near && depth > Parapet && depth < Back || aside > Near && aside <= Stairway.Left && MathF.Abs(depth - Door) < DoorHalf ? Stairway.Top : null;
 
+    /// <summary>The bathroom of the flat over the lane, behind a door of its own that opens into it: the middle of its opening, its hinge, how deep
+    /// in the partition it shuts, and how far it swings.</summary>
+    public const string BathLeaf = "flat_door_bath";
+    public const float Bath = Middle + 1.00f, BathHinge = Bath + DoorHalf, BathDepth = 3.46f, BathSwing = -100 * MathF.PI / 180;
+    /// <summary>The same with the bathroom open.</summary>
+    private static readonly (float A0, float A1, float D0, float D1)[] ThingsWithBath =
+    [
+        (-1.58f, Near, -.45f, .10f), (Far, Middle - .46f, 3.40f, 3.49f), (Far, Middle - .90f, 2.12f, 3.40f),
+        (Middle + .26f, Bath - DoorHalf, 3.40f, 3.49f), (BathHinge, Near, 3.40f, 3.49f), (Middle + .42f, Middle + .51f, 3.40f, Back),
+    ];
+    public (float A0, float A1, float D0, float D1)[] Things => Keyed ? ThingsWithBath : ThingsOfBalcony;
+
     /// <summary>What stands in it: aside from, to, depth from, to.</summary>
-    public static readonly (float A0, float A1, float D0, float D1)[] Things =
+    private static readonly (float A0, float A1, float D0, float D1)[] ThingsOfBalcony =
     [
         (-1.58f, Near, -.45f, .10f),                                                                       // what is left of the street wall
         (Far, Middle - .46f, 3.40f, 3.49f), (Middle + .26f, Near, 3.40f, 3.49f), (Middle + .42f, Near, 3.40f, Back),    // the partition, the bathroom

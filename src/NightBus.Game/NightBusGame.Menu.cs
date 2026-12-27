@@ -298,6 +298,7 @@ public sealed partial class NightBusGame
         (string, string)[] bag = BagAllowed ? [("Q", L("背包", "Bag"))] : [];
         if (_cab != null) return [("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, _cabWalk != null ? L("略過", "Skip") : L("下車", "Get out")), .. bag, ("M", L("選單", "Menu"))];
         if (_changing && _stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("上車", "Get on")), (space, L("直接上前面的車", "Straight onto the next bus")), .. bag, ("M", L("選單", "Menu"))];
+        if (AtHome) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), (space, L("跳", "Jump")), ("", L("轉頭", "Look")), ("E", L("使用", "Use")), ("H", L("隱藏", "Hide")), .. bag, ("M", L("選單", "Menu"))];
         if (_stroll != null) return [("WASD", L("走動", "Walk")), ("Shift", L("快走", "Hurry")), ("", L("轉頭", "Look")), ("E", L("使用", "Use")), (space, L("上最近的車", "Nearest bus")), ("N", L("換街", "New street")), .. bag, ("M", L("選單", "Menu"))];
         if (_stand != null) return [("", L("轉頭", "Look")), ("E", L("坐下／上下樓", "Sit / stairs")), ("1-5", L("座位", "Seats")), (space, L("直接坐下", "Sit down now")), .. bag, ("M", L("選單", "Menu"))];
         if (_gettingOff) return [("", L("轉頭", "Look")), (space, L("略過", "Skip")), .. bag, ("M", L("選單", "Menu"))];

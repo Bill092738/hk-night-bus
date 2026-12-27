@@ -27,7 +27,7 @@ OUTLINE = {"bottle": [(0, .46), (.05, .5), (.74, .5), (.88, .23), (1, .21)], "bo
 
 class Shop(Mesh):
     def __init__(self):
-        super().__init__(); self.t = [(0, 0, 0, 0)]; self.lamps = []; self.emit = []; self.smooth = {}; self.fine = .42; self.rng = random.Random(5)
+        super().__init__(); self.t = [(0, 0, 0, 0)]; self.lamps = []; self.shut = []; self.emit = []; self.smooth = {}; self.fine = .42; self.rng = random.Random(5)
 
     # --- placement -----------------------------------------------------------------------------------
     def at(self, x, y, z, turn=0): self.t.append((x, y, z, math.radians(turn))); return self
@@ -163,7 +163,8 @@ class Shop(Mesh):
     # --- baking --------------------------------------------------------------------------------------
     def bake(self, ambient, room):
         solid = [i for i, m in enumerate(self.m) if not self.names[m].startswith("ine") and self.names[m] != "pane" and not self.names[m].startswith("whoh")]
-        tree = BVHTree.FromPolygons([Vector(v) for v in self.v], [self.f[i] for i in solid])
+        # Shut: what stops light but is a model of its own, such as a door.
+        n = len(self.v); tree = BVHTree.FromPolygons([Vector(v) for v in self.v] + [Vector(v) for p in self.shut for v in p], [self.f[i] for i in solid] + [tuple(range(n + 4 * i, n + 4 * i + 4)) for i in range(len(self.shut))])
         rnd = random.Random(9)
         dirs = []
         for i in range(40):                                      # cosine-weighted directions about +Z
@@ -624,6 +625,7 @@ def stairway(open_=False):
 
 
 LAMP = (-.86, 1.46, -.62)     # the bulb of the floor lamp, in the flat
+BATH, BULB = 1.00, (1.02, 2.32, -4.45)      # the door of the bathroom, as in Flat.cs, and the bulb behind it
 
 
 def flat(lane=False):
@@ -656,11 +658,31 @@ def flat(lane=False):
         wide(a, -a, 0, .83, out, -1); flat_(a, -a, out - .03, .70, .835, 1, SLAB); wide(a, -a, .80, .835, out - .03, -1, SLAB)
     # The partition: a way through to the bedroom, and a wall across to the back that makes the bathroom.
     way = (-.46, .26, 2.05); t = .09; q = part - t
-    for z, s in ((part, 1), (q, -1)): wide(a, way[0], 0, c, z, s); wide(*way[:2], way[2], c, z, s); wide(way[1], b if s > 0 else .42, 0, c, z, s)
-    long(way[0], part, q, 0, way[2], 1); long(way[1], part, q, 0, way[2], -1); flat_(*way[:2], part, q, way[2], -1, WALL); long(.42, q, back, 0, c, -1)
-    with m.at(1.00, 0, part, 0):
-        m.box(-.36, .36, 0, 2.05, 0, .03, "in_wood_dark", "db"); m.box(-.31, .31, .02, 2.0, .03, .04, "in_cream", "db"); m.ball((-.25, .98, .06), .020, .020, .020, "in_steel", 6, 4)
-        for i in range(5): m.box(-.18, .18, .20 + i * .05, .222 + i * .05, .04, .05, "in_grey", "b")
+    if lane:
+        # The bathroom has a door that opens, flat_door_bath: 1.1 by 2 m behind it, tiled as high as a door, with a bulb of its own. Nothing is
+        # fitted yet but the ends of the pipes.
+        for z, s in ((part, 1), (q, -1)): wide(a, way[0], 0, c, z, s); wide(*way[:2], way[2], c, z, s)
+        side_ = .51; d0, d1 = BATH - .36, BATH + .36; wide(way[1], .42, 0, c, q, -1); long(side_, q, back, 2.04, c, 1)
+        for z, s, u in ((part, 1, way[1]), (q, -1, side_)): wide(u, d0, 0 if s > 0 else 2.04, c, z, s); wide(d0, d1, 2.05, c, z, s); wide(d1, b, 0 if s > 0 else 2.04, c, z, s)
+        def tiled(p0, p1, toward):
+            n = max(1, round(math.dist(p0, p1) / .5)); P = [(p0[0], 0, p0[1]), (p1[0], 0, p1[1]), (p1[0], 2.04, p1[1]), (p0[0], 2.04, p0[1])]
+            if (Vector(P[1]) - Vector(P[0])).cross(Vector(P[2]) - Vector(P[0])).dot(Vector(toward)) < 0: P = [P[1], P[0], P[3], P[2]]
+            m.tiles(*P, "tile_white", n, 8)
+        tiled((side_, q), (side_, back), (1, 0, 0)); tiled((b - .012, q), (b - .012, back), (-1, 0, 0)); tiled((side_, back + .012), (b, back + .012), (0, 0, 1)); tiled((side_, q), (d0, q), (0, 0, -1)); tiled((d1, q), (b, q), (0, 0, -1))
+        with m.at(BATH, 0, part, 0):
+            for s in (-1, 1): m.box(*sorted((s * LEAF / 2, s * .36)), 0, 2.05, -t, .03, "in_wood_dark", "d"); m.box(*sorted((s * (LEAF / 2 - .016), s * LEAF / 2)), .034, 1.984, -.036, -.020, "in_wood_dark", "d" + "lr"[s > 0])
+            m.box(-LEAF / 2, LEAF / 2, 2.0, 2.05, -t, .03, "in_wood_dark"); m.box(-LEAF / 2, LEAF / 2, 1.984, 2.0, -.036, -.020, "in_wood_dark", "u"); m.box(-LEAF / 2, LEAF / 2, -.02, .034, -t, .03, SLAB, "d")
+        m.shut.append([(d0, 0, q + .045), (d1, 0, q + .045), (d1, 2.05, q + .045), (d0, 2.05, q + .045)])
+        m.tube((.95, 0, -5.12), (.95, .05, -5.12), .055, "in_grey", 12); m.disc(.95, .045, -5.12, .045, "in_dark", 12); m.disc(1.10, .012, -4.30, .05, "in_steel", 12)
+        for h, z in ((.55, -4.62), (.55, -4.50), (.25, -5.10), (1.15, -4.56)): m.tube((side_, h, z), (side_ + .05, h, z), .012, "in_steel", 7)
+        x, z = BULB[0], BULB[2]; m.tube((x, c, z), (x, BULB[1] + .07, z), .005, "in_dark", 4); m.tube((x, BULB[1] + .09, z), (x, BULB[1] + .03, z), .017, "in_dark", 7); m.ball(BULB, .030, .038, .030, "ine_warm", 8, 6); m.lamp(BULB, (.05, .05), (1, .82, .58), .80)
+        long(way[0], part, q, 0, way[2], 1); long(way[1], part, q, 0, way[2], -1); flat_(*way[:2], part, q, way[2], -1, WALL); long(.42, q, back, 0, c, -1)
+    else:
+        for z, s in ((part, 1), (q, -1)): wide(a, way[0], 0, c, z, s); wide(*way[:2], way[2], c, z, s); wide(way[1], b if s > 0 else .42, 0, c, z, s)
+        long(way[0], part, q, 0, way[2], 1); long(way[1], part, q, 0, way[2], -1); flat_(*way[:2], part, q, way[2], -1, WALL); long(.42, q, back, 0, c, -1)
+        with m.at(1.00, 0, part, 0):
+            m.box(-.36, .36, 0, 2.05, 0, .03, "in_wood_dark", "db"); m.box(-.31, .31, .02, 2.0, .03, .04, "in_cream", "db"); m.ball((-.25, .98, .06), .020, .020, .020, "in_steel", 6, 4)
+            for i in range(5): m.box(-.18, .18, .20 + i * .05, .222 + i * .05, .04, .05, "in_grey", "b")
     # The kitchen: a bench of concrete with a sink, tiles as far as they lasted, a tap, and a pipe nobody has connected.
     e, z0, z1 = -.92, part, -2.12
     for z in (z0 + .04, z1): m.box(a, e - .03, 0, .76, z - .08, z, SLAB, "dl")
@@ -696,6 +718,18 @@ def flat_leaf():
     return m, dict(room=[1.3, 1.3], ambient=(.15, .125, .095))
 
 
+def bath_leaf():
+    """The door of the bathroom, made like flat_leaf: +z looks at the room, and it opens away from it."""
+    m = Shop(); m.fine = .24; w = LEAF - .004; k = -w + .06
+    m.box(-w, -.004, .044, 1.995, .012, .048, "in_cream")
+    for s, z in ((1, .048), (-1, .012)):
+        m.tube((k, .98, z), (k, .98, z + s * .022), .009, "in_steel", 6); m.ball((k, .98, z + s * .030), .020, .020, .016, "in_steel", 8, 5)
+        for i in range(5): m.box(-.49, -.13, .20 + i * .05, .222 + i * .05, *sorted((z, z + s * .012)), "in_grey", "b" if s > 0 else "f")
+    x, z = BATH + LEAF / 2, -3.49
+    m.lamp((LAMP[0] - x, LAMP[1], LAMP[2] - z), (.05, .05), (1, .68, .38), 2.70); m.lamp((BULB[0] - x, BULB[1], BULB[2] - z), (.05, .05), (1, .82, .58), .80)
+    return m, dict(room=[1.3, 1.3], ambient=(.15, .125, .095))
+
+
 def lantern(m, x, y, z, r, h):
     """Paper lantern: glowing barrel, black rims."""
     n, k = 12, 5
@@ -724,10 +758,10 @@ def crate(m, x, y, z, mat):
     m.box(x - .185, x + .185, y + .05, y + .16, z - .13, z + .13, "in_dark", "ud")
 
 
-ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_lane": lambda: flat(True), "flat_door_blue": flat_leaf}
+ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_lane": lambda: flat(True), "flat_door_blue": flat_leaf, "flat_door_bath": bath_leaf}
 for name in ARGS[1:] or ALL:
     mesh, info = ALL[name]()
     assert mesh.tris() <= BUDGET, f"{name}: {mesh.tris()} triangles, over the interior budget"
     light = mesh.bake(info.pop("ambient"), info["room"])
     xs = [v[0] for v in mesh.v]; assert max(map(abs, xs)) <= info["room"][0] / 2 + .001, f"{name}: wider than its bay"
-    export(mesh, name, ARGS[0], {"type": {"kiosk": "prop", "tl_ground_stair_in": "ground", "tl_ground_stair_home": "ground", "flat_door_blue": "prop"}.get(name, "shop"), "tags": ["interior"], "tier": "I", "faces": ["front"], "weight": 1.0, **info, "lights": mesh.emit}, light)
+    export(mesh, name, ARGS[0], {"type": {"kiosk": "prop", "tl_ground_stair_in": "ground", "tl_ground_stair_home": "ground", "flat_door_blue": "prop", "flat_door_bath": "prop"}.get(name, "shop"), "tags": ["interior"], "tier": "I", "faces": ["front"], "weight": 1.0, **info, "lights": mesh.emit}, light)

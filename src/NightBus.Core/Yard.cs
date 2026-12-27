@@ -46,7 +46,7 @@ public sealed class Yard
             if (plan == null) continue;
             Room(Flat.Far, Flat.Near, plan.Parapet, Flat.Back); Room(Flat.Near - .01f, Stairway.Left + .01f, Flat.Door - Flat.DoorHalf, Flat.Door + Flat.DoorHalf);
             Block Solid(float a0, float a1, float d0, float d1) { Vector2 a = at + side * a0 + into * d0, b = at + side * a1 + into * d1; return new(Math.Min(a.X, b.X), Math.Max(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.Y, b.Y)); }
-            foreach (var (a0, a1, d0, d1) in Flat.Things) _blocks.Add(Solid(a0, a1, d0, d1));
+            foreach (var (a0, a1, d0, d1) in plan.Things) _blocks.Add(Solid(a0, a1, d0, d1));
             _round.Add((at + side * Flat.Lamp.A + into * Flat.Lamp.D, Flat.Lamp.R));
             _homes.Add(new(_stairs[^1], plan));
         }
@@ -104,6 +104,35 @@ public sealed class Yard
                 return (hinge, hinge + (Stair.Into * -cos + Stair.Side * sin) * (Flat.DoorHalf * 2));
             }
         }
+        /// <summary>The door of the bathroom, where there is one.</summary>
+        public HingedDoor? Bath { get; } = Plan.Keyed ? new() : null;
+        public (Vector2 Hinge, Vector2 Edge) BathLeaf
+        {
+            get
+            {
+                var (sin, cos) = MathF.SinCos(Flat.BathSwing * Bath!.Open); var hinge = Stair.Place(Flat.BathHinge, Flat.BathDepth);
+                return (hinge, hinge + (Stair.Side * -cos - Stair.Into * sin) * (Flat.DoorHalf * 2));
+            }
+        }
+        /// <summary>Every door leaf that is in the way.</summary>
+        public IEnumerable<(Vector2 Hinge, Vector2 Edge)> Leaves => Bath == null ? [Leaf] : [Leaf, BathLeaf];
+        private bool InBathDoorway(Vector2 p) { var (aside, depth) = Stair.Of(p); return MathF.Abs(aside - Flat.Bath) < Flat.DoorHalf + .1f && MathF.Abs(depth - Flat.BathDepth) < .185f; }
+        public bool BesideBath(Vector2 p) => Bath != null && Holds(p) && Vector2.Distance(p, Stair.Place(Flat.Bath, Flat.BathDepth)) < 1.9f;
+        public bool TurnBath(Vector2 p)
+        {
+            if (!BesideBath(p) || Bath!.Opening && InBathDoorway(p)) return false;
+            Bath.Turn();
+            return true;
+        }
+
+        /// <summary>How much of the street the walls keep out: more with every step up the stairs, the last of it on the way through the door.</summary>
+        public float Muffled(Vector2 p)
+        {
+            if (Stair.Level(p) is not { } up) return 0;
+            float climbed = Math.Clamp((up - Stairway.Floor) / (Stairway.Top - Stairway.Floor), 0, 1), through = Math.Clamp((-.95f - Stair.Of(p).Aside) / .75f, 0, 1);
+            return Holds(p) ? .88f + .12f * through : .88f * climbed + (climbed > .99f ? .12f * through : 0);
+        }
+
         /// <summary>Close enough to the door, on its floor.</summary>
         public bool Beside(Vector2 p) => Stair.Level(p) >= Stairway.Top - .4f && Vector2.Distance(p, Stair.Place(Flat.Near, Flat.Door)) < 1.9f;
         /// <summary>In the flat itself, past its door.</summary>
@@ -121,6 +150,8 @@ public sealed class Yard
         {
             if (Door is { Opening: false, Open: > 0 } && InDoorway(p)) Door.Turn();        // whoever hurries through while it shuts pushes it open again
             Door.Update(dt);
+            if (Bath is { Opening: false, Open: > 0 } && InBathDoorway(p)) Bath.Turn();
+            Bath?.Update(dt);
         }
     }
 
@@ -266,7 +297,7 @@ public sealed class Yard
         bool Hit(Block b) => Vector2.DistanceSquared(p, Nearest(b, p)) < (wide - .001f) * (wide - .001f);
         foreach (var b in _blocks) if (Hit(b)) return false;
         if (Door != null) foreach (var b in _leaves) if (Hit(b)) return false;
-        foreach (var h in _homes) { var (a, b) = h.Leaf; if (Vector2.DistanceSquared(p, Nearest(a, b, p)) < (Leafy + wide - .001f) * (Leafy + wide - .001f)) return false; }
+        foreach (var h in _homes) foreach (var (a, b) in h.Leaves) { if (Vector2.DistanceSquared(p, Nearest(a, b, p)) < (Leafy + wide - .001f) * (Leafy + wide - .001f)) return false; }
         foreach (var (a, b, r) in _slants) if (Vector2.DistanceSquared(p, Nearest(a, b, p)) < (r + wide - .001f) * (r + wide - .001f)) return false;
         foreach (var (at, r) in _round) if (Vector2.DistanceSquared(p, at) < (r + wide - .001f) * (r + wide - .001f)) return false;
         return true;
@@ -291,7 +322,7 @@ public sealed class Yard
             {
                 foreach (var b in _blocks) p = Push(p, Nearest(b, p), Wide(p));
                 if (Door != null) foreach (var b in _leaves) p = Push(p, Nearest(b, p), Wide(p));
-                foreach (var h in _homes) { var (a, b) = h.Leaf; p = Push(p, Nearest(a, b, p), Leafy + Wide(p)); }
+                foreach (var h in _homes) foreach (var (a, b) in h.Leaves) { p = Push(p, Nearest(a, b, p), Leafy + Wide(p)); }
                 foreach (var (a, b, r) in _slants) p = Push(p, Nearest(a, b, p), r + Wide(p));
                 foreach (var (at, r) in _round) p = Push(p, at, r + Wide(p));
             }
@@ -317,6 +348,13 @@ public sealed class Stroll(Yard yard, Vector2 at)
     private float _steps, _amount, _ground = yard.Ground(at);
 
     public Vector2 At { get; private set; } = at;
+    /// <summary>Off the ground, and how fast upwards. Low enough for the lintel of a door.</summary>
+    public float Up { get; private set; }
+    private float _rising;
+    private const float Leap = 2.55f, Fall = 9.81f;
+    /// <summary>True if both feet were on the ground.</summary>
+    public bool Jump() { if (Up > 0) return false; _rising = Leap; Up = 1e-4f; return true; }
+    public int Landings { get; private set; }
     public int Footfalls => (int)MathF.Floor(_steps + .5f);
 
     /// <param name="ahead">1 forwards, -1 back.</param>
@@ -334,6 +372,9 @@ public sealed class Stroll(Yard yard, Vector2 at)
         _steps += moved / (hurry ? .85f : .68f);
         _amount += (Math.Clamp(speed / 1.2f, 0, 1) - _amount) * (1 - MathF.Exp(-dt / .18f));
         _ground += (yard.Ground(At) - _ground) * (1 - MathF.Exp(-dt / .07f));
+        if (Up <= 0) return;
+        Up += _rising * dt - Fall * dt * dt / 2; _rising -= Fall * dt;
+        if (Up <= 0) { Up = 0; Landings++; }
     }
 
     /// <summary>The eyes, X right, Y up and Z along, with the same bobbing as in the bus.</summary>
@@ -341,6 +382,6 @@ public sealed class Stroll(Yard yard, Vector2 at)
     {
         var (sin, cos) = MathF.SinCos(heading);
         var (side, roll, down, nod) = Walk.Bob(_steps, _amount * bobbing, .040f);
-        return (new Vector3(At.X, _ground + Eyes - down, At.Y) + new Vector3(cos, 0, -sin) * side, roll, nod);
+        return (new Vector3(At.X, _ground + Up + Eyes - (Up > 0 ? 0 : down), At.Y) + new Vector3(cos, 0, -sin) * side, roll, nod);
     }
 }

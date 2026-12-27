@@ -27,6 +27,7 @@ public sealed partial class NightBusGame
         _yard = new(_layout, Buses());
         _stroll = new(_yard, _o.Block ? StreetLayout.BlockTour[0] : _hub ? Terminus.Arrival : Terminus.ByLaneZero);
         (_stand, _walk, _paid, _footfalls, _ledTo, _keyLed, _unlocking) = (null, null, false, 0, 0, 0, null);
+        (_homeHints, _landings) = (false, 0);
         foreach (var h in _yard.Homes) h.Locked &= !_street.Unlocked;
         _ride = NewRide();
         _ride.WaitForPlayer();
@@ -108,6 +109,7 @@ public sealed partial class NightBusGame
         _stroll.Update(dt, _yaw, ahead, aside, on && (k.IsKeyDown(Keys.LeftShift) || k.IsKeyDown(Keys.RightShift)));
         if (_yard?.Door is { } door && door.Opening != _doorOpens) { _doorOpens = door.Opening; _sound.ShopDoor(_settings, _doorOpens); }
         if (_changing) { if (_stroll.Footfalls != _footfalls) { _footfalls = _stroll.Footfalls; _sound.Footstep(_settings, false); } return; }
+        if (_stroll.Landings != _landings) { _landings = _stroll.Landings; _sound.Footstep(_settings, true); }
         // The bus one is nearest to is the one that is drawn with everything; the others are parked.
         int near = _depot.Select(d => d.Lane).MinBy(i => Terminus.Walk(_stroll.At, i) - (i == _lane ? .6f : 0));
         if (near != _lane) Drive(near);
@@ -120,7 +122,9 @@ public sealed partial class NightBusGame
     private Vector2[] FlatTrail()
     {
         var home = _yard!.Homes[_o.WhichFlat]; float window = home.Plan.Parapet + .42f;
-        return [.. new (float Aside, float Deep)[] { (0, -.8f), (0, 5.15f), (-.91f, 5.15f), (-.91f, 1.92f), (-1.9f, 1.90f), (-2.3f, .9f), (-2.75f, window), (-2.6f, 1.6f), (-3.1f, 2.9f), (-3.1f, 4.9f), (-3.1f, 2.7f), (-2.1f, 1.9f), (-.91f, 1.90f), (-.91f, 5.15f), (0, 5.15f), (0, -.6f) }.Select(p => home.Stair.Place(p.Aside, p.Deep))];
+        (float, float)[] bath = home.Bath != null ? [(Flat.Bath, 2.7f), (Flat.Bath - .08f, 4.4f), (Flat.Bath, 2.7f)] : [];
+        (float Aside, float Deep)[] trail = [(0, -.8f), (0, 5.15f), (-.91f, 5.15f), (-.91f, 1.92f), (-1.9f, 1.90f), (-2.3f, .9f), (-2.75f, window), (-2.6f, 1.6f), (-3.1f, 2.9f), (-3.1f, 4.9f), (-3.1f, 2.7f), .. bath, (-2.1f, 1.9f), (-.91f, 1.90f), (-.91f, 5.15f), (0, 5.15f), (0, -.6f)];
+        return [.. trail.Select(p => home.Stair.Place(p.Aside, p.Deep))];
     }
 
     /// <summary>A walk into a shop for a clip: --shop. It begins outside.</summary>
@@ -160,6 +164,7 @@ public sealed partial class NightBusGame
             }
             if (_ledTo == 4 && !home.Door.Opening) TurnDoor(home);
             if (home.Door is { Opening: true, Open: < .98f }) return 0;
+            if (_ledTo == 12 && home.Bath is { } bath) { if (!bath.Opening) TurnBath(home); if (bath.Open < .98f) return 0; }
         }
         // At first a look back at the bus that is leaving.
         if (_changing && _changeAge < 9 && _ledTo == Trail.Length) { float back = MathF.IEEERemainder(1.15f - _yaw, 2 * MathF.PI); _yaw += Math.Clamp(back, -dt * 1.2f, dt * 1.2f); return 0; }
@@ -173,6 +178,12 @@ public sealed partial class NightBusGame
         if (Math.Abs(turn) < .05f) { Aim(true); _use?.Do(); }
         return 0;
     }
+
+    /// <summary>In the room over the lane. There the words along the edge are put away until H asks for them, and Space is for jumping.</summary>
+    private bool AtHome => !_atTitle && !_changing && _stroll is { } s && _yard?.Homes.Any(h => h.Plan.Keyed && h.Holds(s.At)) == true;
+    private bool _homeHints;
+    private bool Labels => _homeHints || !AtHome || _page != Page.None || _bag.Open;
+    private int _landings;
 
     // ---- the door with a lock: turning the key takes as long as it takes to read the room behind it ----
 
@@ -211,11 +222,27 @@ public sealed partial class NightBusGame
         else if (home.Turn(_stroll!.At)) _sound.HouseDoor(_settings, home.Door.Opening);
     }
 
+    private void TurnBath(Yard.Home home)
+    {
+        if (home.TurnBath(_stroll!.At)) _sound.HouseDoor(_settings, home.Bath!.Opening);
+    }
+
+    /// <summary>The dot is on this door, from its hinge to its edge.</summary>
+    private bool Points(Vector3 eye, (Vector2 A, Vector2 B) leaf)
+    {
+        var (a, b) = leaf; const float Thick = .06f, Low = Stairway.Top, High = Stairway.Top + 2;
+        return Ray.Looking(eye, _yaw, _pitch).Box(new(Math.Min(a.X, b.X) - Thick, Low, Math.Min(a.Y, b.Y) - Thick), new(Math.Max(a.X, b.X) + Thick, High, Math.Max(a.Y, b.Y) + Thick)) is < Reach;
+    }
+
     private bool AimAtFlatDoor(Vector3 eye)
     {
-        if (_yard?.Homes.FirstOrDefault(h => h.Beside(_stroll!.At)) is not { } home) return false;
-        var (a, b) = home.Leaf; const float Thick = .06f, Low = Stairway.Top, High = Stairway.Top + 2;
-        if (Ray.Looking(eye, _yaw, _pitch).Box(new(Math.Min(a.X, b.X) - Thick, Low, Math.Min(a.Y, b.Y) - Thick), new(Math.Max(a.X, b.X) + Thick, High, Math.Max(a.Y, b.Y) + Thick)) is not < Reach) return false;
+        var at = _stroll!.At;
+        if (_yard?.Homes.FirstOrDefault(h => h.BesideBath(at)) is { } inside && Points(eye, inside.BathLeaf))
+        {
+            _use = (inside.Bath!.Opening ? L("關門", "Shut the door") : L("開門", "Open the door"), () => TurnBath(inside));
+            return true;
+        }
+        if (_yard?.Homes.FirstOrDefault(h => h.Beside(at)) is not { } home || !Points(eye, home.Leaf)) return false;
         if (home == _unlocking && _opening != null) return true;
         _use = (home.Door.Opening ? L("關門", "Shut the door") : L("開門", "Open the door"), () => TurnDoor(home));
         return true;
