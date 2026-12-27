@@ -149,13 +149,15 @@ public class HomeShopTests
         Assert.True(home.Turn(p));
         for (int k = 0; k < 100; k++) yard.Update(.02f, p);
         Assert.Equal(1, home.Door.Open);
-        foreach (var (a, d) in ((float, float)[])[(-1.9f, 1.9f), (-2.3f, .9f), (-2.75f, window + .3f), (-2.9f, window + .22f), (-2.6f, 1.6f), (-3.1f, 2.9f), (-3.1f, 4.9f), (-4.1f, 5.2f), (-3.1f, 4.9f), (-3.1f, 2.9f), (-1.9f, 1.9f)])
+        (float, float)[] round = which == 0 ? [(-1.9f, 1.9f), (-2.3f, .9f), (-2.75f, window + .3f), (-2.9f, window + .22f), (-2.6f, 1.6f), (-3.1f, 2.9f), (-3.1f, 4.9f), (-4.1f, 5.2f), (-3.1f, 4.9f), (-3.1f, 2.9f), (-1.9f, 1.9f)]
+            : [(-1.9f, 1.9f), (-2.2f, .9f), (-3.9f, .87f), (-2.2f, .9f), (-2.35f, 2.4f), (-3.45f, 2.6f), (-3.2f, 3.0f), (-3.1f, 4.7f), (-2.75f, 5.2f), (-3.1f, 4.7f), (-3.1f, 2.9f), (-1.9f, 1.9f)];      // to the bed, behind the stools, through the kitchen, into the wardrobe
+        foreach (var (a, d) in round)
         {
             p = Go(yard, p, s.Place(a, d)); Assert.True(yard.Free(p)); Assert.Equal(Stairway.Top, yard.Ground(p), 3);
         }
         // It never shuts on somebody, and from inside it opens again.
         p = Go(yard, p, s.Place(Flat.Near, Flat.Door)); Assert.False(home.Turn(p));
-        p = Go(yard, p, s.Place(-2.4f, 1.6f)); Assert.True(home.Turn(p));
+        p = Go(yard, p, s.Place(-2.35f, 1.6f)); Assert.True(home.Turn(p));
         for (int k = 0; k < 100; k++) { yard.Update(.02f, p); p = yard.Step(p, default); }
         Assert.Equal(0, home.Door.Open);
         { var q = s.Place(-1.9f, Flat.Door); for (int k = 0; k < 200; k++) { yard.Update(.02f, q); q = yard.Step(q, s.Side * .03f); } Assert.True(Vector2.Dot(q - s.At, s.Side) < Flat.Near); }
@@ -179,7 +181,7 @@ public class HomeShopTests
     public void NobodyLeavesTheFlatThroughAWallAndNobodyGetsInFromTheStreet(int which) => Parallel.For(0, 40, k =>
     {
         var yard = Terminus; var home = yard.Homes[which]; home.Locked = false; var s = home.Stair; var start = s.Place(-3, -1.4f); var r = new Rand((ulong)k); float a = 0; bool outside = k % 4 == 0;
-        var at = outside ? start : s.Place(-2.6f, 1.6f);
+        var at = outside ? start : s.Place(-2.1f, 1.8f);
         for (int i = 0; i < 6000; i++)
         {
             if (i % 60 == 0) a = r.Range(0, 6.28f);
@@ -240,13 +242,13 @@ public class HomeShopTests
         p = Go(yard, p, s.Place(Flat.Bath, 2.8f));
         { var q = p; for (int k = 0; k < 100; k++) q = yard.Step(q, s.Into * .03f); Assert.True(s.Of(q).Depth < Flat.BathDepth); }
         Assert.True(home.TurnBath(p)); for (int k = 0; k < 100; k++) yard.Update(.02f, p);
-        foreach (var (a, d) in ((float, float)[])[(Flat.Bath, 3.8f), (-2.25f, 5.2f), (-1.7f, 5.2f), (-2.2f, 4.5f)]) { p = Go(yard, p, s.Place(a, d)); Assert.True(yard.Free(p)); }
+        foreach (var (a, d) in ((float, float)[])[(Flat.Bath + .03f, 3.8f), (-1.95f, 4.4f), (-2.1f, 4.4f)]) { p = Go(yard, p, s.Place(a, d)); Assert.True(yard.Free(p)); }
         // Shut from inside, and out again.
         Assert.True(home.TurnBath(p)); for (int k = 0; k < 100; k++) { yard.Update(.02f, p); p = yard.Step(p, default); }
         Assert.Equal(0, home.Bath!.Open);
         { var q = p; for (int k = 0; k < 200; k++) q = yard.Step(q, -s.Into * .03f); Assert.True(s.Of(q).Depth > Flat.BathDepth); }
         Assert.True(home.TurnBath(p)); for (int k = 0; k < 100; k++) { yard.Update(.02f, p); p = yard.Step(p, default); }
-        Go(yard, Go(yard, p, s.Place(-2.2f, 4.5f)), s.Place(Flat.Bath, 2.8f));
+        Go(yard, Go(yard, p, s.Place(Flat.Bath + .03f, 4.2f)), s.Place(Flat.Bath, 2.8f));
     }
 
     [Fact]

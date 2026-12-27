@@ -43,6 +43,9 @@ public sealed class Preset
     public float CabinStreetLight { get; set; } = 2.5f;
     /// <summary>How clearly the lit cabin shows in its own windows; 1 is real glass.</summary>
     public float WindowReflection { get; set; } = 1f;
+    /// <summary>For the furnished room: its light against that of its map, and how much shiny things mirror.</summary>
+    public float RoomBright { get; set; } = 1f;
+    public float RoomReflections { get; set; } = 1f;
     public float Exposure { get; set; } = 1f;
     public float Temperature { get; set; }
     public float Contrast { get; set; } = 1.05f;

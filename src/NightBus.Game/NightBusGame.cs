@@ -211,8 +211,11 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         _picture.Draw(w, h, _loadAge, alpha);
     }
 
-    private Preset Current => _hold != null ? _presets[_hold] : 
+    private Preset Current => _hold != null ? _presets[_hold] : _homely > 0 ? Preset.Lerp(OfDistrict, _presets["room"], _homely) : OfDistrict;
+    private Preset OfDistrict =>
         Preset.Lerp(Preset.Lerp(Preset.Lerp(_presets["oldtown"], _presets["walled"], _scene.Route.WalledBlend(Here)), _presets["seafront"], Route.SeafrontBlend(Here)), _presets["highway"], _scene.Route.HighwayBlend(Here));
+    /// <summary>1 in the furnished room, which has a look of its own; eyes get used to it in a second.</summary>
+    private float _homely;
     /// <summary>Where the picture is taken from: the bus, or the camera that stands somewhere of its own.</summary>
     private float Here => _eye != null && !_atTitle ? _eye[0] : _ride.S;
 
@@ -567,6 +570,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
     {
         if (_loader != null) { DrawLoading(); base.Draw(gt); return; }
         TimeFrame();
+        _homely = _eye != null ? _o.WhichFlat > 0 ? 1 : 0 : Math.Clamp(_homely + (AtHome ? 1 : -1) * (_o.Unattended ? 1f / _o.Fps : (float)gt.ElapsedGameTime.TotalSeconds) / .9f, 0, 1);
         if (_o.Bench > 0) { GraphicsDevice.SetRenderTarget(null); _bench.Restart(); }
         var pose = Pose();
         float phase = _ride.SignalPhase;
@@ -671,7 +675,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         ImGui.SetNextWindowPos(new(16, 16), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowSize(new Vector2(400, 640) * ImGui.GetIO().FontGlobalScale, ImGuiCond.FirstUseEver);
         ImGui.Begin("Look (Tab to close)");
-        string region = _hold ?? (_scene.Route.HighwayBlend(_ride.S) > .5f ? "highway" : Route.SeafrontBlend(_ride.S) > .5f ? "seafront" : _scene.Route.WalledBlend(_ride.S) < .5f ? "oldtown" : "walled");
+        string region = _hold ?? (_homely > .5f ? "room" : _scene.Route.HighwayBlend(_ride.S) > .5f ? "highway" : Route.SeafrontBlend(_ride.S) > .5f ? "seafront" : _scene.Route.WalledBlend(_ride.S) < .5f ? "oldtown" : "walled");
         ImGui.Text($"{ImGui.GetIO().Framerate:F0} fps   seed {_seed}   {_ride.S / 1000:F3} km   {_ride.Speed * 3.6f:F0} km/h");
         ImGui.Text($"Editing preset: {region}");
         bool hold = _hold != null;
@@ -725,6 +729,7 @@ public sealed partial class NightBusGame : Microsoft.Xna.Framework.Game
         F("rainAmount", x => x.RainAmount, (x, v) => x.RainAmount = v, 0, 1);
         F("dropSize", x => x.DropSize, (x, v) => x.DropSize = v, .4f, 2.5f);
         ImGui.SeparatorText("Grade");
+        if (region == "room") { F("roomBright", x => x.RoomBright, (x, v) => x.RoomBright = v, 0, 6); F("roomReflections", x => x.RoomReflections, (x, v) => x.RoomReflections = v, 0, 3); }
         F("exposure", x => x.Exposure, (x, v) => x.Exposure = v, .2f, 3);
         F("temperature", x => x.Temperature, (x, v) => x.Temperature = v, -1, 1);
         F("contrast", x => x.Contrast, (x, v) => x.Contrast = v, .7f, 1.5f);

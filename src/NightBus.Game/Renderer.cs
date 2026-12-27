@@ -285,6 +285,7 @@ public sealed partial class Renderer : IDisposable
         Set(_road, "StreakLength", p.StreakLength); Set(_road, "SkyGlow", V(p.FogColor) + haze * .5f);
         Set(_road, "Relief", p.GroundRelief); Set(_road, "Gloss", p.GroundGloss);
         Set(_bus, "LedRow", state.LedRow); Set(_bus, "LedRows", street.Route.Stops.Count); Set(_bus, "LedTex", _a.Textures["led"]);
+        if (street.Unlocked && street.Furnished is { } room && Vector3.Distance(eye, room.Middle) < 45 && Shows(room.Middle, 4)) DrawRoom(room, p, streetVp, eye);
         foreach (var b in street.Batches.Where(b => (b.Unlocked ?? street.Unlocked) == street.Unlocked && Shows(b.Centre, b.Radius)).OrderBy(b => b.Technique is "Pane" ? 2 : b.Technique is "Paint" ? 1 : 0))
         {
             bool paint = b.Technique == "Paint";

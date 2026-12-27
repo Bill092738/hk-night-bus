@@ -44,7 +44,7 @@ public sealed class Assets
         }
         People = new(Path("people"), Modules["umbrella"]);
         People.AddTo(Modules);
-        var files = Directory.GetFiles(Path("textures")).Where(f => f.EndsWith(".jpg") || f.EndsWith(".png")).ToArray();
+        var files = Directory.GetFiles(Path("textures")).Where(f => (f.EndsWith(".jpg") || f.EndsWith(".png")) && !System.IO.Path.GetFileName(f).StartsWith(Room.Prefix)).ToArray();
         Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = 6 }, f =>
         {
             string name = System.IO.Path.GetFileNameWithoutExtension(f);
@@ -93,7 +93,7 @@ public sealed class Assets
         return parts;
     }
 
-    private static List<(int W, int H, Color[] Px)> Decode(string file, bool shrink)
+    public static List<(int W, int H, Color[] Px)> Decode(string file, bool shrink)
     {
         using var s = File.OpenRead(file);
         var img = StbImageSharp.ImageResult.FromStream(s, StbImageSharp.ColorComponents.RedGreenBlueAlpha);

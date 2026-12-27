@@ -2,22 +2,17 @@
   "id": "flat_lane",
   "size": [
     3.13,
-    3.03,
+    2.86,
     6.52
   ],
-  "triangles": 20968,
+  "triangles": 399368,
   "type": "shop",
   "tags": [
     "interior"
   ],
-  "tier": "I",
+  "tier": "R",
   "faces": [
     "front"
   ],
-  "weight": 1.0,
-  "room": [
-    3.2,
-    5.5
-  ],
-  "lights": []
+  "weight": 1.0
 }

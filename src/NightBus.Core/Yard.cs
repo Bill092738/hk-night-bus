@@ -47,7 +47,7 @@ public sealed class Yard
             Room(Flat.Far, Flat.Near, plan.Parapet, Flat.Back); Room(Flat.Near - .01f, Stairway.Left + .01f, Flat.Door - Flat.DoorHalf, Flat.Door + Flat.DoorHalf);
             Block Solid(float a0, float a1, float d0, float d1) { Vector2 a = at + side * a0 + into * d0, b = at + side * a1 + into * d1; return new(Math.Min(a.X, b.X), Math.Max(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.Y, b.Y)); }
             foreach (var (a0, a1, d0, d1) in plan.Things) _blocks.Add(Solid(a0, a1, d0, d1));
-            _round.Add((at + side * Flat.Lamp.A + into * Flat.Lamp.D, Flat.Lamp.R));
+            foreach (var (a, d, r) in plan.Round) _round.Add((at + side * a + into * d, r));
             _homes.Add(new(_stairs[^1], plan));
         }
         foreach (var s in HomeShop.All) Furnish(s);

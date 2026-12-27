@@ -177,13 +177,15 @@ public sealed partial class Street : IDisposable
 
     /// <summary>The room with the lock is there, and its window is one.</summary>
     public bool Unlocked { get; private set; }
+    public Room? Furnished { get; private set; }
 
     /// <summary>Read that room; any thread, while the street is being drawn. Its light is baked, so it needs nothing of the street.</summary>
     public void Unlock(Loader loader, GraphicsDevice gd)
     {
         foreach (var f in _l.Flats.Where(f => f.Plan.Keyed))
         {
-            Apart(loader, gd, f.Rooms, [], b => b with { Unlocked = true }, _a.Read(f.Plan.Module));
+            var room = new Room(gd, _a, f.Rooms, loader);
+            loader.Gpu(() => Furnished = room);
             Apart(loader, gd, f.Bath, [], b => b with { Unlocked = true, Hinge = f.Bath.Pos, Door = _l.Flats.Count, Swing = Flat.BathSwing }, _a.Read(Flat.BathLeaf));
         }
         loader.Gpu(() => Unlocked = true);
@@ -891,5 +893,5 @@ public sealed partial class Street : IDisposable
         }
     }
 
-    public void Dispose() { foreach (var b in Batches) b.Vb.Dispose(); }
+    public void Dispose() { foreach (var b in Batches) b.Vb.Dispose(); Furnished?.Dispose(); }
 }

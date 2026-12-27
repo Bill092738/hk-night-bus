@@ -36,8 +36,9 @@ public sealed partial class NightBusGame
         Say(_hub ? L("每輛巴士一個故事。資訊板上有月台，跟着地上的線走", "Every bus is a story. The board shows the bays; follow the lines on the ground") : L("走到前門，對準車門按 E 上車", "Walk to the front door, point at it and press E"));
         if (_o.Taxi is { } taxi) StartAtTaxi(taxi - 1);
         if (_o.Stairs) (_stroll, _yaw, _pitch) = (new(_yard, new(-27.6f, 65.2f)), -1.9f, 0);
-        if (_o.Flat && _o.WhichFlat > 0) { var up = _yard.Homes[_o.WhichFlat].Stair; (_stroll, _yaw, _pitch) = (new(_yard, up.Place(0, -1.4f)), MathF.Atan2(up.Into.X, up.Into.Y), 0); }
+        if (_o.Flat && _o.WhichFlat > 0 && _o.Eye == null) { var up = _yard.Homes[_o.WhichFlat].Stair; (_stroll, _yaw, _pitch) = (new(_yard, up.Place(0, -1.4f)), MathF.Atan2(up.Into.X, up.Into.Y), 0); }
         if (_o.Shop is { } visit) (_stroll, _yaw, _pitch) = (new(_yard, Visit(visit)[0]), visit is ShopKind.Bakery or ShopKind.Convenience ? -2.2f : -.3f, 0);
+        if (_o.Eye != null) (_yaw, _pitch) = (_o.Yaw * MathF.PI / 180, _o.Pitch * MathF.PI / 180);
     }
 
     /// <summary>The room one stands in at the terminus, as a box that was a bus: stretched to fit.</summary>
@@ -121,9 +122,11 @@ public sealed partial class NightBusGame
     /// <summary>Up the stairs and all round the flat: --flat. It opens the door on the landing.</summary>
     private Vector2[] FlatTrail()
     {
-        var home = _yard!.Homes[_o.WhichFlat]; float window = home.Plan.Parapet + .42f;
-        (float, float)[] bath = home.Bath != null ? [(Flat.Bath, 2.7f), (Flat.Bath - .08f, 4.4f), (Flat.Bath, 2.7f)] : [];
-        (float Aside, float Deep)[] trail = [(0, -.8f), (0, 5.15f), (-.91f, 5.15f), (-.91f, 1.92f), (-1.9f, 1.90f), (-2.3f, .9f), (-2.75f, window), (-2.6f, 1.6f), (-3.1f, 2.9f), (-3.1f, 4.9f), (-3.1f, 2.7f), .. bath, (-2.1f, 1.9f), (-.91f, 1.90f), (-.91f, 5.15f), (0, 5.15f), (0, -.6f)];
+        var home = _yard!.Homes[_o.WhichFlat];
+        (float Aside, float Deep)[] up = [(0, -.8f), (0, 5.15f), (-.91f, 5.15f), (-.91f, 1.92f)], down = [(-2.1f, 1.9f), (-.91f, 1.90f), (-.91f, 5.15f), (0, 5.15f), (0, -.6f)];
+        (float Aside, float Deep)[] trail = home.Bath == null
+            ? [.. up, (-1.9f, 1.90f), (-2.3f, .9f), (-2.75f, 0), (-2.6f, 1.6f), (-3.1f, 2.9f), (-3.1f, 4.9f), (-3.1f, 2.7f), .. down]
+            : [.. up, (-2.0f, 1.90f), (-2.2f, .95f), (-3.4f, .87f), (-2.2f, .90f), (-2.35f, 2.3f), (-3.2f, 2.75f), (-3.1f, 3.5f), (-3.1f, 4.6f), (-3.1f, 2.9f), (Flat.Bath, 2.9f), (Flat.Bath + .02f, 4.3f), (Flat.Bath, 2.9f), .. down];
         return [.. trail.Select(p => home.Stair.Place(p.Aside, p.Deep))];
     }
 
@@ -164,7 +167,7 @@ public sealed partial class NightBusGame
             }
             if (_ledTo == 4 && !home.Door.Opening) TurnDoor(home);
             if (home.Door is { Opening: true, Open: < .98f }) return 0;
-            if (_ledTo == 12 && home.Bath is { } bath) { if (!bath.Opening) TurnBath(home); if (bath.Open < .98f) return 0; }
+            if (_ledTo == 14 && home.Bath is { } bath) { if (!bath.Opening) TurnBath(home); if (bath.Open < .98f) return 0; }
         }
         // At first a look back at the bus that is leaving.
         if (_changing && _changeAge < 9 && _ledTo == Trail.Length) { float back = MathF.IEEERemainder(1.15f - _yaw, 2 * MathF.PI); _yaw += Math.Clamp(back, -dt * 1.2f, dt * 1.2f); return 0; }

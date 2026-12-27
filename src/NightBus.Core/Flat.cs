@@ -36,13 +36,18 @@ public sealed record Flat(string Module, string Front, string Clear, float Parap
     /// in the partition it shuts, and how far it swings.</summary>
     public const string BathLeaf = "flat_door_bath";
     public const float Bath = Middle + 1.00f, BathHinge = Bath + DoorHalf, BathDepth = 3.46f, BathSwing = -100 * MathF.PI / 180;
-    /// <summary>The same with the bathroom open.</summary>
-    private static readonly (float A0, float A1, float D0, float D1)[] ThingsWithBath =
+    /// <summary>The furnished one, as in blender/build_room.py. There x is aside - Middle, and z is -depth.</summary>
+    private static readonly (float A0, float A1, float D0, float D1)[] ThingsOfLane =
     [
-        (-1.58f, Near, -.45f, .10f), (Far, Middle - .46f, 3.40f, 3.49f), (Far, Middle - .90f, 2.12f, 3.40f),
-        (Middle + .26f, Bath - DoorHalf, 3.40f, 3.49f), (BathHinge, Near, 3.40f, 3.49f), (Middle + .42f, Middle + .51f, 3.40f, Back),
+        (Far, Near, .10f, .62f),                                                                           // the bed, drawn out into the room
+        (Far, Middle - .72f, 1.98f, 3.40f), (Far, Middle + .21f, 1.50f, 1.98f),                            // the kitchen and its arm
+        (Middle + 1.40f, Near, .69f, 1.51f),                                                               // the cupboard for shoes
+        (Far, Middle - .515f, 3.38f, 3.51f), (Middle + .315f, Bath - DoorHalf, 3.38f, 3.49f), (BathHinge, Near, 3.40f, 3.49f), (Middle + .42f, Middle + .51f, 3.40f, Back),
+        (Far, Middle - .76f, 3.49f, Back), (Middle - .32f, Middle + .08f, 4.99f, 5.38f),                   // the wardrobe, a pouf
+        (Middle + .86f, Middle + 1.28f, 4.64f, Back), (Middle + 1.38f, Near, 5.05f, Back), (Middle + .51f, Middle + .80f, 3.74f, 4.18f), (Middle + .51f, Middle + .62f, 4.42f, Back),        // the pan, the bin, the basin, a ledge
+        (Middle + 1.47f, Near, 4.48f, 4.76f),                                                              // the shower
     ];
-    public (float A0, float A1, float D0, float D1)[] Things => Keyed ? ThingsWithBath : ThingsOfBalcony;
+    public (float A0, float A1, float D0, float D1)[] Things => Keyed ? ThingsOfLane : ThingsOfBalcony;
 
     /// <summary>What stands in it: aside from, to, depth from, to.</summary>
     private static readonly (float A0, float A1, float D0, float D1)[] ThingsOfBalcony =
@@ -51,7 +56,8 @@ public sealed record Flat(string Module, string Front, string Clear, float Parap
         (Far, Middle - .46f, 3.40f, 3.49f), (Middle + .26f, Near, 3.40f, 3.49f), (Middle + .42f, Near, 3.40f, Back),    // the partition, the bathroom
         (Far, Middle - .90f, 2.12f, 3.40f),                                                                // the kitchen bench
     ];
-    public static readonly (float A, float D, float R) Lamp = (Middle - .86f, .62f, .16f);
+    /// <summary>The floor lamp of the bare one; the two stools of the other.</summary>
+    public (float A, float D, float R)[] Round => Keyed ? [(Middle - .80f, 1.27f, .17f), (Middle - .18f, 1.27f, .17f)] : [(Middle - .86f, .62f, .16f)];
 }
 
 /// <summary>A door on a hinge that opens and shuts when somebody asks it to.</summary>

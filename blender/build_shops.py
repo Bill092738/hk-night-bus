@@ -628,61 +628,29 @@ LAMP = (-.86, 1.46, -.62)     # the bulb of the floor lamp, in the flat
 BATH, BULB = 1.00, (1.02, 2.32, -4.45)      # the door of the bathroom, as in Flat.cs, and the bulb behind it
 
 
-def flat(lane=False):
+def flat():
     """A flat of one bay above the shops, bare and unfinished: a room that runs out into an enclosed balcony, a bedroom just as long
     as a bed, a bathroom behind a shut door, and a bench for a kitchen. All there is in it is a floor lamp. The front with its glass
-    is tl_floor_b_clear. lane: the other one, over a back lane. Its front is wl_floor_b_clear, a box of sheet iron hung on the wall, and
-    inside that is a deep window ledge instead of a balcony. Origin is the floor at the middle of the bay in the street wall. Measures as in Flat.cs."""
+    is tl_floor_b_clear. Origin is the floor at the middle of the bay in the street wall. Measures as in Flat.cs."""
     m = Shop(); m.fine = .12; a, b, c, out, part, back = -1.42, 1.60, 2.86, .60, -3.40, -5.50; WALL, SLAB = "inp_plaster", "inp_concrete"
-    if lane: a = -1.33          # flush with the side of the ledge
     def flat_(x0, x1, z0, z1, y, up, mat): facing(m, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], mat, (0, up, 0))
     def long(x, z0, z1, y0, y1, way, mat=WALL): facing(m, [(x, y0, z0), (x, y0, z1), (x, y1, z1), (x, y1, z0)], mat, (way, 0, 0))
     def wide(x0, x1, y0, y1, z, way, mat=WALL): facing(m, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], mat, (0, 0, way))
-    flat_(a, b, 0, back, 0, 1, SLAB); flat_(a, b, 0, back, c, -1, WALL)
-    if not lane: flat_(a, -a, 0, out, 0, 1, SLAB); flat_(a, -a, 0, out, c, -1, WALL)
+    flat_(a, b, 0, back, 0, 1, SLAB); flat_(a, b, 0, back, c, -1, WALL); flat_(a, -a, 0, out, 0, 1, SLAB); flat_(a, -a, 0, out, c, -1, WALL)
     # The door is .62 wide at 1.90 from the street; what is left of the wall round it.
     # The frame fills the hole flush, so the plaster has to stop where it begins: two faces in one plane flicker.
     d0, d1 = -1.90 + .36, -1.90 - .36
-    long(a, -.10 if lane else out, back, 0, c, 1); long(b, -.10, d0, 0, c, -1); long(b, d0, d1, 2.05, c, -1); long(b, d1, back, 0, c, -1); wide(a, b, 0, c, back, 1)
-    if lane:
-        # A ledge to sit on, knee high, as deep as the box outside; the wall stands round it.
-        l, r, sit, top, f, g = a, 1.20, .46, 2.40, -.10, .92
-        wide(r, b, 0, c, f, -1); wide(l, r, top, c, f, -1); wide(l, r, 0, sit - .05, f, -1)
-        m.box(l, r + .02, sit - .05, sit, f - .03, f, SLAB, "f"); flat_(l, r, f, g, sit, 1, SLAB); flat_(l, r, f, g, top, -1, WALL)
-        long(l, f, g, sit, top, 1); long(r, f, g, sit, top, -1); wide(l, r, sit, .98, g, -1); wide(l, r, 2.33, top, g, -1); flat_(l, r, g - .02, g + .10, .985, 1, SLAB)
-        # Between this house and the next is a gap of two centimetres, and the walls in here have no backs.
-        for u, v in ((-1.53, l), (r, 1.56)): wide(u, v, -.17, c, -.02, 1, "in_charcoal")
-    else:
-        # The old street wall is gone but for a pier on the right and a beam; beyond it the parapet of the balcony with a sill.
-        long(-a, out, -.10, 0, c, -1); wide(-a, b, 0, c, -.10, -1); m.box(a, -a, 2.50, c, -.14, .10, WALL, "ulr")
-        wide(a, -a, 0, .83, out, -1); flat_(a, -a, out - .03, .70, .835, 1, SLAB); wide(a, -a, .80, .835, out - .03, -1, SLAB)
+    long(a, out, back, 0, c, 1); long(b, -.10, d0, 0, c, -1); long(b, d0, d1, 2.05, c, -1); long(b, d1, back, 0, c, -1); wide(a, b, 0, c, back, 1)
+    # The old street wall is gone but for a pier on the right and a beam; beyond it the parapet of the balcony with a sill.
+    long(-a, out, -.10, 0, c, -1); wide(-a, b, 0, c, -.10, -1); m.box(a, -a, 2.50, c, -.14, .10, WALL, "ulr")
+    wide(a, -a, 0, .83, out, -1); flat_(a, -a, out - .03, .70, .835, 1, SLAB); wide(a, -a, .80, .835, out - .03, -1, SLAB)
     # The partition: a way through to the bedroom, and a wall across to the back that makes the bathroom.
     way = (-.46, .26, 2.05); t = .09; q = part - t
-    if lane:
-        # The bathroom has a door that opens, flat_door_bath: 1.1 by 2 m behind it, tiled as high as a door, with a bulb of its own. Nothing is
-        # fitted yet but the ends of the pipes.
-        for z, s in ((part, 1), (q, -1)): wide(a, way[0], 0, c, z, s); wide(*way[:2], way[2], c, z, s)
-        side_ = .51; d0, d1 = BATH - .36, BATH + .36; wide(way[1], .42, 0, c, q, -1); long(side_, q, back, 2.04, c, 1)
-        for z, s, u in ((part, 1, way[1]), (q, -1, side_)): wide(u, d0, 0 if s > 0 else 2.04, c, z, s); wide(d0, d1, 2.05, c, z, s); wide(d1, b, 0 if s > 0 else 2.04, c, z, s)
-        def tiled(p0, p1, toward):
-            n = max(1, round(math.dist(p0, p1) / .5)); P = [(p0[0], 0, p0[1]), (p1[0], 0, p1[1]), (p1[0], 2.04, p1[1]), (p0[0], 2.04, p0[1])]
-            if (Vector(P[1]) - Vector(P[0])).cross(Vector(P[2]) - Vector(P[0])).dot(Vector(toward)) < 0: P = [P[1], P[0], P[3], P[2]]
-            m.tiles(*P, "tile_white", n, 8)
-        tiled((side_, q), (side_, back), (1, 0, 0)); tiled((b - .012, q), (b - .012, back), (-1, 0, 0)); tiled((side_, back + .012), (b, back + .012), (0, 0, 1)); tiled((side_, q), (d0, q), (0, 0, -1)); tiled((d1, q), (b, q), (0, 0, -1))
-        with m.at(BATH, 0, part, 0):
-            for s in (-1, 1): m.box(*sorted((s * LEAF / 2, s * .36)), 0, 2.05, -t, .03, "in_wood_dark", "d"); m.box(*sorted((s * (LEAF / 2 - .016), s * LEAF / 2)), .034, 1.984, -.036, -.020, "in_wood_dark", "d" + "lr"[s > 0])
-            m.box(-LEAF / 2, LEAF / 2, 2.0, 2.05, -t, .03, "in_wood_dark"); m.box(-LEAF / 2, LEAF / 2, 1.984, 2.0, -.036, -.020, "in_wood_dark", "u"); m.box(-LEAF / 2, LEAF / 2, -.02, .034, -t, .03, SLAB, "d")
-        m.shut.append([(d0, 0, q + .045), (d1, 0, q + .045), (d1, 2.05, q + .045), (d0, 2.05, q + .045)])
-        m.tube((.95, 0, -5.12), (.95, .05, -5.12), .055, "in_grey", 12); m.disc(.95, .045, -5.12, .045, "in_dark", 12); m.disc(1.10, .012, -4.30, .05, "in_steel", 12)
-        for h, z in ((.55, -4.62), (.55, -4.50), (.25, -5.10), (1.15, -4.56)): m.tube((side_, h, z), (side_ + .05, h, z), .012, "in_steel", 7)
-        x, z = BULB[0], BULB[2]; m.tube((x, c, z), (x, BULB[1] + .07, z), .005, "in_dark", 4); m.tube((x, BULB[1] + .09, z), (x, BULB[1] + .03, z), .017, "in_dark", 7); m.ball(BULB, .030, .038, .030, "ine_warm", 8, 6); m.lamp(BULB, (.05, .05), (1, .82, .58), .80)
-        long(way[0], part, q, 0, way[2], 1); long(way[1], part, q, 0, way[2], -1); flat_(*way[:2], part, q, way[2], -1, WALL); long(.42, q, back, 0, c, -1)
-    else:
-        for z, s in ((part, 1), (q, -1)): wide(a, way[0], 0, c, z, s); wide(*way[:2], way[2], c, z, s); wide(way[1], b if s > 0 else .42, 0, c, z, s)
-        long(way[0], part, q, 0, way[2], 1); long(way[1], part, q, 0, way[2], -1); flat_(*way[:2], part, q, way[2], -1, WALL); long(.42, q, back, 0, c, -1)
-        with m.at(1.00, 0, part, 0):
-            m.box(-.36, .36, 0, 2.05, 0, .03, "in_wood_dark", "db"); m.box(-.31, .31, .02, 2.0, .03, .04, "in_cream", "db"); m.ball((-.25, .98, .06), .020, .020, .020, "in_steel", 6, 4)
-            for i in range(5): m.box(-.18, .18, .20 + i * .05, .222 + i * .05, .04, .05, "in_grey", "b")
+    for z, s in ((part, 1), (q, -1)): wide(a, way[0], 0, c, z, s); wide(*way[:2], way[2], c, z, s); wide(way[1], b if s > 0 else .42, 0, c, z, s)
+    long(way[0], part, q, 0, way[2], 1); long(way[1], part, q, 0, way[2], -1); flat_(*way[:2], part, q, way[2], -1, WALL); long(.42, q, back, 0, c, -1)
+    with m.at(1.00, 0, part, 0):
+        m.box(-.36, .36, 0, 2.05, 0, .03, "in_wood_dark", "db"); m.box(-.31, .31, .02, 2.0, .03, .04, "in_cream", "db"); m.ball((-.25, .98, .06), .020, .020, .020, "in_steel", 6, 4)
+        for i in range(5): m.box(-.18, .18, .20 + i * .05, .222 + i * .05, .04, .05, "in_grey", "b")
     # The kitchen: a bench of concrete with a sink, tiles as far as they lasted, a tap, and a pipe nobody has connected.
     e, z0, z1 = -.92, part, -2.12
     for z in (z0 + .04, z1): m.box(a, e - .03, 0, .76, z - .08, z, SLAB, "dl")
@@ -726,8 +694,8 @@ def bath_leaf():
         m.tube((k, .98, z), (k, .98, z + s * .022), .009, "in_steel", 6); m.ball((k, .98, z + s * .030), .020, .020, .016, "in_steel", 8, 5)
         for i in range(5): m.box(-.49, -.13, .20 + i * .05, .222 + i * .05, *sorted((z, z + s * .012)), "in_grey", "b" if s > 0 else "f")
     x, z = BATH + LEAF / 2, -3.49
-    m.lamp((LAMP[0] - x, LAMP[1], LAMP[2] - z), (.05, .05), (1, .68, .38), 2.70); m.lamp((BULB[0] - x, BULB[1], BULB[2] - z), (.05, .05), (1, .82, .58), .80)
-    return m, dict(room=[1.3, 1.3], ambient=(.15, .125, .095))
+    m.lamp((.28 - x, 2.22, -1.02 - z), (.2, .2), (1, .88, .72), 2.5); m.lamp((BULB[0] - x, 2.6, -4.6 - z), (.05, .05), (1, .88, .72), 1.8)      # the lantern of build_room.py, and the lamp in the bathroom
+    return m, dict(room=[1.3, 1.3], ambient=(.33, .285, .22))
 
 
 def lantern(m, x, y, z, r, h):
@@ -758,7 +726,7 @@ def crate(m, x, y, z, mat):
     m.box(x - .185, x + .185, y + .05, y + .16, z - .13, z + .13, "in_dark", "ud")
 
 
-ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_lane": lambda: flat(True), "flat_door_blue": flat_leaf, "flat_door_bath": bath_leaf}
+ALL = {"shop_conv": convenience, "shop_conv_door": convenience_door, "shop_ramen": ramen, "shop_iza": izakaya, "shop_bakery": bakery, "kiosk": kiosk, "tl_ground_stair_in": stairway, "tl_ground_stair_home": lambda: stairway(True), "flat_home": flat, "flat_door_blue": flat_leaf, "flat_door_bath": bath_leaf}
 for name in ARGS[1:] or ALL:
     mesh, info = ALL[name]()
     assert mesh.tris() <= BUDGET, f"{name}: {mesh.tris()} triangles, over the interior budget"

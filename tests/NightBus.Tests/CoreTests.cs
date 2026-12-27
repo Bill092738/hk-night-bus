@@ -272,7 +272,7 @@ public class CoreTests
     [Fact]
     public void ThePresetsAreCompleteAndTheNightIsClose()
     {
-        foreach (string n in (string[])["seafront", "oldtown", "walled"])
+        foreach (string n in (string[])["seafront", "oldtown", "walled", "highway", "room"])
         {
             string file = Path.Combine(Assets, $"presets/{n}.json");
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));

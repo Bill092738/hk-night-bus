@@ -34,5 +34,7 @@
   "viewDistance": 170,
   "cabinWarmth": 0.78,
   "windowReflection": 1,
-  "cabinStreetLight": 1.8
+  "cabinStreetLight": 1.8,
+  "roomBright": 1.2,
+  "roomReflections": 1
 }

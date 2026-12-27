@@ -15,6 +15,7 @@ public static class Materials
         "metal" or "metal_green" or "metal_dark" or "steel" or "rust" => ("Surface", "metal"),
         _ when mat.StartsWith("who") => ("Person", mat),
         "pane" => ("Pane", "plaster"),
+        _ when mat.StartsWith("rm_") => ("Room", "room_" + mat[3..]),      // of the furnished room; the model itself says more, see room_bake.py
         "inp_plaster" or "inp_concrete" => ("Interior", mat[4..]),
         _ when mat.StartsWith("in") => ("Interior", "shops"),
         "flag" => ("Sign", "flags"),

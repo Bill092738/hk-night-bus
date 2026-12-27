@@ -47,3 +47,22 @@ sounds/zip_open.ogg;zip_shut.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,
 sounds/rustle.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,DapperDaniel,CC0-1.0,2026-12-26,freesound 180686 Rummaging through Luggage; cut and equalised by scripts/make_sounds.py
 sounds/slide_open.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,Stroms,CC0-1.0,2026-12-26,freesound 369500 Automatic Door.wav; cut and equalised by scripts/make_sounds.py
 sounds/slide_shut.ogg,https://huggingface.co/datasets/Fhrozen/FSD50k,klangfabrik,CC0-1.0,2026-12-26,freesound 195905 autoslidingdoors01.aiff; cut and equalised by scripts/make_sounds.py
+textures/room_steel.jpg;room_steel_n.jpg,https://ambientcg.com/view?id=Metal009,ambientCG,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_marble.jpg;room_marble_n.jpg,https://ambientcg.com/view?id=Marble012,ambientCG,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_linen.jpg;room_linen_n.jpg,https://ambientcg.com/view?id=Fabric036,ambientCG,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_weave.jpg;room_weave_n.jpg,https://ambientcg.com/view?id=Fabric061,ambientCG,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_wool.jpg;room_wool_n.jpg,https://ambientcg.com/view?id=Fabric030,ambientCG,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_floor.jpg;room_floor_n.jpg,https://polyhaven.com/a/laminate_floor_02,Poly Haven,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_teak.jpg;room_teak_n.jpg,https://polyhaven.com/a/teak_veneer,Poly Haven,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_oak.jpg;room_oak_n.jpg,https://polyhaven.com/a/oak_veneer_01,Poly Haven,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_wall.jpg;room_wall_n.jpg,https://polyhaven.com/a/beige_wall_001,Poly Haven,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_cotton.jpg;room_cotton_n.jpg,https://polyhaven.com/a/waffle_pique_cotton,Poly Haven,CC0-1.0,2026-12-27,toned; slope and roughness packed into _n by scripts/make_room_textures.py
+textures/room_rug.jpg;room_rug_n.jpg,https://ambientcg.com/view?id=Carpet016,ambientCG,CC0-1.0,2026-12-27,pattern drawn over it by scripts/make_room_textures.py
+modules/flat_lane.glb;textures/room_p_food_lime_01.jpg,https://polyhaven.com/a/food_lime_01,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
+modules/flat_lane.glb;textures/room_p_lemon.jpg,https://polyhaven.com/a/lemon,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
+modules/flat_lane.glb;textures/room_p_potted_plant_02.jpg,https://polyhaven.com/a/potted_plant_02,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
+modules/flat_lane.glb;textures/room_p_rubber_duck_toy.jpg,https://polyhaven.com/a/rubber_duck_toy,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
+modules/flat_lane.glb;textures/room_p_tea_set_01.jpg,https://polyhaven.com/a/tea_set_01,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
+modules/flat_lane.glb;textures/room_p_vintage_suitcase1.jpg,https://polyhaven.com/a/vintage_suitcase,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
+modules/flat_lane.glb;textures/room_p_wicker_basket_01.jpg,https://polyhaven.com/a/wicker_basket_01,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
+modules/flat_lane.glb;textures/room_p_wooden_cutting_board.jpg,https://polyhaven.com/a/wooden_cutting_board,Poly Haven,CC0-1.0,2026-12-27,part of the model; textures shrunk by scripts/make_room_textures.py
