@@ -54,11 +54,12 @@ lengths (km, major+minor) give realistic generation weights:
 | Local Distributor | 228 | 219 | 443 |
 | Rural Road | – | – | 200 |
 
-So: in the urban core a route is mostly LD/DD streets with PD
-crossings and rare EX; an expressway segment should be a deliberate
-structure, not noise. Expressways carry ~39% of vehicle-km on ~8%
-of network length — visually dominant where present, absent
-elsewhere. Ten strategic routes (1–10), route number black on
+Applied 0.1.2: expressway ~8% of route length (~1 in 9 free rides),
+trunk roads ~2 in 5. Keep the table for future districts: in the
+urban core a route is mostly LD/DD streets with PD crossings and
+rare EX; an expressway segment is a deliberate structure, not noise.
+Expressways carry ~39% of vehicle-km on ~8% of network length.
+Ten strategic routes (1–10), route number black on
 yellow shield, exit numbers white on black, numbered sequentially
 with letter suffixes (2A, 2B). Left-hand traffic; lanes numbered
 from the median (lane 1 = fast lane by the central reservation).
@@ -66,16 +67,13 @@ Source: TD Annual Traffic Census, Appendix H (atc.td.gov.hk).
 
 ### Cross-sections
 
-- [ ] Expressway: dual carriageway 2–4 lanes each way, lane ~3.65 m,
-  hard shoulder 3.3 m full length (required since 1989; older Tuen
-  Mun Road / Tolo Highway 1–2 m), central reservation with metal
-  guardrail (older) or concrete step barrier (newer), cat's eyes,
-  rumble strips, no traffic lights, no rest areas, start/end of
-  expressway signs, speed limit typically 80–110 km/h (70 in
-  tunnels/urban sections).
-- [ ] Trunk/PD urban: dual 2–3 lanes, central divider or railings,
-  grade-separated junctions mixed with signalised ones (Waterloo
-  Road, Kwun Tong Road keep lights), bus lanes, 50–70 km/h.
+- [x] Expressway/trunk basics done 0.1.2 (see Implemented). Remaining:
+  lane ~3.65 m, hard shoulder 3.3 m full length (since 1989; older
+  Tuen Mun Road / Tolo Highway 1–2 m), metal guardrail (older) vs
+  concrete step barrier (newer), cat's eyes, rumble strips, start/end
+  of expressway signs, 80–110 km/h (70 in tunnels/urban sections);
+  trunk bus lanes, signalised junctions mixed with grade-separated
+  (Waterloo Road, Kwun Tong Road keep lights), 50–70 km/h.
 - [ ] DD/LD streets: two-way single carriageway is the norm away
   from one-way grids — centre line (solid/broken/double white),
   parking bays, loading areas, 50 km/h. One-way systems concentrate
@@ -94,19 +92,18 @@ Source: TD Annual Traffic Census, Appendix H (atc.td.gov.hk).
   with speed.
 - [ ] Lane lines dashed white; edge lines solid white (thick at
   hard shoulder); double white lines with hatching = no crossing.
-- [ ] Countdown markers (///, //, /) on the left before an exit;
-  lane destination arrows and place-name road lettering on approach.
+- [x] Countdown bars before exits done 0.1.2. Remaining: lane
+  destination arrows and place-name road lettering on approach.
 - [ ] Yellow box junctions and zigzags stay on surface streets;
   expressway has none of the yellow kerb-line system.
 
 ### Signs: green gantries
 
-- [ ] Direction signs: **green background on expressways, blue on
-  other trunk roads, white for local destinations**; white border,
-  English above Traditional Chinese, Transport typeface.
-- [ ] Gantry-mounted lane signs over each lane with downward arrow
-  under the destination names; advance direction sign ≥500 m before
-  a grade-separated junction, repeated at the deceleration lane.
+- [x] Green expressway / blue trunk signs and green gantry lane
+  signs done 0.1.2. Remaining: white local-destination panels, white
+  border, English above Traditional Chinese, Transport typeface,
+  downward arrow under destination names, advance sign ≥500 m before
+  a grade-separated junction repeated at the deceleration lane.
 - [ ] Exit number in white-on-black box; route shield black on
   yellow; expressway symbol; distance in km; chainage markers
   (green on expressway, blue on trunk).
@@ -127,35 +124,31 @@ short — buses cross several lanes in a few hundred metres.
 
 ### Elevated roads
 
-Signature Hong Kong: viaducts over streets and harbour edge —
-Island Eastern Corridor (1989, along the waterfront, dual 3),
-Kwun Tong Bypass (1991), West Kowloon Corridor, East Kowloon
-Corridor, Princess Margaret Road flyover, Tsing Kwai Highway /
-West Kowloon Highway mostly elevated to the Western Harbour
-Crossing. Piers in the central reservation or straddling the road
-below, parapets with railings, expansion joints, drainage pipes
-down piers, shadowed street underneath with its own shops, bus
-stops and parked cars. An elevated segment should keep the surface
-street alive below it.
+Done 0.1.2: viaduct at 3rd–4th floor height, streets alive below,
+flyovers over crossroads, footbridges over trunk roads. Remaining
+detail: piers in central reservation or straddling the road below,
+expansion joints, drainage pipes down piers, shadowed street
+underneath with its own stops/parked cars; exemplars Island Eastern
+Corridor (1989), Kwun Tong Bypass (1991), West/East Kowloon
+Corridors, Princess Margaret Road flyover.
 
 ### Tunnels (open by 2005)
 
-Cross-harbour: Cross-Harbour (1972), Eastern Harbour (1989),
-Western Harbour (1997, dual 3 immersed tube). Land: Lion Rock
-(1967/78), Aberdeen (1982), Shing Mun (1990), Tate's Cairn (1991),
-Tai Lam (1998), plus airport railway-era road tunnels. Portal
-treatment: tiled/clad portal face, name sign, height restriction,
-lane signals (green arrow / red cross) over each lane, ventilation
-building, toll plaza fan-out before/after (manual booths + Autotoll
-lanes in 2005; no free-flow yet), bus stops at the plaza (below).
-Inside: sodium/fluorescent lighting gradient at portals, tiled
-walls, emergency lay-bys and cross-passages, speed 70–80.
+Done 0.1.2: tunnel through a hill, tiled walls, no rain inside;
+toll plaza fan-out where tunnel meets interchange. Remaining:
+portal face/name sign/height restriction, lane signals (green
+arrow / red cross), ventilation building, manual booths + Autotoll
+lanes (2005; no free-flow), lighting gradient at portals, emergency
+lay-bys/cross-passages, speed 70–80. Period exemplars: Cross-Harbour
+1972, Eastern 1989, Western 1997; Lion Rock, Aberdeen, Shing Mun,
+Tate's Cairn, Tai Lam.
 
 ### Bus-bus interchanges on expressways (the airport-route pattern)
 
-The structure Bill remembers is real and common: the bus leaves
-the expressway flow into a dedicated interchange, passengers swap
-between many routes, then buses rejoin. Three Hong Kong types:
+Generic form done 0.1.2–0.2.0: diverge to platform with shelters/
+hut/railings, change buses there (0.1.3), night works at both ends
+(0.2.0), rejoin. The three real Hong Kong types below remain
+unmodelled in their specifics:
 
 - [ ] **Toll-plaza BBI, closed type** — Shing Mun Tunnels BBI
   (1991, first at a tolled tunnel): platforms A1–A5 / B1–B3 grouped
@@ -173,18 +166,17 @@ between many routes, then buses rejoin. Three Hong Kong types:
   interchange: airport and Tung Chung buses stop at the plaza
   between Tsing Ma Bridge and North Lantau Highway; same
   diverge–platforms–merge geometry.
-- Geometry to generate: deceleration lane → parallel platform road
-  separated by kerb/railings → saw-tooth or parallel bays grouped
-  by destination with flag poles and queue railings → acceleration
-  lane back, white hatched gores at both ends, green gantry signs
-  naming the interchange, footbridge only where an open type meets
-  a local road. Night detail: floodlit empty platforms, one
-  inspector's hut, vending machine, timetable boards.
+- Remaining geometry: saw-tooth/parallel bays grouped by destination,
+  flag poles, queue railings, white hatched gores at both ends,
+  footbridge only where an open type meets a local road; vending
+  machine, timetable boards.
 
 ### Generator architecture notes (Minecraft analogy)
 
-Modern Minecraft separates noise terrain from structure placement;
-the same split fits here:
+Partly applied (route skeleton + stamped expressway/trunk/tunnel/
+interchange/roundabout structures, 0.1.2–0.2.0); district noise and
+varied city layouts remain (changelog Planned: More city). Modern
+Minecraft separates noise terrain from structure placement; same split:
 1. **District noise layer**: land use / density / terrain height
    fields decide urban core vs new town vs rural vs harbour edge,
    which sets road-class probabilities from the table above.
@@ -218,8 +210,9 @@ suffix (Nathan Road = 彌敦道 is the colonial-era exception pattern:
 English person/place names from the early period). Direction words
 （東/西/南/北， 上/下） translate in English.
 
-Naming systems Hong Kong actually uses — pick one per district so
-names cohere instead of reading random:
+Themed naming done 0.1.2 (one theme per old district, stop names
+from nearby streets, 30 more trilingual stops). Remaining systems
+to pick per district so names cohere instead of reading random:
 - Theme sets: trees （大角咀）, English counties （九龍塘）, auspicious
   business characters （觀塘工業區）, numbers + meaning （新蒲崗八街）.
 - Shared first character: 青衣 streets start with 青； 天水圍
@@ -245,9 +238,9 @@ matches something visible from the bus.
 
 ### Signs driven by names
 
-- Street name plates (implemented): generated at every junction,
-  both ends and corners, arrow end + building-number range.
-- Direction signs name the *next* decision: advance sign lists
+- Street name plates (implemented; on posts at corners since 0.2.0).
+- Direction signs name the *next* decision (green gantry destination
+  done; advance listing remains): advance sign lists
   destinations reachable via each exit, coloured by the class of
   road they lead to (green expressway / blue trunk / white local).
   Generator must therefore know the route graph ahead, not just the
@@ -358,6 +351,13 @@ Core (pure C#, no graphics dependency):
   regulator's hut, taxi rank, direction signs (0.1.0–0.1.1).
 - Traces of people at closed shutters: posters, to-let notices,
   price boards, plants, stools, tables, buckets, brooms, bicycles.
+- 0.1.2 expressway: elevated dual 2–3 lanes, reserve lamps, parapets, glass screens, streets below, green gantries, countdown bars, traffic; ~8% of route length (~1 in 9 rides).
+- 0.1.2 trunk roads (dual 2–3, hedge median, blue signs, ~2 in 5), tunnels (tiled, dry), toll-plaza fan-out, footbridges, flyovers.
+- 0.1.2 bus-bus interchange (diverge–platform–rejoin); 0.1.3 changing buses there; 0.2.0 night works at both ends.
+- 0.1.2 themed street naming + 30 trilingual stops; 0.2.0 name plates on posts at corners.
+- 0.1.2–0.2.0 terminus shops/back lanes/flower beds, sittable taxis, enterable ramen/convenience/izakaya/bakery, stairways, housing behind platforms (saw-tooth/TOD still remaining).
+- 0.2.0 roundabouts (~1 in 5): planted centre, stone-sett rim, give-way lines, zebras, signs.
+- 0.2.1 indoor light rebaked (shops, stairways, bus, taxi).
 
 ## Terminus platforms (remaining)
 
@@ -403,13 +403,14 @@ Core (pure C#, no graphics dependency):
 - [ ] Vertical layered neon blade signs; cha chaan teng interior as
   next shop type.
 - [ ] Public housing: laundry poles, corridor details.
-- [ ] Direction signs: blue ordinary / green expressway / white
-  local / yellow temporary; English above Traditional Chinese;
-  circular = orders, triangular = warnings, rectangular = info.
+- [ ] Direction signs remaining: white local / yellow temporary
+  (blue trunk + green expressway done 0.1.2); English above
+  Traditional Chinese; circular = orders, triangular = warnings,
+  rectangular = info.
 - [ ] Pedestrian railings Type 2/4: 1000 mm top rail, 1500 mm
   panels, galvanised (HyD Section 2 drawings H2135C–H2144).
-- [ ] Queued batches: footbridges/subway entrances, pedestrian
-  signals (green man), street lamp types, manhole/drain covers.
+- [ ] Queued batches: subway entrances (footbridges done 0.1.2),
+  pedestrian signals (green man), street lamp types, manhole/drain covers.
 
 ## Seasonal: a Christmas night, 2005
 
